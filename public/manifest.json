@@ -1,0 +1,16 @@
+{
+  "name": "MIA — My Intelligent Assistant",
+  "short_name": "MIA",
+  "description": "Asisten teknis pribadi berbasis AI untuk perbaikan, perawatan, dan suku cadang kendaraan, elektronik, dan rumah.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#F97316",
+  "icons": [
+    {
+      "src": "/images/logo-mia.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

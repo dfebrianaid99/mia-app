@@ -12,6 +12,8 @@ const supabase =
       )
     : null;
 
+const SUPPORTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
 const MIA_SYSTEM_PROMPT = `
 Kamu adalah MIA (My Intelligent Assistant), asisten teknis pribadi untuk Kendaraan, Elektronik, dan Rumah.
 ATURAN WAJIB:
@@ -36,18 +38,22 @@ ATURAN WAJIB:
 
 function extractJson(rawText: string) {
   const cleaned = rawText
-    .replace(/^```json\s*/i, '')
-    .replace(/^```\s*/i, '')
-    .replace(/\s*```$/i, '')
+    .replace(/```json\s*/gi, '')
+    .replace(/```/g, '')
     .trim();
-  return JSON.parse(cleaned);
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start === -1 || end === -1 || end <= start) {
+    throw new Error('Respons AI tidak berbentuk JSON.');
+  }
+  return JSON.parse(cleaned.slice(start, end + 1));
 }
 
 export async function POST(req: NextRequest) {
   try {
     if (!process.env.GEMINI_API_KEY) {
       return NextResponse.json(
-        { error: 'GEMINI_API_KEY belum diatur di .env.local' },
+        { error: 'GEMINI_API_KEY belum diatur di Environment Variables Vercel.' },
         { status: 500 }
       );
     }
@@ -58,6 +64,13 @@ export async function POST(req: NextRequest) {
     if (!complaint && !imageBase64) {
       return NextResponse.json(
         { error: 'Isi keluhan teks atau lampirkan foto gejala.' },
+        { status: 400 }
+      );
+    }
+
+    if (imageBase64 && imageMimeType && !SUPPORTED_IMAGE_TYPES.includes(imageMimeType)) {
+      return NextResponse.json(
+        { error: `Format file "${imageMimeType}" belum didukung. Gunakan foto JPG, PNG, atau WEBP.` },
         { status: 400 }
       );
     }
@@ -76,7 +89,7 @@ export async function POST(req: NextRequest) {
 
     const parts: Array<Record<string, unknown>> = [
       {
-        text: `Identitas Aset:\n${assetContext}\n\nKeluhan Pengguna:\n${complaint || 'Analisis kerusakan dari foto yang dilampirkan.'}\n\nKembalikan hasil diagnosa dalam JSON valid.`
+        text: `Identitas Aset:\n${assetContext}\n\nKeluhan Pengguna:\n${complaint || 'Analisis kerusakan dari foto yang dilampirkan.'}\n\nKembalikan hasil diagnosa dalam JSON valid tanpa teks tambahan di luar JSON.`
       }
     ];
 
@@ -122,8 +135,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ id: savedId, diagnosis: aiJson, verifiedSources });
   } catch (err) {
     console.error('MIA diagnose error:', err);
+    const detail = err instanceof Error ? err.message : String(err);
     return NextResponse.json(
-      { error: 'Gagal memproses diagnosa AI. Periksa log server.' },
+      { error: `Gagal memproses diagnosa AI: ${detail}` },
       { status: 500 }
     );
   }

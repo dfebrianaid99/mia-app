@@ -1,12 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Wrench,
   Sparkles,
   Camera,
   ShieldAlert,
-  ShoppingBag,
   ExternalLink,
   Loader2,
   Home,
@@ -14,130 +13,295 @@ import {
   BookOpen,
   History,
   CheckCircle2,
-  AlertTriangle,
   Plus,
-  Trash2,
   Play,
-  Volume2,
-  VolumeX,
   X,
-  ChevronLeft,
-  ChevronRight,
-  HelpCircle,
-  CheckSquare,
-  Square,
-  ShoppingCart,
-  Database,
-  RefreshCw,
-  Info,
   MessageSquare,
-  Send,
   CalendarClock,
-  Youtube,
-  BookmarkPlus,
   Clock,
-  Video,
   Mic,
   MicOff,
-  RotateCcw
+  MapPin,
+  Copy,
+  RotateCcw,
+  ChevronDown,
+  ChevronUp,
+  Search
 } from 'lucide-react';
 
-type Category = 'Kendaraan' | 'Elektronik' | 'Rumah';
-type ToolCategory = 'Umum' | 'Kendaraan' | 'Elektronik' | 'Rumah' | 'Alat Ukur';
+// =========================================================================
+// TYPES & KONFIGURASI MIA v2
+// =========================================================================
+type Category = 'Kendaraan' | 'Elektronik';
 type MainTab = 'beranda' | 'aset' | 'katalog' | 'riwayat';
 type DiagTab = 'analisa' | 'panduan' | 'part';
+type ShoppingLevel = 'original' | 'aftermarket' | 'ekonomis';
+type CatalogStatus = 'Punya' | 'Menipis' | 'Habis' | 'Belum Punya';
 
-interface SpecParam {
-  group_name?: string;
-  parameter_name: string;
-  unit: string;
-  std_label: string;
-  nominal?: number | null;
-  tolerance?: number | null;
-  min_ok?: number | null;
-  max_ok?: number | null;
-  warn_low?: number | null;
-  direction?: 'range' | 'min';
-  low_meaning?: string;
-  high_meaning?: string;
-  verification_status: string;
-  source_url?: string;
+interface FieldDef {
+  key: string;
+  label: string;
+  placeholder?: string;
+  type?: 'text' | 'number';
+  options?: string[];
 }
 
-interface SpareOption {
-  tier: string;
-  brand: string;
-  estimated_price: number;
-  shopee_query: string;
+interface SubTypeDef {
+  fields: FieldDef[];
+  statuses: string[];
+  examples: string[];
 }
 
-interface SparePart {
-  name: string;
-  local_name?: string;
-  oem_code?: string;
-  anti_kw_tip?: string;
-  supporting_parts?: string[];
-  options?: SpareOption[];
+const SUBTYPE_CONFIG: Record<Category, Record<string, SubTypeDef>> = {
+  Kendaraan: {
+    'Motor Matic': {
+      fields: [
+        { key: 'brandModel', label: 'Merek & Model', placeholder: 'Contoh: Honda Beat eSP' },
+        { key: 'year', label: 'Tahun', placeholder: '2019', type: 'number' },
+        { key: 'system', label: 'Sistem Bahan Bakar', options: ['Injeksi', 'Karburator'] },
+        { key: 'km', label: 'KM Saat Ini (opsional)', placeholder: '24500', type: 'number' }
+      ],
+      statuses: [
+        'Susah hidup / mati',
+        'Brebet / kurang tenaga',
+        'Gredek / getar',
+        'Bunyi aneh',
+        'Rem / stang bermasalah',
+        'Lampu / kelistrikan mati',
+        'Asap / bau hangus',
+        'Indikator check engine nyala',
+        'Bocor oli / radiator'
+      ],
+      examples: [
+        'Honda Beat eSP 2019 tarikan awal gredek di CVT',
+        'Rem depan bunyi decit dan kurang pakem',
+        'Motor susah distarter pagi hari'
+      ]
+    },
+    'Motor Bebek / Sport': {
+      fields: [
+        { key: 'brandModel', label: 'Merek & Model', placeholder: 'Contoh: Yamaha Vixion' },
+        { key: 'year', label: 'Tahun', placeholder: '2018', type: 'number' },
+        { key: 'system', label: 'Sistem', options: ['Injeksi', 'Karburator'] },
+        { key: 'clutch', label: 'Kopling', options: ['Manual', 'Otomatis'] },
+        { key: 'km', label: 'KM Saat Ini (opsional)', placeholder: '32000', type: 'number' }
+      ],
+      statuses: [
+        'Susah hidup / mati',
+        'Kopling selip / keras',
+        'Rantai berisik / kendor',
+        'Brebet / kurang tenaga',
+        'Rem bermasalah',
+        'Indikator check engine nyala',
+        'Bocor oli'
+      ],
+      examples: ['Kopling selip saat oper gigi tinggi', 'Rantai bunyi kasar saat lepas gas']
+    },
+    Mobil: {
+      fields: [
+        { key: 'brandModel', label: 'Merek & Tipe', placeholder: 'Contoh: Toyota Avanza G' },
+        { key: 'year', label: 'Tahun', placeholder: '2020', type: 'number' },
+        { key: 'fuel', label: 'Bahan Bakar', options: ['Bensin', 'Diesel', 'Hybrid / Listrik'] },
+        { key: 'trans', label: 'Transmisi', options: ['MT', 'AT', 'CVT'] },
+        { key: 'km', label: 'KM Saat Ini (opsional)', placeholder: '58000', type: 'number' }
+      ],
+      statuses: [
+        'Susah hidup / aki lemah',
+        'AC mobil tidak dingin',
+        'Getar saat ngerem',
+        'Overheat / radiator',
+        'Indikator check engine nyala',
+        'Bunyi kaki-kaki',
+        'Bocor oli / cairan'
+      ],
+      examples: [
+        'Setir bergetar saat ngerem di kecepatan tinggi',
+        'AC mobil cuma keluar angin hangat'
+      ]
+    },
+    'Sepeda Listrik': {
+      fields: [
+        { key: 'brandModel', label: 'Merek & Model', placeholder: 'Contoh: Uwinfly D8S' },
+        { key: 'battery', label: 'Jenis Baterai', options: ['SLA (Aki)', 'Lithium'] },
+        { key: 'volt', label: 'Tegangan', options: ['36V', '48V', '60V', '72V'] }
+      ],
+      statuses: [
+        'Mati total',
+        'Tidak bisa dicas',
+        'Jarak tempuh drop',
+        'Gas / throttle macet',
+        'Ban / rem bunyi',
+        'Lampu / panel mati'
+      ],
+      examples: ['Lampu charger hijau tapi baterai cepat habis']
+    }
+  },
+  Elektronik: {
+    Pendingin: {
+      fields: [
+        { key: 'device', label: 'Jenis Alat', placeholder: 'AC / Kulkas / Freezer' },
+        { key: 'brandModel', label: 'Merek & Tipe', placeholder: 'Contoh: LG T06EV4' },
+        { key: 'capacity', label: 'Kapasitas', options: ['½ PK', '1 PK', '1 Pintu', '2 Pintu'] },
+        { key: 'system', label: 'Sistem', options: ['Inverter', 'Non-Inverter'] }
+      ],
+      statuses: [
+        'Mati total',
+        'Nyala tapi tidak dingin',
+        'Beku / bunga es tebal',
+        'Bocor air',
+        'Kompresor bunyi cetak-cetek',
+        'Muncul kode error',
+        'Bau hangus / listrik jeglek'
+      ],
+      examples: [
+        'AC LG Inverter nyala tapi cuma keluar angin',
+        'Kulkas 2 pintu atas beku tapi bawah tidak dingin'
+      ]
+    },
+    'Motor & Pompa': {
+      fields: [
+        { key: 'device', label: 'Jenis Alat', placeholder: 'Kipas / Mesin Cuci / Pompa' },
+        { key: 'brandModel', label: 'Merek & Tipe', placeholder: 'Contoh: Sharp ES-T65MW' },
+        { key: 'motorType', label: 'Tipe', options: ['2 Tabung', '1 Tabung', 'Otomatis', 'Manual'] }
+      ],
+      statuses: [
+        'Mati total',
+        'Berdengung tidak mutar',
+        'Putaran lemah',
+        'Air tidak naik / buang',
+        'Bergetar / bunyi kasar',
+        'Bau hangus / panas',
+        'Muncul kode error'
+      ],
+      examples: [
+        'Kipas angin berdengung tapi baling-baling tidak mutar',
+        'Mesin cuci pengering tidak mau berputar'
+      ]
+    },
+    'HP & Komputer': {
+      fields: [
+        { key: 'device', label: 'Jenis Perangkat', placeholder: 'HP / Laptop / PC / Printer' },
+        { key: 'brandModel', label: 'Merek & Seri', placeholder: 'Contoh: ThinkPad X280' },
+        { key: 'os', label: 'Sistem Operasi', options: ['Android', 'iOS', 'Windows', 'Mac'] },
+        { key: 'backup', label: 'Status Data', options: ['Sudah backup', 'Belum backup'] },
+        { key: 'trigger', label: 'Pemicu Awal', options: ['Tiba-tiba', 'Jatuh', 'Kena air', 'Habis update'] }
+      ],
+      statuses: [
+        'Mati total',
+        'Bootloop / hang / lemot',
+        'Layar blank / bergaris',
+        'Tidak bisa cas / baterai boros',
+        'Cepat panas',
+        'Kena air / jatuh',
+        'Wi-Fi / suara / kamera error'
+      ],
+      examples: [
+        'Laptop cepat panas dan kipas berisik lalu mati',
+        'HP tidak mau ngecas meski indikator nyala'
+      ]
+    },
+    'TV & Audio': {
+      fields: [
+        { key: 'device', label: 'Jenis Alat', placeholder: 'TV / Monitor / Speaker / STB' },
+        { key: 'brandModel', label: 'Merek & Model', placeholder: 'Contoh: Polytron PLD 32' },
+        { key: 'panel', label: 'Jenis Panel / Daya', options: ['LED / LCD', 'OLED', 'Tabung / Ampli'] }
+      ],
+      statuses: [
+        'Mati total',
+        'Ada suara tanpa gambar',
+        'Ada gambar tanpa suara',
+        'Standby / lampu kedip',
+        'Layar bergaris / berkedip',
+        'Suara kresek / kecil',
+        'Bau hangus'
+      ],
+      examples: ['TV LED ada suara tapi layar gelap total']
+    },
+    'Pemanas & Dapur': {
+      fields: [
+        { key: 'device', label: 'Jenis Alat', placeholder: 'Rice Cooker / Setrika / Dispenser' },
+        { key: 'brandModel', label: 'Merek & Tipe', placeholder: 'Contoh: Miyako MCM-508' },
+        { key: 'power', label: 'Sumber Daya', options: ['Listrik AC 220V', 'Baterai / Cas'] }
+      ],
+      statuses: [
+        'Mati total',
+        'Lampu nyala tapi tidak panas',
+        'Panas berlebihan',
+        'Listrik jeglek / nyetrum',
+        'Bau hangus',
+        'Bocor air'
+      ],
+      examples: ['Rice cooker lampu warm nyala tapi tidak bisa cook']
+    },
+    Lainnya: {
+      fields: [
+        { key: 'device', label: 'Nama Alat', placeholder: 'Contoh: Bor baterai / Charger' },
+        { key: 'brandModel', label: 'Merek / Model', placeholder: 'Opsional' },
+        { key: 'volt', label: 'Tegangan', options: ['AC 220V', 'DC / Baterai'] }
+      ],
+      statuses: ['Mati total', 'Nyala sebentar mati', 'Panas / bau hangus', 'Listrik jeglek', 'Muncul kode error'],
+      examples: ['Charger aki otomatis tidak mau mengisi']
+    }
+  }
+};
+
+const CATALOG_TAXONOMY: Record<string, string[]> = {
+  'Alat Kerja': ['Alat Tangan', 'Alat Mesin / Listrik', 'Alat Khusus Servis'],
+  'Alat Ukur': ['Kelistrikan', 'Mekanik & Dimensi', 'Tekanan & Suhu'],
+  'Bahan & Cairan': ['Oli & Pelumas', 'Cairan Pembersih', 'Lem & Sealant', 'Solder & Kelistrikan'],
+  'Stok Suku Cadang & Part Kecil': [
+    'Seal, O-Ring & Gasket',
+    'Baut, Mur & Klip',
+    'Komponen Listrik Kecil',
+    'Cadangan Rutin'
+  ],
+  'APD & Pendukung': ['Keselamatan (APD)', 'Pendukung Kerja']
+};
+
+const SHOPPING_LEVELS: Array<{ id: ShoppingLevel; label: string; suffix: string }> = [
+  { id: 'original', label: 'Original / OEM', suffix: 'original' },
+  { id: 'aftermarket', label: 'Aftermarket Bagus', suffix: 'berkualitas' },
+  { id: 'ekonomis', label: 'Ekonomis', suffix: 'ekonomis' }
+];
+
+const LOADING_STEPS = [
+  'Membaca keluhan & riwayat unit...',
+  'Menyusun analisa awal & 5 pertanyaan...',
+  'Menghitung standar toleransi ±...'
+];
+
+// =========================================================================
+// METADATA HELPERS (TANPA PERLU UBAH SKEMA SQL SUPABASE!)
+// =========================================================================
+interface AssetMeta {
+  subType?: string;
+  year?: string;
+  system?: string;
+  km?: number;
+  status?: 'Normal' | 'Perlu Dicek' | 'Sedang Diperbaiki';
+  specsNote?: string;
+  plainNotes?: string;
 }
 
-interface DiagnosisResult {
-  summary?: {
-    issue_title?: string;
-    severity?: string;
-    safety_alert?: string;
-    base_confidence?: number;
-    decision_label?: string;
-    decision_reason?: string;
-    detailed_answer?: string;
-  };
-  quick_checks?: Array<{ question: string; options?: string[]; weight: number }>;
-  likely_causes?: Array<{ name: string; detail: string; action_type?: string; probability?: string }>;
-  references?: {
-    tier?: string;
-    title?: string;
-    summary?: string;
-    url?: string;
-  };
-  spec_parameters?: SpecParam[];
-  tools_needed?: {
-    disassembly?: string[];
-    measuring?: string[];
-  };
-  video_search_query?: string;
-  diagram_search_query?: string;
-  diagram?: {
-    title?: string;
-    nodes?: Array<{
-      label: string;
-      sublabel?: string;
-      action_type?: string;
-      check_point?: string;
-    }>;
-  };
-  work_steps?: Array<{
-    title: string;
-    detail: string;
-    time_estimate?: string;
-    tools?: string;
-    safety_warning?: string;
-    common_mistake?: string;
-    success_indicator?: string;
-    tip?: string;
-  }>;
-  post_repair_checks?: string[];
-  spare_parts?: SparePart[];
-}
-
-interface AssetItem {
+interface AssetRow {
   id: string;
-  category: Category;
+  category: string;
   name: string;
   model_code: string;
   notes?: string | null;
   nameplate_url?: string | null;
 }
 
-interface ToolboxItem {
+interface ToolMeta {
+  mainCat: string;
+  subCat: string;
+  spec?: string;
+  location?: string;
+  qtyText?: string;
+  status: CatalogStatus;
+}
+
+interface ToolboxRow {
   id: string;
   name: string;
   category: string;
@@ -145,15 +309,26 @@ interface ToolboxItem {
   image_url?: string | null;
 }
 
-interface ShoppingItem {
+interface ShoppingRow {
   id: string;
   name: string;
   estimated_price: number;
   tag?: string | null;
-  shopee_query: string;
+  shopee_query?: string | null;
 }
 
-interface HistoryItem {
+interface HistoryMeta {
+  workerType?: string;
+  statusResult?: string;
+  costPart?: number;
+  costLabor?: number;
+  costOther?: number;
+  followUpNote?: string;
+  km?: number | null;
+  tip?: string;
+}
+
+interface HistoryRow {
   id: string;
   asset_id?: string | null;
   service_date: string;
@@ -166,409 +341,368 @@ interface HistoryItem {
   assets?: { name?: string; category?: string } | null;
 }
 
-const EXAMPLE_COMPLAINTS: Record<Category, string[]> = {
-  Kendaraan: [
-    'Honda Beat eSP 2019 tarikan awal gredek',
-    'Stang motor terasa berat saat belok',
-    'Rem depan bunyi decit dan kurang pakem'
-  ],
-  Elektronik: [
-    'TV LED ada suara tapi layar gelap',
-    'Mesin cuci tidak mau buang air',
-    'Kipas angin berputar pelan dan panas'
-  ],
-  Rumah: [
-    'Pompa air hidup tapi air tidak naik',
-    'Keran air menetes terus saat ditutup',
-    'Stopkontak longgar dan agak hangat'
-  ]
-};
+interface QuickCheck {
+  question: string;
+  options?: string[];
+  weight?: number;
+}
 
-const DIAGRAM_BY_CATEGORY: Record<Category, { src: string; title: string; desc: string }> = {
-  Kendaraan: {
-    src: '/images/exploded-cvt.jpg',
-    title: 'Diagram Exploded-View CVT / Pulley',
-    desc: 'Ilustrasi susunan pulley depan, roller, V-belt, dan kampas ganda.'
-  },
-  Elektronik: {
-    src: '/images/exploded-valve.jpg',
-    title: 'Diagram Exploded-View Modul / Katup Elektronik',
-    desc: 'Ilustrasi susunan komponen katup solenoid ganda & konektor listrik.'
-  },
-  Rumah: {
-    src: '/images/exploded-pump.jpg',
-    title: 'Diagram Exploded-View Pompa Air Rumah',
-    desc: 'Ilustrasi susunan impeller, mechanical seal, dan rumah pompa.'
+interface SpecParam {
+  name: string;
+  unit?: string;
+  nominal?: number;
+  tolerance?: number;
+  min_ok?: number;
+  max_ok?: number;
+  std_label?: string;
+  verification_status?: string;
+  if_low?: string;
+  if_high?: string;
+}
+
+interface DiagramNode {
+  label: string;
+  sublabel?: string;
+  action_type?: string;
+  check_point?: string;
+  fragile?: boolean;
+}
+
+interface WorkStep {
+  title: string;
+  detail: string;
+  tools?: string;
+  time_estimate?: string;
+  safety_warning?: string;
+  common_mistake?: string;
+  success_indicator?: string;
+  tip?: string;
+}
+
+interface PartRec {
+  name: string;
+  spec?: string;
+  estimated_price?: number;
+  shopee_query?: string;
+  priority?: string;
+  verification_status?: string;
+  qty?: number;
+  unit?: string;
+  anti_fake?: string;
+}
+
+interface DiagnosisResult {
+  summary?: {
+    issue_title?: string;
+    base_confidence?: number;
+    detailed_answer?: string;
+    decision_reason?: string;
+    verification_status?: string;
+    estimated_time?: string;
+    difficulty?: string;
+  };
+  safety_warnings?: string[];
+  quick_checks?: QuickCheck[];
+  spec_parameters?: SpecParam[];
+  references?: { summary?: string };
+  tools_needed?: { disassembly?: string[]; measuring?: string[] };
+  diagram_search_query?: string;
+  video_search_query?: string;
+  diagram?: { title?: string; nodes?: DiagramNode[] };
+  work_steps?: WorkStep[];
+  post_repair_checks?: string[];
+  recommended_parts?: PartRec[];
+  shopping_parts?: PartRec[];
+  likely_causes?: Array<{ cause?: string; action_type?: string; reason?: string }>;
+}
+
+interface ChatMsg {
+  role: 'user' | 'ai';
+  text: string;
+  hasImage?: boolean;
+}
+
+interface MaintSchedule {
+  summary?: string;
+  safety_note?: string;
+  items?: Array<{ task: string; interval?: string; urgency?: string; notes?: string }>;
+  historyUsedCount?: number;
+}
+
+const META_PREFIX = '__MIA_META__:';
+
+function parseAssetMeta(row: AssetRow): AssetMeta {
+  const raw = row.notes || '';
+  if (raw.startsWith(META_PREFIX)) {
+    try {
+      return JSON.parse(raw.slice(META_PREFIX.length)) as AssetMeta;
+    } catch {
+      return { plainNotes: raw, status: 'Normal' };
+    }
   }
-};
-
-function formatRupiah(value: number): string {
-  const num = Number.isFinite(value) ? value : 0;
-  return 'Rp' + Math.round(num).toLocaleString('id-ID');
+  return {
+    subType: row.category === 'Kendaraan' ? 'Motor Matic' : 'Pendingin',
+    status: 'Normal',
+    plainNotes: raw,
+    specsNote: raw
+  };
 }
 
-function shopeeUrl(query: string): string {
-  return `https://shopee.co.id/search?keyword=${encodeURIComponent(query || 'spare part')}`;
+function encodeAssetMeta(meta: AssetMeta): string {
+  return META_PREFIX + JSON.stringify(meta);
 }
 
-function statusBadgeStyle(status?: string): string {
-  switch (status) {
-    case 'RESMI_MANUAL':
-      return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-    case 'DATASHEET':
-      return 'bg-blue-50 text-blue-700 border-blue-200';
-    case 'SUMBER_TEKNISI':
-      return 'bg-teal-50 text-teal-700 border-teal-200';
-    case 'ESTIMASI_UMUM':
-      return 'bg-sky-50 text-sky-700 border-sky-200';
-    default:
-      return 'bg-amber-50 text-amber-700 border-amber-200';
+function parseToolMeta(row: ToolboxRow): ToolMeta {
+  const raw = row.category || '';
+  if (raw.startsWith(META_PREFIX)) {
+    try {
+      const m = JSON.parse(raw.slice(META_PREFIX.length)) as Partial<ToolMeta>;
+      return {
+        mainCat: m.mainCat || 'Alat Kerja',
+        subCat: m.subCat || 'Alat Tangan',
+        spec: m.spec || '-',
+        location: m.location || '-',
+        qtyText: m.qtyText || (row.owned ? '1 pcs' : '-'),
+        status: m.status || (row.owned ? 'Punya' : 'Belum Punya')
+      };
+    } catch {
+      // fall through
+    }
   }
+  const parts = raw.split('>');
+  return {
+    mainCat: parts[0]?.trim() || 'Alat Kerja',
+    subCat: parts[1]?.trim() || (raw || 'Alat Tangan'),
+    spec: '-',
+    location: '-',
+    qtyText: row.owned ? '1 pcs' : '-',
+    status: row.owned ? 'Punya' : 'Belum Punya'
+  };
 }
 
-function statusLabel(status?: string) {
-  switch ((status || '').toUpperCase()) {
+function encodeToolMeta(meta: ToolMeta): string {
+  return META_PREFIX + JSON.stringify(meta);
+}
+
+function parseHistoryMeta(row: HistoryRow): HistoryMeta {
+  const raw = row.personal_tip || '';
+  if (raw.startsWith(META_PREFIX)) {
+    try {
+      return JSON.parse(raw.slice(META_PREFIX.length)) as HistoryMeta;
+    } catch {
+      return { tip: raw };
+    }
+  }
+  return {
+    workerType: 'Dikerjakan Sendiri',
+    statusResult: 'Tuntas',
+    costPart: Number(row.total_cost || 0),
+    costLabor: 0,
+    costOther: 0,
+    tip: raw
+  };
+}
+
+function encodeHistoryMeta(meta: HistoryMeta): string {
+  return META_PREFIX + JSON.stringify(meta);
+}
+
+function fmtRp(n: number) {
+  return 'Rp ' + Math.round(Number(n || 0)).toLocaleString('id-ID');
+}
+
+function statusBadgeCls(label: string) {
+  const l = label.toLowerCase();
+  if (['punya', 'normal', 'tuntas', 'layak pakai', 'resmi_manual', 'manual resmi', 'datasheet'].some((k) => l.includes(k))) {
+    return 'bg-[#16A34A]/15 text-[#15803D] border border-[#16A34A]/35';
+  }
+  if (['perlu dicek', 'menipis', 'perlu pantau', 'terlalu tinggi', 'disarankan', 'perbaikan'].some((k) => l.includes(k))) {
+    return 'bg-[#EAB308]/20 text-[#92400E] border border-[#CA8A04]/40';
+  }
+  if (['sedang diperbaiki', 'habis', 'masih bermasalah', 'terlalu rendah', 'wajib', 'penggantian'].some((k) => l.includes(k))) {
+    return 'bg-[#DC2626]/14 text-[#B91C1C] border border-[#DC2626]/35';
+  }
+  return 'bg-[#64748B]/12 text-[#334155] border border-[#64748B]/30';
+}
+
+function verifLabel(code?: string) {
+  switch (code) {
     case 'RESMI_MANUAL':
       return 'Manual Resmi';
     case 'DATASHEET':
       return 'Datasheet';
     case 'SUMBER_TEKNISI':
       return 'Sumber Teknisi';
-    case 'ESTIMASI_UMUM':
-      return 'Estimasi Umum';
-    default:
+    case 'BELUM_TERVERIFIKASI':
       return 'Belum Terverifikasi';
+    default:
+      return 'Estimasi Umum';
   }
 }
 
-function actionMeta(action?: string) {
-  const a = (action || '').toLowerCase();
-  if (a.includes('ganti')) {
-    return { label: 'Penggantian', cls: 'bg-red-50 text-red-700 border-red-200' };
-  }
-  if (a.includes('perbaik')) {
-    return { label: 'Perbaikan', cls: 'bg-amber-50 text-amber-700 border-amber-200' };
-  }
-  if (a.includes('bersih')) {
-    return { label: 'Bersihkan', cls: 'bg-sky-50 text-sky-700 border-sky-200' };
-  }
-  return { label: 'Pengecekan', cls: 'bg-gray-100 text-gray-700 border-gray-200' };
+function marketplaceUrl(platform: 'shopee' | 'tokopedia', query: string) {
+  const q = encodeURIComponent(query);
+  return platform === 'shopee'
+    ? `https://shopee.co.id/search?keyword=${q}`
+    : `https://www.tokopedia.com/search?q=${q}`;
 }
 
-function probabilityMeta(prob?: string) {
-  const p = (prob || '').toLowerCase();
-  if (p.includes('tinggi')) {
-    return {
-      label: 'Peluang Tinggi',
-      hint: 'Cek pertama',
-      cls: 'bg-orange-50 text-brand-700 border-brand-200'
-    };
+function copyToClipboard(text: string, cb: (msg: string) => void, okMsg = 'Tersalin!') {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    navigator.clipboard
+      .writeText(text)
+      .then(() => cb(okMsg))
+      .catch(() => {
+        fallbackCopy(text);
+        cb(okMsg);
+      });
+    return;
   }
-  if (p.includes('sedang')) {
-    return {
-      label: 'Peluang Sedang',
-      hint: 'Cek kedua',
-      cls: 'bg-amber-50 text-amber-700 border-amber-200'
-    };
-  }
-  return {
-    label: 'Peluang Rendah',
-    hint: 'Cek terakhir',
-    cls: 'bg-gray-100 text-gray-600 border-gray-200'
-  };
+  fallbackCopy(text);
+  cb(okMsg);
 }
 
-function evaluateSpec(
-  spec: SpecParam,
-  rawInput: string
-): { label: string; cls: string; detail: string; action: string } {
-  const unitTxt = spec.unit ? ` ${spec.unit}` : '';
-  if (!rawInput.trim()) {
-    return {
-      label: 'Belum diukur',
-      cls: 'text-gray-500 bg-gray-50 border-gray-200',
-      detail: 'Masukkan angka hasil pengukuran terlebih dahulu, lalu tekan "Cocokkan Nilai Standar".',
-      action: 'Gunakan alat ukur yang sesuai (mis. multimeter digital atau jangka sorong).'
-    };
+function fallbackCopy(text: string) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  } catch {
+    // ignore
   }
-
-  const val = parseFloat(rawInput.replace(',', '.'));
-  if (!Number.isFinite(val)) {
-    return {
-      label: 'Angka tidak valid',
-      cls: 'text-orange-700 bg-orange-50 border-orange-200',
-      detail: `Input "${rawInput}" bukan angka yang valid.`,
-      action: 'Tulis angka saja (contoh: 12.6 atau 18,5).'
-    };
-  }
-
-  const effMin =
-    spec.min_ok != null
-      ? spec.min_ok
-      : spec.nominal != null && spec.tolerance != null
-      ? Number((spec.nominal - spec.tolerance).toFixed(2))
-      : null;
-  const effMax =
-    spec.max_ok != null
-      ? spec.max_ok
-      : spec.nominal != null && spec.tolerance != null
-      ? Number((spec.nominal + spec.tolerance).toFixed(2))
-      : null;
-
-  if (spec.nominal != null && spec.tolerance != null && effMin != null && effMax != null) {
-    if (val >= effMin && val <= effMax) {
-      return {
-        label: 'OK / Normal',
-        cls: 'text-emerald-700 bg-emerald-50 border-emerald-200',
-        detail: `Hasil ukur ${val}${unitTxt} masih di dalam batas toleransi ${spec.nominal} ± ${spec.tolerance}${unitTxt} (rentang layak: ${effMin} – ${effMax}${unitTxt}).`,
-        action: 'Masih aman dan layak digunakan sesuai standar toleransi.'
-      };
-    }
-    const isLow = val < effMin;
-    const meaning = isLow ? spec.low_meaning : spec.high_meaning;
-    return {
-      label: isLow ? 'Terlalu Rendah' : 'Terlalu Tinggi',
-      cls: 'text-red-700 bg-red-50 border-red-200',
-      detail:
-        `Hasil ukur ${val}${unitTxt} di luar toleransi ${spec.nominal} ± ${spec.tolerance}${unitTxt} (rentang layak: ${effMin} – ${effMax}${unitTxt}).` +
-        (meaning ? ` Artinya: ${meaning}` : ''),
-      action: isLow
-        ? 'Nilai di bawah batas bawah toleransi — lakukan pengecekan, penyetelan ulang, atau penggantian.'
-        : 'Nilai melewati batas atas toleransi — kendurkan/kurangi atau periksa komponen yang menyebabkan nilai berlebih.'
-    };
-  }
-
-  if (spec.min_ok == null && spec.max_ok == null) {
-    return {
-      label: 'Cocokkan Nilai Standar',
-      cls: 'text-amber-800 bg-amber-50 border-amber-200',
-      detail: `Hasil ukur kamu tercatat ${val}${unitTxt}. Parameter "${spec.parameter_name}" saat ini berstatus ${spec.verification_status} sehingga batas angka pastinya belum tersimpan di referensi terverifikasi.`,
-      action:
-        'Buka buku servis resmi, stiker nameplate unit, atau datasheet pabrikan untuk mencocokkan angka ' +
-        `${val}${unitTxt} sebelum memutuskan mengganti komponen.`
-    };
-  }
-
-  if (spec.direction === 'min' && spec.min_ok != null) {
-    if (val >= spec.min_ok) {
-      return {
-        label: 'OK / Normal',
-        cls: 'text-emerald-700 bg-emerald-50 border-emerald-200',
-        detail: `Hasil ukur ${val}${unitTxt} memenuhi batas minimum (${spec.min_ok}${unitTxt}).`,
-        action: 'Kondisi masih normal dan aman digunakan. Lanjutkan pengecekan komponen lain.'
-      };
-    }
-    if (spec.warn_low != null && val >= spec.warn_low) {
-      return {
-        label: 'Mendekati Batas',
-        cls: 'text-amber-700 bg-amber-50 border-amber-200',
-        detail: `Hasil ukur ${val}${unitTxt} sudah di bawah standar normal (${spec.min_ok}${unitTxt}), mendekati batas peringatan (${spec.warn_low}${unitTxt}).`,
-        action: 'Mulai jadwalkan servis atau siapkan spare part pengganti sebelum rusak total.'
-      };
-    }
-    return {
-      label: 'Di Bawah Standar',
-      cls: 'text-red-700 bg-red-50 border-red-200',
-      detail:
-        `Hasil ukur ${val}${unitTxt} berada di bawah batas minimum aman (${spec.min_ok}${unitTxt}).` +
-        (spec.low_meaning ? ` Artinya: ${spec.low_meaning}` : ''),
-      action: 'Disarankan melakukan servis atau mengganti komponen ini.'
-    };
-  }
-
-  if (spec.min_ok != null && spec.max_ok != null) {
-    if (val >= spec.min_ok && val <= spec.max_ok) {
-      return {
-        label: 'OK / Normal',
-        cls: 'text-emerald-700 bg-emerald-50 border-emerald-200',
-        detail: `Hasil ukur ${val}${unitTxt} berada di dalam rentang standar (${spec.min_ok}–${spec.max_ok}${unitTxt}).`,
-        action: 'Komponen bekerja sesuai standar pabrikan.'
-      };
-    }
-    const isLow = val < spec.min_ok;
-    const meaning = isLow ? spec.low_meaning : spec.high_meaning;
-    return {
-      label: isLow ? 'Terlalu Rendah' : 'Terlalu Tinggi',
-      cls: 'text-red-700 bg-red-50 border-red-200',
-      detail:
-        `Hasil ukur ${val}${unitTxt} berada ${isLow ? 'di bawah' : 'di atas'} rentang standar (${spec.min_ok}–${spec.max_ok}${unitTxt}).` +
-        (meaning ? ` Artinya: ${meaning}` : ''),
-      action: isLow
-        ? 'Cek kondisi/setelan yang menyebabkan nilai terlalu rendah (mis. kurang tekanan, aus, atau melemah).'
-        : 'Cek kondisi/setelan yang menyebabkan nilai terlalu tinggi (mis. terlalu kencang, tekanan berlebih, atau macet).'
-    };
-  }
-
-  if (spec.min_ok != null && val < spec.min_ok) {
-    return {
-      label: 'Di Bawah Batas',
-      cls: 'text-red-700 bg-red-50 border-red-200',
-      detail: `Hasil ukur ${val}${unitTxt} lebih rendah dari batas minimum (${spec.min_ok}${unitTxt}).`,
-      action: 'Periksa kemungkinan aus, korsleting, atau penurunan performa komponen.'
-    };
-  }
-  if (spec.max_ok != null && val > spec.max_ok) {
-    return {
-      label: 'Di Atas Batas',
-      cls: 'text-red-700 bg-red-50 border-red-200',
-      detail: `Hasil ukur ${val}${unitTxt} melebihi batas maksimum (${spec.max_ok}${unitTxt}).`,
-      action: 'Matikan daya/mesin jika berhubungan dengan tegangan/tekanan berlebih dan cek penyebabnya.'
-    };
-  }
-
-  return {
-    label: 'OK / Normal',
-    cls: 'text-emerald-700 bg-emerald-50 border-emerald-200',
-    detail: `Hasil ukur ${val}${unitTxt} tercatat dalam kondisi wajar.`,
-    action: 'Tetap pantau secara berkala.'
-  };
 }
 
-async function uploadImageToServer(file: File, folder: string): Promise<string> {
-  const fd = new FormData();
-  fd.append('file', file);
-  fd.append('folder', folder);
-  const res = await fetch('/api/upload', { method: 'POST', body: fd });
-  const json = await res.json();
-  if (!res.ok) throw new Error(json.error || 'Gagal mengunggah gambar');
-  return json.url as string;
+function fileToBase64(file: File): Promise<{ base64: string; mime: string }> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const s = String(reader.result || '');
+      const idx = s.indexOf(',');
+      resolve({ base64: idx >= 0 ? s.slice(idx + 1) : s, mime: file.type || 'image/jpeg' });
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 }
 
-interface ChatMessage {
-  role: 'user' | 'assistant';
-  text: string;
-  hasImage?: boolean;
-}
-
-interface MaintenanceItem {
-  task: string;
-  interval: string;
-  last_done?: string;
-  next_action: string;
-  priority: string;
-  notes?: string;
-}
-
-interface MaintenanceSchedule {
-  summary?: string;
-  safety_note?: string;
-  items?: MaintenanceItem[];
-  historyUsedCount?: number;
-}
-
+// =========================================================================
+// MAIN COMPONENT
+// =========================================================================
 export default function MiaHomePage() {
   const [mainTab, setMainTab] = useState<MainTab>('beranda');
   const [diagTab, setDiagTab] = useState<DiagTab>('analisa');
 
+  // Form Beranda
   const [category, setCategory] = useState<Category>('Kendaraan');
+  const [subType, setSubType] = useState<string>('Motor Matic');
   const [selectedAssetId, setSelectedAssetId] = useState<string>('');
+  const [formFields, setFormFields] = useState<Record<string, string>>({});
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
+  const [errorCode, setErrorCode] = useState('');
   const [complaint, setComplaint] = useState('');
   const [imageBase64, setImageBase64] = useState<string | null>(null);
   const [imageMime, setImageMime] = useState<string | null>(null);
   const [fileName, setFileName] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [historyUsedCount, setHistoryUsedCount] = useState(0);
-
-  // Follow-up AI chat state (Kendaraan, Elektronik, Rumah)
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-  const [chatInput, setChatInput] = useState('');
-  const [chatLoading, setChatLoading] = useState(false);
-  const [chatError, setChatError] = useState('');
-  const [chatImgBase64, setChatImgBase64] = useState<string | null>(null);
-  const [chatImgMime, setChatImgMime] = useState<string | null>(null);
-  const [chatImgName, setChatImgName] = useState('');
   const [isListening, setIsListening] = useState(false);
-  const [savingQuickHist, setSavingQuickHist] = useState(false);
 
-  // AI Maintenance Schedule state (ONLY for Kendaraan)
-  const [maintSchedules, setMaintSchedules] = useState<Record<string, MaintenanceSchedule>>({});
-  const [maintLoadingId, setMaintLoadingId] = useState<string | null>(null);
-  const [maintError, setMaintError] = useState<Record<string, string>>({});
+  // Loading & Diagnosis state
+  const [loading, setLoading] = useState(false);
+  const [loadingStage, setLoadingStage] = useState(0);
   const [error, setError] = useState('');
   const [result, setResult] = useState<DiagnosisResult | null>(null);
   const [modelUsed, setModelUsed] = useState('');
-  const [sources, setSources] = useState<Array<{ title: string; url: string }>>([]);
+  const [historyUsedCount, setHistoryUsedCount] = useState(0);
 
-  // Interactive diagnosis state
+  // Analisa interactive
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, string>>({});
-  const [measurements, setMeasurements] = useState<Record<number, string>>({});
-  const [openVerdictIdx, setOpenVerdictIdx] = useState<Record<number, boolean>>({});
+  const [recheckLoading, setRecheckLoading] = useState(false);
+  const [recheckError, setRecheckError] = useState('');
   const [liveRecheck, setLiveRecheck] = useState<{
     focus_cause?: string;
     action?: string;
     reason?: string;
     immediate_step?: string;
   } | null>(null);
-  const [recheckLoading, setRecheckLoading] = useState(false);
-  const [recheckError, setRecheckError] = useState('');
-  const [activeNodeIdx, setActiveNodeIdx] = useState<number>(0);
+  const [measurements, setMeasurements] = useState<Record<number, string>>({});
   const [savedSpecIdx, setSavedSpecIdx] = useState<Record<number, boolean>>({});
-  const [postChecks, setPostChecks] = useState<Record<number, boolean>>({});
 
-  // Work mode
-  const [workModeOpen, setWorkModeOpen] = useState(false);
-  const [workStepIndex, setWorkStepIndex] = useState(0);
-  const [voiceOn, setVoiceOn] = useState(false);
-  const [stuckNoteOpen, setStuckNoteOpen] = useState(false);
+  // Panduan interactive
+  const [activeNodeIdx, setActiveNodeIdx] = useState(0);
+  const [diagramZoom, setDiagramZoom] = useState(false);
+  const [openVideoAcc, setOpenVideoAcc] = useState(true);
+  const [openToolsAcc, setOpenToolsAcc] = useState(true);
+  const [baselinePhotoDone, setBaselinePhotoDone] = useState(false);
+  const [completedSteps, setCompletedSteps] = useState<Record<number, boolean>>({});
+  const [finishingChecks, setFinishingChecks] = useState<Record<string, boolean>>({});
+  const [workModeIdx, setWorkModeIdx] = useState<number | null>(null);
 
-  // Supabase data & status
+  // Part & Belanja interactive
+  const [qualityLevel, setQualityLevel] = useState<ShoppingLevel>('aftermarket');
+  const [partQtys, setPartQtys] = useState<Record<string, number>>({});
+
+  // Follow-up AI Chats
+  const [guideChat, setGuideChat] = useState<ChatMsg[]>([]);
+  const [guideChatInput, setGuideChatInput] = useState('');
+  const [guideChatLoading, setGuideChatLoading] = useState(false);
+  const [partChat, setPartChat] = useState<ChatMsg[]>([]);
+  const [partChatInput, setPartChatInput] = useState('');
+  const [partChatLoading, setPartChatLoading] = useState(false);
+
+  // Supabase data
   const [dbConnected, setDbConnected] = useState<boolean | null>(null);
-  const [dbError, setDbError] = useState<string>('');
-  const [dbLoading, setDbLoading] = useState(false);
-  const [assets, setAssets] = useState<AssetItem[]>([]);
-  const [toolbox, setToolbox] = useState<ToolboxItem[]>([]);
-  const [shoppingList, setShoppingList] = useState<ShoppingItem[]>([]);
-  const [historyList, setHistoryList] = useState<HistoryItem[]>([]);
+  const [assets, setAssets] = useState<AssetRow[]>([]);
+  const [toolbox, setToolbox] = useState<ToolboxRow[]>([]);
+  const [shoppingList, setShoppingList] = useState<ShoppingRow[]>([]);
+  const [historyList, setHistoryList] = useState<HistoryRow[]>([]);
   const [toast, setToast] = useState('');
+  const toastTimer = useRef<number | null>(null);
 
-  // Asset form
-  const [newAssetCat, setNewAssetCat] = useState<Category>('Kendaraan');
-  const [newAssetName, setNewAssetName] = useState('');
-  const [newAssetModel, setNewAssetModel] = useState('');
-  const [newAssetNotes, setNewAssetNotes] = useState('');
-  const [newAssetPhoto, setNewAssetPhoto] = useState<File | null>(null);
-  const [savingAsset, setSavingAsset] = useState(false);
+  // Menu 2: Aset
+  const [assetFilter, setAssetFilter] = useState<'Semua' | Category>('Semua');
+  const [assetModal, setAssetModal] = useState<AssetRow | 'new' | null>(null);
+  const [kmModalAsset, setKmModalAsset] = useState<AssetRow | null>(null);
+  const [kmInput, setKmInput] = useState('');
+  const [maintModalAsset, setMaintModalAsset] = useState<AssetRow | null>(null);
+  const [maintData, setMaintData] = useState<Record<string, MaintSchedule>>({});
+  const [maintLoading, setMaintLoading] = useState(false);
 
-  // Tool form (Katalog / My Toolbox)
-  const [newToolName, setNewToolName] = useState('');
-  const [newToolCat, setNewToolCat] = useState<ToolCategory>('Umum');
-  const [newToolOwned, setNewToolOwned] = useState(true);
-  const [newToolPhoto, setNewToolPhoto] = useState<File | null>(null);
-  const [savingTool, setSavingTool] = useState(false);
+  // Menu 3: Katalog
+  const [catMainFilter, setCatMainFilter] = useState('Semua');
+  const [catSubFilter, setCatSubFilter] = useState('Semua');
+  const [catStatusFilter, setCatStatusFilter] = useState<'Semua' | CatalogStatus>('Semua');
+  const [catSearch, setCatSearch] = useState('');
+  const [toolModalOpen, setToolModalOpen] = useState(false);
 
-  // History form
-  const [histAssetId, setHistAssetId] = useState('');
-  const [histAction, setHistAction] = useState('');
-  const [histPart, setHistPart] = useState('');
-  const [histBrand, setHistBrand] = useState('');
-  const [histCost, setHistCost] = useState('');
-  const [histTip, setHistTip] = useState('');
-  const [histPhoto, setHistPhoto] = useState<File | null>(null);
-  const [savingHistory, setSavingHistory] = useState(false);
+  // Menu 4: Riwayat
+  const [hisCatFilter, setHisCatFilter] = useState<'Semua' | Category>('Semua');
+  const [hisAssetFilter, setHisAssetFilter] = useState('Semua');
+  const [hisSearch, setHisSearch] = useState('');
+  const [hisModalPreset, setHisModalPreset] = useState<Partial<HistoryRow> & { meta?: HistoryMeta } | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{ type: 'history' | 'asset'; id: string; label: string } | null>(null);
+  const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
 
-  function showToast(msg: string) {
+  const showToast = useCallback((msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 3000);
-  }
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(''), 2500);
+  }, []);
 
   const loadAllData = useCallback(async () => {
-    setDbLoading(true);
     try {
       const res = await fetch('/api/data', { cache: 'no-store' });
       const json = await res.json();
       setDbConnected(Boolean(json.connected));
-      setDbError(json.error || '');
-      if (json.connected) {
-        setAssets(json.assets ?? []);
-        setToolbox(json.toolbox ?? []);
-        setShoppingList(json.shopping_list ?? []);
-        setHistoryList(json.service_history ?? []);
-      }
-    } catch (err) {
+      setAssets(Array.isArray(json.assets) ? json.assets : []);
+      setToolbox(Array.isArray(json.toolbox) ? json.toolbox : []);
+      setShoppingList(Array.isArray(json.shopping_list) ? json.shopping_list : []);
+      setHistoryList(Array.isArray(json.service_history) ? json.service_history : []);
+    } catch {
       setDbConnected(false);
-      setDbError(err instanceof Error ? err.message : 'Gagal menghubungi server database.');
-    } finally {
-      setDbLoading(false);
     }
   }, []);
 
@@ -576,2489 +710,3370 @@ export default function MiaHomePage() {
     loadAllData();
   }, [loadAllData]);
 
-  // Conservative base confidence (20–40%), rising smoothly as symptoms are confirmed
-  // Real-time AI re-analysis whenever user ticks quick_checks (Kendaraan, Elektronik, Rumah)
   useEffect(() => {
-    if (!result?.quick_checks?.length) return;
-    const picked = result.quick_checks
-      .map((q, idx) => (selectedAnswers[idx] ? `${q.question} → Jawaban: ${selectedAnswers[idx]}` : ''))
-      .filter(Boolean);
-
-    if (picked.length === 0) {
-      setLiveRecheck(null);
-      setRecheckError('');
-      setActiveNodeIdx(0);
-      setSavedSpecIdx({});
-      setRecheckLoading(false);
+    if (!loading) {
+      setLoadingStage(0);
       return;
     }
+    const timer = window.setInterval(() => {
+      setLoadingStage((prev) => (prev + 1) % LOADING_STEPS.length);
+    }, 1800);
+    return () => window.clearInterval(timer);
+  }, [loading]);
 
-    const timer = setTimeout(async () => {
-      setRecheckLoading(true);
-      try {
-        const res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            mode: 'symptom_recheck',
-            category,
-            assetId: selectedAssetId || undefined,
-            complaint: `[${category}] ${complaint}`.trim(),
-            diagnosisSummary: result.summary?.issue_title || '',
-            selectedAnswers: picked,
-            likelyCauses: (result.likely_causes || []).map((c) => c.name)
-          })
-        });
-        const json = await res.json();
-        if (!res.ok) {
-          throw new Error(json.error || 'Gagal menganalisa jawaban interaktif.');
-        }
-        if (json.recheck) {
-          setLiveRecheck(json.recheck);
-          setRecheckError('');
-        }
-      } catch (err) {
-        setRecheckError(
-          err instanceof Error ? err.message : 'Gagal menghubungi AI untuk analisa jawaban.'
-        );
-      } finally {
-        setRecheckLoading(false);
-      }
-    }, 450);
-
-    return () => clearTimeout(timer);
-  }, [selectedAnswers, result, category, complaint, selectedAssetId]);
-
-  const baseConfidence = useMemo(() => {
-    const raw = Number(result?.summary?.base_confidence);
-    if (!Number.isFinite(raw)) return 30;
-    return Math.min(40, Math.max(20, Math.round(raw)));
-  }, [result]);
-
-  const confidenceScore = useMemo(() => {
-    const checks = result?.quick_checks ?? [];
-    const bonus = checks.reduce(
-      (acc, q, idx) => (selectedAnswers[idx] ? acc + (Number(q.weight) || 12) : acc),
-      0
-    );
-    return Math.min(96, baseConfidence + bonus);
-  }, [result, selectedAnswers, baseConfidence]);
-
-  const checkedCount = useMemo(
-    () => Object.values(selectedAnswers).filter(Boolean).length,
-    [selectedAnswers]
-  );
-
-  const totalShopping = useMemo(
-    () => shoppingList.reduce((acc, item) => acc + (item.estimated_price || 0), 0),
-    [shoppingList]
-  );
-
-  const totalExpense = useMemo(
-    () => historyList.reduce((acc, item) => acc + (item.total_cost || 0), 0),
-    [historyList]
-  );
-
-  function speakStep(text: string) {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'id-ID';
-    utter.rate = 0.95;
-    window.speechSynthesis.speak(utter);
-  }
-
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setFileName(file.name);
-    setImageMime(file.type);
-    const reader = new FileReader();
-    reader.onload = () => {
-      const str = String(reader.result || '');
-      setImageBase64(str.split(',')[1] || null);
-    };
-    reader.readAsDataURL(file);
-  }
-
-  async function postDataAction(action: string, payload: Record<string, unknown>) {
+  const postDataAction = useCallback(async (action: string, payload: Record<string, unknown>) => {
     const res = await fetch('/api/data', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action, payload })
     });
     const json = await res.json();
-    if (!res.ok) throw new Error(json.error || 'Gagal menyimpan ke Supabase');
+    if (!res.ok) throw new Error(json.error || 'Gagal menyimpan data.');
     return json;
-  }
+  }, []);
 
-  async function handleSendChat(customQuestion?: string) {
-    const q = (customQuestion ?? chatInput).trim();
-    if ((!q && !chatImgBase64) || !result || chatLoading) return;
-    setChatError('');
-    const msgText = q || 'Tolong analisa foto komponen ini.';
-    const nextHistory: ChatMessage[] = [...chatMessages, { role: 'user', text: msgText, hasImage: Boolean(chatImgBase64) }];
-    setChatMessages(nextHistory);
-    setChatInput('');
-    setChatLoading(true);
-    try {
-      const diagSummary = [
-        result.summary?.issue_title ? `Judul: ${result.summary.issue_title}` : '',
-        result.summary?.decision_label ? `Keputusan awal: ${result.summary.decision_label}` : '',
-        result.summary?.decision_reason ? `Ringkasan: ${result.summary.decision_reason}` : ''
-      ]
-        .filter(Boolean)
-        .join(' | ');
+  const uploadMediaFile = useCallback(async (file: File, folder: string) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('folder', folder);
+    const res = await fetch('/api/upload', { method: 'POST', body: fd });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Upload gagal.');
+    return json.url as string;
+  }, []);
 
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          category,
-          assetId: selectedAssetId || undefined,
-          complaint: `[${category}] ${complaint}`.trim(),
-          diagnosisSummary: diagSummary,
-          chatHistory: chatMessages,
-          question: msgText,
-          imageBase64: chatImgBase64,
-          imageMimeType: chatImgMime
-        })
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Gagal menghubungi AI');
-      setChatMessages((prev) => [...prev, { role: 'assistant', text: json.answer }]);
-      setChatImgBase64(null);
-      setChatImgMime(null);
-      setChatImgName('');
-      if (json.historyUsedCount && json.historyUsedCount > historyUsedCount) {
-        setHistoryUsedCount(Number(json.historyUsedCount));
-      }
-    } catch (err) {
-      setChatError(err instanceof Error ? err.message : 'Gagal memproses chat lanjutan');
-    } finally {
-      setChatLoading(false);
+  // Pastikan subType valid
+  useEffect(() => {
+    const list = Object.keys(SUBTYPE_CONFIG[category]);
+    if (!SUBTYPE_CONFIG[category][subType]) {
+      setSubType(list[0]);
     }
-  }
+  }, [category, subType]);
 
-  async function handleGenerateMaintenance(assetId: string) {
-    setMaintLoadingId(assetId);
-    setMaintError((prev) => ({ ...prev, [assetId]: '' }));
-    try {
-      const res = await fetch('/api/maintenance', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ assetId })
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Gagal membuat jadwal perawatan AI');
-      setMaintSchedules((prev) => ({
-        ...prev,
-        [assetId]: {
-          ...(json.schedule || {}),
-          historyUsedCount: Number(json.historyUsedCount || 0)
-        }
-      }));
-    } catch (err) {
-      setMaintError((prev) => ({
-        ...prev,
-        [assetId]: err instanceof Error ? err.message : 'Gagal membuat jadwal perawatan AI'
-      }));
-    } finally {
-      setMaintLoadingId(null);
-    }
-  }
+  const activeSubtypeCfg = SUBTYPE_CONFIG[category][subType] || Object.values(SUBTYPE_CONFIG[category])[0];
+  const activeAsset = assets.find((a) => a.id === selectedAssetId) || null;
+  const showErrorInput = selectedStatuses.some(
+    (s) => s.toLowerCase().includes('kode error') || s.toLowerCase().includes('check engine')
+  );
 
-  async function handleSaveSpec(spec: SpecParam, idx: number) {
-    try {
-      await postDataAction('save_spec', {
-        category,
-        model_code:
-          assets.find((a) => a.id === selectedAssetId)?.model_code || 'UMUM',
-        parameter_name: spec.parameter_name,
-        unit: spec.unit,
-        std_label: spec.std_label,
-        min_ok: spec.min_ok ?? null,
-        max_ok: spec.max_ok ?? null,
-        verification_status: spec.verification_status || 'SUMBER_TEKNISI',
-        source_url: spec.source_url || null
-      });
-      setSavedSpecIdx((prev) => ({ ...prev, [idx]: true }));
-      showToast('Standar berhasil disimpan ke database Supabase!');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal menyimpan standar');
-    }
-  }
-
-  function handleNewCase() {
-    setComplaint('');
-    setImageBase64(null);
-    setImageMime(null);
-    setFileName('');
-    setResult(null);
-    setError('');
-    setSelectedAnswers({});
-    setMeasurements({});
-    setOpenVerdictIdx({});
-    setLiveRecheck(null);
-    setChatMessages([]);
-    setChatInput('');
-    setChatError('');
-    setChatImgBase64(null);
-    setChatImgMime(null);
-    setChatImgName('');
-    setHistoryUsedCount(0);
-    setDiagTab('analisa');
-  }
-
+  // Voice input (id-ID)
   function handleVoiceInput() {
-    if (typeof window === 'undefined') return;
-    type RecType = {
-      lang: string;
-      interimResults: boolean;
-      maxAlternatives: number;
-      onstart: (() => void) | null;
-      onend: (() => void) | null;
-      onerror: (() => void) | null;
-      onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-      start: () => void;
+    const w = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+        onend: () => void;
+        onerror: () => void;
+        start: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+        onend: () => void;
+        onerror: () => void;
+        start: () => void;
+      };
     };
-    const win = window as unknown as {
-      SpeechRecognition?: new () => RecType;
-      webkitSpeechRecognition?: new () => RecType;
-    };
-    const SR = win.SpeechRecognition || win.webkitSpeechRecognition;
-
+    const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SR) {
-      showToast('Browser ini belum mendukung dikte suara. Gunakan Chrome Android.');
+      showToast('Browser tidak mendukung dikte suara.');
       return;
     }
-
     try {
       const rec = new SR();
       rec.lang = 'id-ID';
       rec.interimResults = false;
-      rec.maxAlternatives = 1;
-      rec.onstart = () => setIsListening(true);
-      rec.onend = () => setIsListening(false);
-      rec.onerror = () => {
-        setIsListening(false);
-        showToast('Tidak dapat menangkap suara. Pastikan izin mikrofon aktif.');
-      };
+      setIsListening(true);
       rec.onresult = (e) => {
-        const spoken = e.results?.[0]?.[0]?.transcript || '';
-        if (spoken) {
-          setComplaint((prev) => (prev ? `${prev} ${spoken}` : spoken));
+        const transcript = e.results?.[0]?.[0]?.transcript || '';
+        if (transcript) {
+          setComplaint((prev) => (prev ? `${prev} ${transcript}` : transcript));
         }
       };
+      rec.onend = () => setIsListening(false);
+      rec.onerror = () => setIsListening(false);
       rec.start();
     } catch {
       setIsListening(false);
-      showToast('Gagal memulai mikrofon.');
     }
   }
 
-  function handleChatImageSelect(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      showToast('Gunakan foto JPG, PNG, atau WEBP.');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const raw = String(reader.result || '');
-      const base64 = raw.includes(',') ? raw.split(',')[1] : raw;
-      setChatImgBase64(base64);
-      setChatImgMime(file.type);
-      setChatImgName(file.name);
-    };
-    reader.readAsDataURL(file);
-  }
-
-  async function handleQuickSaveHistory() {
-    if (!result || savingQuickHist) return;
-    setSavingQuickHist(true);
+  async function handleComplaintPhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    if (!f) return;
     try {
-      const summaryText =
-        result.summary?.issue_title ||
-        complaint.slice(0, 80) ||
-        `Analisa ${category}`;
-      const notesParts = [
-        result.summary?.detailed_answer || result.summary?.decision_reason || '',
-        liveRecheck?.focus_cause
-          ? `Fokus akhir: ${liveRecheck.focus_cause} (${actionMeta(liveRecheck.action).label})`
-          : ''
-      ].filter(Boolean);
-
-      await postDataAction('create_history', {
-        asset_id: selectedAssetId || null,
-        service_date: new Date().toISOString().slice(0, 10),
-        summary: summaryText,
-        cost_total: 0,
-        notes: notesParts.join(' · ')
-      });
-      await loadAllData();
-      showToast('Analisa berhasil disimpan ke Riwayat!');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal menyimpan ke Riwayat');
-    } finally {
-      setSavingQuickHist(false);
+      const { base64, mime } = await fileToBase64(f);
+      setImageBase64(base64);
+      setImageMime(mime);
+      setFileName(f.name);
+      showToast('Foto siap dianalisa AI');
+    } catch {
+      showToast('Gagal membaca foto.');
     }
   }
 
-  async function runManualRecheck() {
-    if (!result?.quick_checks?.length) return;
-    const picked = result.quick_checks
-      .map((q, idx) => (selectedAnswers[idx] ? `${q.question} → Jawaban: ${selectedAnswers[idx]}` : ''))
-      .filter(Boolean);
-    if (picked.length === 0) {
-      showToast('Pilih minimal 1 jawaban terlebih dahulu.');
-      return;
-    }
-    setRecheckLoading(true);
-    setRecheckError('');
-    try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'symptom_recheck',
-          category,
-          assetId: selectedAssetId || undefined,
-          complaint: `[${category}] ${complaint}`.trim(),
-          diagnosisSummary: result.summary?.issue_title || '',
-          checkedSymptoms: picked,
-          likelyCauses: (result.likely_causes || []).map((c) => c.name)
-        })
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Gagal menganalisa jawaban.');
-      if (json.recheck) setLiveRecheck(json.recheck);
-    } catch (err) {
-      setRecheckError(
-        err instanceof Error ? err.message : 'Gagal menghubungi AI untuk analisa jawaban.'
-      );
-    } finally {
-      setRecheckLoading(false);
-    }
-  }
-
+  // Jalankan Analisa AI (pindah halaman instan!)
   async function handleAnalyze() {
+    if (!complaint.trim() && !imageBase64 && selectedStatuses.length === 0) {
+      showToast('Isi keluhan atau pilih status singkat dulu.');
+      return;
+    }
     setError('');
-    setChatMessages([]);
-    setChatInput('');
-    setChatError('');
-    setHistoryUsedCount(0);
     setLoading(true);
+    setLoadingStage(0);
+    setResult(null);
+    setSelectedAnswers({});
+    setLiveRecheck(null);
+    setRecheckError('');
+    setCompletedSteps({});
+    setFinishingChecks({});
+    window.scrollTo(0, 0);
+
+    const detailParts = [
+      `Sub-jenis: ${subType}`,
+      formFields.brandModel ? `Unit: ${formFields.brandModel}` : '',
+      formFields.device ? `Alat: ${formFields.device}` : '',
+      formFields.year ? `Tahun: ${formFields.year}` : '',
+      formFields.system ? `Sistem: ${formFields.system}` : '',
+      formFields.km ? `KM: ${formFields.km}` : '',
+      selectedStatuses.length ? `Status singkat: ${selectedStatuses.join(', ')}` : '',
+      errorCode.trim() ? `Kode error: ${errorCode.trim()}` : '',
+      complaint.trim() ? `Keluhan: ${complaint.trim()}` : ''
+    ].filter(Boolean);
+
     try {
       const res = await fetch('/api/diagnose', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          category,
+          complaint: detailParts.join(' | '),
           assetId: selectedAssetId || undefined,
-          complaint: `[${category}] ${complaint}`.trim(),
           imageBase64,
           imageMimeType: imageMime
         })
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Gagal menghubungi API MIA');
-      setResult(data.diagnosis || {});
-      setHistoryUsedCount(Number(data.historyUsedCount || 0));
+      if (!res.ok) throw new Error(data.error || 'Gagal menjalankan analisa AI.');
+      setResult(data.result || null);
       setModelUsed(data.modelUsed || '');
-      setSources(data.verifiedSources || []);
-      setSelectedAnswers({});
-      setMeasurements({});
-      setOpenVerdictIdx({});
-      setLiveRecheck(null);
-      setPostChecks({});
+      setHistoryUsedCount(Number(data.historyUsedCount || 0));
       setDiagTab('analisa');
-      showToast('Analisa awal siap! Centang gejala tambahan.');
+      setActiveNodeIdx(0);
+      window.scrollTo(0, 0);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Terjadi kesalahan');
+      setError(err instanceof Error ? err.message : 'Terjadi kendala koneksi AI.');
     } finally {
       setLoading(false);
     }
   }
 
-  async function handleAddShopping(item: {
-    name: string;
-    estimated_price: number;
-    tag: string;
-    shopee_query: string;
-  }) {
-    try {
-      const json = await postDataAction('add_shopping', item);
-      setShoppingList((prev) => [json.data as ShoppingItem, ...prev]);
-      showToast(`"${item.name}" disimpan ke Daftar Belanja`);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal menambah belanja');
-    }
-  }
-
-  async function handleDeleteShopping(id: string) {
-    setShoppingList((prev) => prev.filter((item) => item.id !== id));
-    try {
-      await postDataAction('delete_shopping', { id });
-    } catch {
-      loadAllData();
-    }
-  }
-
-  async function handleToggleTool(tool: ToolboxItem) {
-    const next = !tool.owned;
-    setToolbox((prev) => prev.map((t) => (t.id === tool.id ? { ...t, owned: next } : t)));
-    try {
-      await postDataAction('toggle_tool', { id: tool.id, owned: next });
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal memperbarui alat');
-      loadAllData();
-    }
-  }
-
-  async function handleAddTool(e: React.FormEvent) {
-    e.preventDefault();
-    if (!newToolName.trim()) return;
-    setSavingTool(true);
-    try {
-      let imageUrl: string | null = null;
-      if (newToolPhoto) {
-        imageUrl = await uploadImageToServer(newToolPhoto, 'tools');
+  // Real-time symptom recheck saat menjawab 5 pertanyaan
+  const runSymptomRecheck = useCallback(
+    async (answersMap: Record<number, string>) => {
+      if (!result || Object.keys(answersMap).length === 0) return;
+      setRecheckLoading(true);
+      setRecheckError('');
+      try {
+        const qaSummary = (result.quick_checks || [])
+          .map((qc, i) => (answersMap[i] ? `- ${qc.question}: ${answersMap[i]}` : null))
+          .filter(Boolean)
+          .join('\n');
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mode: 'symptom_recheck',
+            category,
+            complaint,
+            assetId: selectedAssetId || undefined,
+            message: qaSummary,
+            contextSummary: result.summary?.issue_title || ''
+          })
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || 'Gagal memperbarui analisa.');
+        if (json.recheck) {
+          setLiveRecheck(json.recheck);
+        } else if (json.reply) {
+          setLiveRecheck({
+            action: 'Pengecekan',
+            focus_cause: result.summary?.issue_title || 'Analisa Terkini',
+            reason: String(json.reply),
+            immediate_step: 'Lanjutkan pemeriksaan komponen sesuai hasil jawabanmu.'
+          });
+        }
+      } catch (err) {
+        setRecheckError(err instanceof Error ? err.message : 'AI belum merespon, coba ketuk Analisa Semua Jawaban.');
+      } finally {
+        setRecheckLoading(false);
       }
-      const json = await postDataAction('add_tool', {
-        name: newToolName.trim(),
-        category: newToolCat,
-        owned: newToolOwned,
-        image_url: imageUrl
+    },
+    [result, category, complaint, selectedAssetId]
+  );
+
+  async function sendFollowUpChat(scope: 'guide' | 'part', text: string) {
+    if (!text.trim()) return;
+    const isGuide = scope === 'guide';
+    const setMsgs = isGuide ? setGuideChat : setPartChat;
+    const setBusy = isGuide ? setGuideChatLoading : setPartChatLoading;
+    const setInp = isGuide ? setGuideChatInput : setPartChatInput;
+    const currentMsgs = isGuide ? guideChat : partChat;
+
+    setMsgs([...currentMsgs, { role: 'user', text }]);
+    setInp('');
+    setBusy(true);
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category,
+          complaint: `${complaint} (${scope === 'part' ? 'Fokus Part, Oli & Bahan Belanja' : 'Fokus Panduan Bongkar & Kendala'})`,
+          assetId: selectedAssetId || undefined,
+          message: text,
+          history: currentMsgs.slice(-6)
+        })
       });
-      const saved = json.data as ToolboxItem;
-      setToolbox((prev) => {
-        const exists = prev.some((t) => t.id === saved.id);
-        return exists ? prev.map((t) => (t.id === saved.id ? saved : t)) : [saved, ...prev];
-      });
-      setNewToolName('');
-      setNewToolPhoto(null);
-      if (json.imageColumnMissing) {
-        showToast('Alat tersimpan! Jalankan SQL tambah kolom image_url agar foto permanen.');
-      } else {
-        showToast('Alat & foto berhasil disimpan!');
-      }
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Gagal membalas.');
+      setMsgs((prev) => [...prev, { role: 'ai', text: String(json.reply || 'Coba ulangi pertanyaan.') }]);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal menyimpan alat');
+      setMsgs((prev) => [
+        ...prev,
+        { role: 'ai', text: err instanceof Error ? err.message : 'Koneksi AI sedang sibuk.' }
+      ]);
     } finally {
-      setSavingTool(false);
+      setBusy(false);
     }
   }
 
-  async function handleDeleteTool(id: string) {
-    setToolbox((prev) => prev.filter((t) => t.id !== id));
+  async function quickSaveUnitToAssets() {
+    const name = formFields.brandModel || formFields.device || '';
+    if (!name.trim()) return;
+    const meta: AssetMeta = {
+      subType,
+      year: formFields.year || '',
+      system: formFields.system || '',
+      km: formFields.km ? Number(formFields.km) : undefined,
+      status: 'Perlu Dicek',
+      specsNote: ''
+    };
     try {
-      await postDataAction('delete_tool', { id });
-      showToast('Alat dihapus');
-    } catch {
-      loadAllData();
-    }
-  }
-
-  async function handleCreateAsset(e: React.FormEvent) {
-    e.preventDefault();
-    if (!newAssetName.trim() || !newAssetModel.trim()) return;
-    setSavingAsset(true);
-    try {
-      let nameplateUrl: string | null = null;
-      if (newAssetPhoto) {
-        nameplateUrl = await uploadImageToServer(newAssetPhoto, 'nameplates');
-      }
-      const json = await postDataAction('create_asset', {
-        category: newAssetCat,
-        name: newAssetName.trim(),
-        model_code: newAssetModel.trim(),
-        notes: newAssetNotes.trim() || null,
-        nameplate_url: nameplateUrl
+      const res = await postDataAction('create_asset', {
+        category,
+        name: name.trim(),
+        model_code: formFields.year || subType,
+        notes: encodeAssetMeta(meta)
       });
-      setAssets((prev) => [json.data as AssetItem, ...prev]);
-      setNewAssetName('');
-      setNewAssetModel('');
-      setNewAssetNotes('');
-      setNewAssetPhoto(null);
-      setDbConnected(true);
-      setDbError('');
-      showToast('Aset berhasil disimpan ke Supabase!');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal menyimpan aset');
-    } finally {
-      setSavingAsset(false);
-    }
-  }
-
-  async function handleDeleteAsset(id: string) {
-    setAssets((prev) => prev.filter((a) => a.id !== id));
-    try {
-      await postDataAction('delete_asset', { id });
-      showToast('Aset dihapus');
-    } catch {
-      loadAllData();
-    }
-  }
-
-  async function handleCreateHistory(e: React.FormEvent) {
-    e.preventDefault();
-    if (!histAction.trim()) return;
-    setSavingHistory(true);
-    try {
-      let receiptUrl: string | null = null;
-      if (histPhoto) {
-        receiptUrl = await uploadImageToServer(histPhoto, 'receipts');
+      if (res.data) {
+        setAssets((prev) => [res.data, ...prev]);
+        setSelectedAssetId(res.data.id);
+        showToast(`"${name}" disimpan ke menu Aset!`);
       }
-      const json = await postDataAction('create_history', {
-        asset_id: histAssetId || null,
-        action_taken: histAction.trim(),
-        part_used: histPart.trim() || null,
-        brand_used: histBrand.trim() || null,
-        total_cost: Number(histCost) || 0,
-        personal_tip: histTip.trim() || null,
-        receipt_photo_url: receiptUrl
-      });
-      setHistoryList((prev) => [json.data as HistoryItem, ...prev]);
-      setHistAction('');
-      setHistPart('');
-      setHistBrand('');
-      setHistCost('');
-      setHistTip('');
-      setHistPhoto(null);
-      setDbConnected(true);
-      setDbError('');
-      showToast('Riwayat servis tersimpan ke Supabase!');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal menyimpan riwayat');
-    } finally {
-      setSavingHistory(false);
+      showToast(err instanceof Error ? err.message : 'Gagal menyimpan unit.');
     }
   }
 
-  async function handleDeleteHistory(id: string) {
-    setHistoryList((prev) => prev.filter((h) => h.id !== id));
+  async function addShoppingItem(name: string, price: number, tag: string, query?: string) {
     try {
-      await postDataAction('delete_history', { id });
-      showToast('Riwayat dihapus');
-    } catch {
-      loadAllData();
+      const res = await postDataAction('add_shopping', {
+        name,
+        estimated_price: price,
+        tag,
+        shopee_query: query || name
+      });
+      if (res.data) {
+        setShoppingList((prev) => [res.data, ...prev]);
+        showToast(`"${name}" masuk Daftar Belanja!`);
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal menambahkan.');
     }
   }
 
-  function isToolOwned(toolName: string): boolean {
-    const key = toolName.toLowerCase();
-    return toolbox.some(
-      (t) =>
-        t.owned &&
-        (key.includes(t.name.toLowerCase().split(' ')[0]) ||
-          t.name.toLowerCase().includes(key.split(' ')[0]))
-    );
+  function findToolInCatalog(itemName: string): ToolboxRow | undefined {
+    const q = itemName.toLowerCase();
+    const first = q.split(' ')[0] || '';
+    return toolbox.find((t) => {
+      const tn = t.name.toLowerCase();
+      return tn.includes(q) || (first.length >= 3 && tn.includes(first));
+    });
   }
 
-  const workSteps = result?.work_steps ?? [];
-  const activeStep = workSteps[workStepIndex];
-  const diagram = DIAGRAM_BY_CATEGORY[category];
+  // Hitung daftar part dari result AI
+  const normalizedParts: PartRec[] = useMemo(() => {
+    const raw = result?.recommended_parts || result?.shopping_parts || [];
+    return raw.map((p) => ({
+      ...p,
+      qty: p.qty || 1,
+      unit: p.unit || 'pcs',
+      priority: p.priority || 'Disarankan'
+    }));
+  }, [result]);
 
+  const levelObj = SHOPPING_LEVELS.find((l) => l.id === qualityLevel) || SHOPPING_LEVELS[1];
+
+  function adjustedPrice(basePrice: number | undefined, lv: ShoppingLevel) {
+    const b = Number(basePrice || 0);
+    if (!b) return 0;
+    if (lv === 'original') return Math.round(b * 1.35);
+    if (lv === 'ekonomis') return Math.round(b * 0.72);
+    return b;
+  }
+
+  // =========================================================================
+  // RENDER HEADER + MAIN VIEWS
+  // =========================================================================
   return (
-    <div className="max-w-[480px] mx-auto min-h-screen bg-[#F8F9FB] shadow-xl flex flex-col relative pb-28">
-      {/* Header */}
-      <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-gray-100 px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <img
-            src="/images/logo-mia.png"
-            alt="Logo MIA"
-            className="w-10 h-10 rounded-xl object-cover border border-gray-200/70"
-          />
-          <img
-            src="/images/wordmark-mia.png"
-            alt="MIA My Intelligent Assistant"
-            className="h-9 w-auto object-contain"
-          />
-        </div>
-        <div className="flex items-center gap-1.5">
-          {dbConnected !== null && (
-            <button
-              type="button"
-              onClick={loadAllData}
-              title={dbConnected ? 'Supabase terhubung' : dbError}
-              className={`flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold border ${
-                dbConnected
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-red-50 text-red-700 border-red-200'
+    <div className="min-h-screen bg-[#F3F5F9]">
+      <div className="mx-auto w-full max-w-[460px] min-h-screen bg-[#F8F9FB] shadow-xl flex flex-col relative pb-28">
+        {/* TOP HEADER (Logo #1 & Wordmark #2 Resmi) */}
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-100 px-4 py-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img
+              src="/images/logo-mia.png"
+              alt="Logo MIA"
+              className="w-10 h-10 rounded-2xl object-contain bg-white border border-gray-100 shadow-sm shrink-0 p-1"
+            />
+            <img
+              src="/images/wordmark-mia.png"
+              alt="MIA My Intelligent Assistant"
+              className="h-8 w-auto object-contain shrink-0"
+            />
+          </div>
+          <span
+            className={`shrink-0 inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full border ${
+              dbConnected
+                ? 'bg-[#16A34A]/15 text-[#15803D] border-[#16A34A]/35'
+                : dbConnected === false
+                  ? 'bg-[#DC2626]/14 text-[#B91C1C] border-[#DC2626]/35'
+                  : 'bg-[#EAB308]/20 text-[#92400E] border-[#CA8A04]/40'
+            }`}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                dbConnected ? 'bg-[#16A34A]' : dbConnected === false ? 'bg-[#DC2626]' : 'bg-[#CA8A04]'
               }`}
-            >
-              <Database className="w-3 h-3" />
-              {dbLoading ? '...' : dbConnected ? 'Online' : 'Offline'}
-            </button>
-          )}
-          {shoppingList.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setMainTab('beranda');
-                setDiagTab('part');
-              }}
-              className="flex items-center gap-1 bg-brand-50 text-brand-700 border border-brand-200 px-2.5 py-1 rounded-full text-[10px] font-bold"
-            >
-              <ShoppingCart className="w-3 h-3" />
-              {shoppingList.length}
-            </button>
-          )}
-        </div>
-      </header>
+            />
+            {dbConnected ? 'Online' : dbConnected === false ? 'Offline' : 'Memuat...'}
+          </span>
+        </header>
 
-      {/* Toast */}
-      {toast && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-ink-900 text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-lg max-w-[90vw] text-center">
-          {toast}
-        </div>
-      )}
-
-      <main className="flex-1 p-4 space-y-4">
-        {/* Global Supabase error banner if disconnected */}
-        {dbConnected === false && dbError && (
-          <div className="rounded-2xl bg-red-50 border border-red-200 p-3 flex items-start justify-between gap-2">
-            <div className="text-[11px] text-red-800 space-y-0.5">
-              <p className="font-extrabold">Koneksi Database Supabase Bermasalah</p>
-              <p className="break-words">{dbError}</p>
-            </div>
-            <button
-              type="button"
-              onClick={loadAllData}
-              className="shrink-0 p-1.5 rounded-lg bg-white border border-red-200 text-red-700"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${dbLoading ? 'animate-spin' : ''}`} />
-            </button>
+        {/* TOAST */}
+        {toast && (
+          <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 max-w-[90vw] px-4 py-2.5 rounded-full bg-[#0F172A] text-white text-[12px] font-bold shadow-xl text-center">
+            {toast}
           </div>
         )}
 
-        {/* ==================== TAB: BERANDA ==================== */}
-        {mainTab === 'beranda' && (
-          <>
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-brand-600">
-                Asisten Teknis Pribadi
-              </p>
-              <h1 className="text-lg font-extrabold text-ink-900">
-                Siap bantu cek & perbaiki
-              </h1>
-            </div>
-
-            <div className="flex gap-2">
-              {(['Kendaraan', 'Elektronik', 'Rumah'] as const).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCategory(cat)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition ${
-                    category === cat
-                      ? 'mia-btn-primary text-white border-transparent'
-                      : 'bg-white text-ink-700 border-gray-200'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
-            <div className="rounded-3xl mia-card p-4 space-y-3">
-              {assets.length > 0 && (
-                <select
-                  value={selectedAssetId}
-                  onChange={(e) => setSelectedAssetId(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs text-ink-900 outline-none focus:border-brand-400"
-                >
-                  <option value="">Aset umum (opsional — pilih unit tersimpan)</option>
-                  {assets.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      [{a.category}] {a.name} ({a.model_code})
-                    </option>
-                  ))}
-                </select>
+        {/* MAIN CONTENT */}
+        <main className="flex-1 px-4 pt-4 space-y-4">
+          {/* ==================== MENU 1: BERANDA ==================== */}
+          {mainTab === 'beranda' && (
+            <>
+              {/* HALAMAN PROSES LOADING */}
+              {loading && (
+                <div className="rounded-3xl mia-card p-6 text-center space-y-4 mt-2">
+                  <div className="w-14 h-14 mx-auto rounded-full bg-orange-50 border-2 border-brand-200 flex items-center justify-center text-brand-600">
+                    <Loader2 className="w-7 h-7 animate-spin" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-brand-600">
+                      Sedang Menganalisa
+                    </p>
+                    <h2 className="text-[16px] font-extrabold text-ink-900">
+                      {LOADING_STEPS[loadingStage]}
+                    </h2>
+                    <p className="text-[12px] text-ink-500">
+                      {category} · {subType}
+                    </p>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-orange-100 overflow-hidden">
+                    <div
+                      className="h-full rounded-full mia-btn-primary transition-all duration-300"
+                      style={{ width: `${(loadingStage + 1) * 33}%` }}
+                    />
+                  </div>
+                </div>
               )}
 
-              <textarea
-                value={complaint}
-                onChange={(e) => setComplaint(e.target.value)}
-                rows={3}
-                placeholder="Tulis gejala & kode model/seri unit (contoh: Honda Beat eSP 2019 tarikan awal gredek di CVT)..."
-                className="w-full rounded-2xl border border-gray-200 bg-[#FAFAFC] p-3 text-sm text-ink-900 outline-none focus:border-brand-400"
-              />
+              {/* HALAMAN FORM INPUT AWAL */}
+              {!loading && !result && (
+                <>
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
+                      Asisten Teknis Pribadi
+                    </p>
+                    <h1 className="text-[20px] font-extrabold tracking-tight text-ink-900">
+                      Siap bantu cek & perbaiki
+                    </h1>
+                  </div>
 
-              <div className="flex items-center gap-2">
-                <label className="flex-1 cursor-pointer rounded-2xl border border-gray-200 bg-white px-3 py-2.5 text-xs font-bold text-ink-700 flex items-center justify-center gap-1.5">
-                  <Camera className="w-4 h-4 text-brand-500" />
-                  <span className="truncate">{fileName || 'Foto Part (JPG/PNG)'}</span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handleFileChange}
-                    className="hidden"
-                  />
-                </label>
-
-                <button
-                  type="button"
-                  onClick={handleVoiceInput}
-                  title="Dikte suara keluhan"
-                  className={`rounded-2xl border px-3 py-2.5 flex items-center justify-center transition ${
-                    isListening
-                      ? 'bg-red-50 border-red-300 text-red-600 animate-pulse'
-                      : 'bg-white border-gray-200 text-ink-700 hover:border-brand-300'
-                  }`}
-                >
-                  {isListening ? (
-                    <MicOff className="w-4 h-4" />
-                  ) : (
-                    <Mic className="w-4 h-4 text-brand-500" />
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleAnalyze}
-                  disabled={loading || (!complaint.trim() && !imageBase64)}
-                  className="flex-1 rounded-2xl mia-btn-primary text-white px-4 py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-60"
-                >
-                  {loading ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Sparkles className="w-4 h-4" />
-                  )}
-                  {loading ? 'Menganalisa...' : 'Analisa AI'}
-                </button>
-              </div>
-
-              {!result && (
-                <div className="space-y-1.5 pt-0.5">
-                  <p className="text-[10px] font-bold text-ink-500">
-                    Contoh cepat {category}:
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {EXAMPLE_COMPLAINTS[category].map((ex) => (
+                  {/* 2 Kategori Utama */}
+                  <div className="grid grid-cols-2 gap-2">
+                    {(['Kendaraan', 'Elektronik'] as Category[]).map((cat) => (
                       <button
-                        key={ex}
+                        key={cat}
                         type="button"
-                        onClick={() => setComplaint(ex)}
-                        className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-[#FAFAFC] border border-gray-200 text-ink-700 hover:border-brand-300"
+                        onClick={() => {
+                          setCategory(cat);
+                          setSubType(Object.keys(SUBTYPE_CONFIG[cat])[0]);
+                          setSelectedAssetId('');
+                          setFormFields({});
+                          setSelectedStatuses([]);
+                        }}
+                        className={`min-h-[42px] rounded-2xl text-[13px] font-extrabold border transition ${
+                          category === cat
+                            ? 'mia-btn-primary text-white border-transparent'
+                            : 'bg-white text-ink-700 border-gray-200'
+                        }`}
                       >
-                        {ex}
+                        {cat}
                       </button>
                     ))}
                   </div>
-                </div>
-              )}
 
-              {error && (
-                <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-700 font-semibold break-words">
-                  {error}
-                </div>
-              )}
-            </div>
-
-            {result && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-2xl border border-gray-100 shadow-sm">
-                  {(
-                    [
-                      ['analisa', '1. Analisa'],
-                      ['panduan', '2. Panduan'],
-                      ['part', '3. Part & Shopee']
-                    ] as const
-                  ).map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setDiagTab(key)}
-                      className={`py-2 rounded-xl text-[11px] font-extrabold transition ${
-                        diagTab === key
-                          ? 'bg-brand-500 text-white shadow'
-                          : 'text-ink-500 hover:bg-gray-50'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-
-                {/* -------- Sub-tab 1: Analisa (Tahap 1 UI/UX Refined) -------- */}
-                {diagTab === 'analisa' && (
-                  <div className="space-y-4">
-                    {/* Peringatan Keselamatan */}
-                    {result.summary?.safety_alert && (
-                      <div className="rounded-2xl bg-red-50/90 border border-red-200 border-l-4 border-l-red-500 p-4 flex gap-3">
-                        <ShieldAlert className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-                        <div className="min-w-0 space-y-1">
-                          <p className="text-[11px] font-extrabold uppercase tracking-wider text-red-700">
-                            Peringatan Keselamatan
-                          </p>
-                          <p className="text-[13px] text-red-900 font-medium leading-relaxed">
-                            {result.summary.safety_alert}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* 1. Ringkasan Diagnosis */}
-                    <div className="rounded-3xl mia-card border-t-4 border-t-brand-500 p-5 space-y-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 space-y-1">
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-brand-600">
-                            Ringkasan Diagnosis
-                          </p>
-                          <h2 className="text-lg font-extrabold text-ink-900 leading-snug">
-                            {result.summary?.issue_title || 'Hasil Analisa AI'}
-                          </h2>
-                          {modelUsed && (
-                            <p className="text-[11px] font-medium text-ink-500">
-                              Engine: {modelUsed}
-                            </p>
-                          )}
-                        </div>
-                        {result.summary?.decision_label && (
-                          <span className="shrink-0 px-3 py-1 rounded-full text-[11px] font-extrabold bg-brand-50 text-brand-700 border border-brand-200">
-                            {result.summary.decision_label}
-                          </span>
-                        )}
-                      </div>
-
-                      {result.summary?.detailed_answer && (
-                        <div className="rounded-2xl bg-[#FAFAFC] border border-gray-200/80 p-4 space-y-1.5">
-                          <p className="text-[11px] font-extrabold uppercase tracking-wider text-brand-600">
-                            Analisis Awal AI
-                          </p>
-                          <p className="text-[13px] text-ink-800 leading-[1.6]">
-                            {result.summary.detailed_answer}
-                          </p>
-                        </div>
-                      )}
-
-                      {result.summary?.decision_reason && (
-                        <p className="text-[13px] text-ink-700 leading-[1.6]">
-                          {result.summary.decision_reason}
-                        </p>
-                      )}
-
-                      <div className="bg-[#FAFAFC] rounded-2xl p-3.5 border border-gray-200/80 space-y-2">
-                        <div className="flex items-center justify-between gap-2 text-[12px] font-bold">
-                          <span className="text-ink-800">
-                            Tingkat Keyakinan ({checkedCount}/{result.quick_checks?.length ?? 0} dijawab)
-                          </span>
-                          <span className="text-brand-600 font-extrabold">{confidenceScore}%</span>
-                        </div>
-                        <div className="w-full h-2.5 bg-gray-200 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-gradient-to-r from-brand-400 to-brand-600 rounded-full transition-all duration-300"
-                            style={{ width: `${confidenceScore}%` }}
-                          />
-                        </div>
-                        <p className="text-[11px] text-ink-500 leading-relaxed">
-                          Keyakinan awal sengaja konservatif ({baseConfidence}%). Jawab 5 pertanyaan di bawah agar AI mengerucutkan kesimpulan.
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2.5 pt-1">
-                        <button
-                          type="button"
-                          onClick={handleQuickSaveHistory}
-                          disabled={savingQuickHist}
-                          className="min-h-[42px] rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 px-3 py-2 text-[12px] font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-60"
-                        >
-                          {savingQuickHist ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : (
-                            <BookmarkPlus className="w-4 h-4" />
-                          )}
-                          Simpan Riwayat
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleNewCase}
-                          className="min-h-[42px] rounded-xl bg-white hover:bg-gray-50 border border-gray-200 text-ink-800 px-3 py-2 text-[12px] font-extrabold flex items-center justify-center gap-1.5"
-                        >
-                          <RotateCcw className="w-4 h-4" />
-                          Kasus Baru
-                        </button>
-                      </div>
+                  {error && (
+                    <div className="rounded-2xl bg-[#DC2626]/14 border border-[#DC2626]/35 px-3.5 py-2.5 text-[12px] font-semibold text-[#B91C1C]">
+                      {error}
                     </div>
+                  )}
 
-                    {/* 2. Pemeriksaan Interaktif (Tanya-Jawab Cepat) */}
-                    {(result.quick_checks?.length ?? 0) > 0 && (
-                      <div className="rounded-3xl mia-card p-5 space-y-3.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0 space-y-0.5">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-brand-600">
-                              Pemeriksaan Interaktif
-                            </p>
-                            <h3 className="text-[15px] font-extrabold text-ink-900">
-                              Tanya-Jawab Cepat
-                            </h3>
-                            <p className="text-[12px] text-ink-500 leading-relaxed">
-                              Pilih kondisi yang paling sesuai agar AI langsung memperbarui kesimpulan.
-                            </p>
-                          </div>
-                          <span className="shrink-0 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-orange-50 text-brand-700 border border-brand-200">
-                            {checkedCount}/{result.quick_checks?.length ?? 0}
-                          </span>
-                        </div>
-
-                        <div className="space-y-3">
-                          {result.quick_checks!.map((q, idx) => {
-                            const opts =
-                              q.options && q.options.length > 0
-                                ? q.options
-                                : ['Ya, terjadi', 'Kadang-kadang', 'Tidak terjadi'];
-                            const chosen = selectedAnswers[idx] || '';
-                            return (
-                              <div
-                                key={idx}
-                                className="rounded-2xl bg-[#FAFAFC] border border-gray-200/80 p-3.5 space-y-2.5"
-                              >
-                                <div className="flex items-start justify-between gap-2">
-                                  <p className="text-[13px] font-bold text-ink-900 leading-snug">
-                                    {idx + 1}. {q.question}
-                                  </p>
-                                  <span className="shrink-0 text-[11px] font-bold text-brand-600 bg-orange-50 px-2 py-0.5 rounded-full">
-                                    +{q.weight || 12}%
-                                  </span>
-                                </div>
-                                <div className="flex flex-wrap gap-2">
-                                  {opts.map((opt) => {
-                                    const active = chosen === opt;
-                                    return (
-                                      <button
-                                        key={opt}
-                                        type="button"
-                                        onClick={() =>
-                                          setSelectedAnswers((prev) => ({
-                                            ...prev,
-                                            [idx]: prev[idx] === opt ? '' : opt
-                                          }))
-                                        }
-                                        className={`text-[12px] font-semibold px-3 py-2 rounded-xl border transition leading-snug ${
-                                          active
-                                            ? 'bg-brand-500 text-white border-brand-500 shadow-sm'
-                                            : 'bg-white text-ink-800 border-gray-200 hover:border-brand-300'
-                                        }`}
-                                      >
-                                        {opt}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={runManualRecheck}
-                          disabled={recheckLoading || Object.values(selectedAnswers).filter(Boolean).length === 0}
-                          className="w-full min-h-[44px] rounded-2xl mia-btn-primary text-white px-4 py-2.5 text-[13px] font-extrabold flex items-center justify-center gap-2 disabled:opacity-50"
-                        >
-                          {recheckLoading ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : (
-                            <Sparkles className="w-4 h-4" />
-                          )}
-                          {recheckLoading ? 'AI sedang menganalisa...' : 'Analisa Semua Jawaban'}
-                        </button>
-
-                        {recheckError && (
-                          <p className="text-[12px] text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2.5 leading-relaxed">
-                            {recheckError}
-                          </p>
-                        )}
-
-                        {/* Kesimpulan Terkini AI */}
-                        {(recheckLoading || liveRecheck) && (
-                          <div className="rounded-2xl bg-orange-50/90 border border-brand-200 border-l-4 border-l-brand-500 p-4 space-y-2">
-                            {recheckLoading ? (
-                              <div className="flex items-center gap-2.5 text-[13px] font-semibold text-brand-700">
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                                AI sedang menggabungkan semua jawabanmu...
-                              </div>
-                            ) : liveRecheck ? (
-                              <>
-                                <div className="flex items-start justify-between gap-2.5">
-                                  <div className="min-w-0 space-y-0.5">
-                                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-brand-600">
-                                      Kesimpulan Terkini AI
-                                    </p>
-                                    <p className="text-[14px] font-extrabold text-ink-900 leading-snug">
-                                      {liveRecheck.focus_cause}
-                                    </p>
-                                  </div>
-                                  <span
-                                    className={`shrink-0 text-[11px] font-extrabold px-2.5 py-1 rounded-full border ${actionMeta(liveRecheck.action).cls}`}
-                                  >
-                                    {actionMeta(liveRecheck.action).label}
-                                  </span>
-                                </div>
-                                {liveRecheck.reason && (
-                                  <p className="text-[13px] text-ink-800 leading-[1.6]">
-                                    {liveRecheck.reason}
-                                  </p>
-                                )}
-                                {liveRecheck.immediate_step && (
-                                  <p className="text-[12px] font-bold text-brand-700 bg-white/70 rounded-xl px-3 py-2 border border-brand-100 leading-relaxed">
-                                    Langkah cepat: {liveRecheck.immediate_step}
-                                  </p>
-                                )}
-                              </>
-                            ) : null}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* 3. Hasil Pemeriksaan & Nilai Standar */}
-                    {(result.spec_parameters?.length ?? 0) > 0 && (
-                      <div className="rounded-3xl mia-card p-5 space-y-3.5">
-                        <div className="space-y-0.5">
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-brand-600">
-                            Hasil Pemeriksaan
-                          </p>
-                          <h3 className="text-[15px] font-extrabold text-ink-900">
-                            Nilai Standar vs Hasil Ukur
-                          </h3>
-                          <p className="text-[12px] text-ink-500 leading-relaxed">
-                            Isi angka hasil ukur, lalu ketuk tombol status untuk melihat penjelasan dan saran.
-                          </p>
-                        </div>
-
-                        <div className="space-y-3">
-                          {result.spec_parameters!.map((spec, idx) => {
-                            const raw = measurements[idx] ?? '';
-                            const verdict = evaluateSpec(spec, raw);
-                            const isOpen = Boolean(openVerdictIdx[idx]);
-                            return (
-                              <div
-                                key={idx}
-                                className="rounded-2xl bg-[#FAFAFC] border border-gray-200/80 p-3.5 space-y-2.5"
-                              >
-                                <div className="flex items-start justify-between gap-2">
-                                  <span className="text-[13px] font-extrabold text-ink-900 leading-snug">
-                                    {spec.parameter_name}
-                                  </span>
-                                  <span
-                                    className={`shrink-0 text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${statusBadgeStyle(
-                                      spec.verification_status
-                                    )}`}
-                                  >
-                                    {statusLabel(spec.verification_status)}
-                                  </span>
-                                </div>
-
-                                <div className="space-y-0.5">
-                                  <p className="text-[12px] text-emerald-700 font-bold">
-                                    Standar:{' '}
-                                    {spec.nominal != null && spec.tolerance != null
-                                      ? `${spec.nominal} ± ${spec.tolerance}${spec.unit ? ` ${spec.unit}` : ''}`
-                                      : `${spec.std_label}${spec.unit ? ` (${spec.unit})` : ''}`}
-                                  </p>
-                                  {spec.nominal != null && spec.tolerance != null && (
-                                    <p className="text-[11px] text-ink-500">
-                                      Rentang layak: {(spec.nominal - spec.tolerance).toFixed(2).replace(/\.00$/, '')} –{' '}
-                                      {(spec.nominal + spec.tolerance).toFixed(2).replace(/\.00$/, '')}
-                                      {spec.unit ? ` ${spec.unit}` : ''}
-                                    </p>
-                                  )}
-                                </div>
-
-                                <div className="flex items-center gap-2">
-                                  <input
-                                    type="text"
-                                    inputMode="decimal"
-                                    value={raw}
-                                    onChange={(e) =>
-                                      setMeasurements((prev) => ({
-                                        ...prev,
-                                        [idx]: e.target.value
-                                      }))
-                                    }
-                                    placeholder={`Hasil ukur (${spec.unit || 'nilai'})`}
-                                    className="flex-1 min-w-0 min-h-[40px] rounded-xl border border-gray-200 bg-white px-3 py-2 text-[13px] text-ink-900 outline-none focus:border-brand-400"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setOpenVerdictIdx((prev) => ({
-                                        ...prev,
-                                        [idx]: !prev[idx]
-                                      }))
-                                    }
-                                    className={`shrink-0 min-h-[40px] flex items-center gap-1 text-[11px] font-bold px-3 py-2 rounded-xl border whitespace-nowrap ${verdict.cls}`}
-                                  >
-                                    <Info className="w-3.5 h-3.5" />
-                                    {verdict.label}
-                                  </button>
-                                </div>
-
-                                {isOpen && (
-                                  <div className="rounded-xl bg-white border border-gray-200 p-3 text-[12px] space-y-2">
-                                    <p className="font-extrabold text-ink-900">
-                                      Penjelasan Hasil Ukur
-                                    </p>
-                                    <p className="text-ink-700 leading-relaxed">{verdict.detail}</p>
-                                    {(spec.low_meaning || spec.high_meaning) && (
-                                      <div className="rounded-lg bg-[#FAFAFC] border border-gray-100 p-2.5 space-y-1 text-[11px] text-ink-700 leading-relaxed">
-                                        {spec.low_meaning && (
-                                          <p>
-                                            <span className="font-bold text-blue-700">Jika terlalu rendah:</span>{' '}
-                                            {spec.low_meaning}
-                                          </p>
-                                        )}
-                                        {spec.high_meaning && (
-                                          <p>
-                                            <span className="font-bold text-red-700">Jika terlalu tinggi:</span>{' '}
-                                            {spec.high_meaning}
-                                          </p>
-                                        )}
-                                      </div>
-                                    )}
-                                    <div className="flex items-start justify-between gap-2 pt-0.5">
-                                      <p className="text-brand-700 font-semibold leading-relaxed">
-                                        Saran: {verdict.action}
-                                      </p>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleSaveSpec(spec, idx)}
-                                        disabled={Boolean(savedSpecIdx[idx])}
-                                        className="shrink-0 inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 disabled:opacity-60"
-                                      >
-                                        <BookmarkPlus className="w-3.5 h-3.5" />
-                                        {savedSpecIdx[idx] ? 'Tersimpan' : 'Simpan'}
-                                      </button>
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* 4. Referensi Teknis */}
-                    {result.references?.title && (
-                      <div className="rounded-3xl mia-card p-5 space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="space-y-0.5">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-brand-600">
-                              Acuan Teknis
-                            </p>
-                            <span className="text-[14px] font-extrabold text-ink-900">
-                              Referensi Teknis
-                            </span>
-                          </div>
-                          <span
-                            className={`shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full border ${statusBadgeStyle(
-                              result.references.tier
-                            )}`}
-                          >
-                            {statusLabel(result.references.tier)}
-                          </span>
-                        </div>
-                        <p className="text-[13px] font-bold text-ink-800 leading-snug">
-                          {result.references.title}
-                        </p>
-                        {result.references.summary && (
-                          <p className="text-[13px] text-ink-600 leading-[1.6]">
-                            {result.references.summary}
-                          </p>
-                        )}
-                      </div>
-                    )}
-
-                    {sources.length > 0 && (
-                      <div className="rounded-3xl mia-card p-5 space-y-2.5">
-                        <h3 className="text-[13px] font-extrabold text-ink-900">
-                          Sumber Web
-                        </h3>
-                        <div className="space-y-2">
-                          {sources.map((s, idx) => (
-                            <a
-                              key={idx}
-                              href={s.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="flex items-center justify-between gap-2 text-[12px] text-brand-700 font-semibold py-1"
-                            >
-                              <span className="truncate">{s.title}</span>
-                              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                            </a>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* -------- Sub-tab 2: Panduan -------- */}
-                {diagTab === 'panduan' && (
-                  <div className="space-y-3">
-                    {/* Diagram Interaktif Dinamis AI (menggantikan gambar statis) */}
-                    <div className="rounded-3xl mia-card p-4 space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-brand-600">
-                            Diagram Interaktif · Real-Time
-                          </p>
-                          <h3 className="text-sm font-extrabold text-ink-900">
-                            {result.diagram?.title || result.summary?.issue_title || diagram.title}
-                          </h3>
-                        </div>
-                        <a
-                          href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(
-                            result.diagram_search_query ||
-                              `exploded view diagram ${result.summary?.issue_title || complaint}`
-                          )}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="shrink-0 inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full bg-orange-50 text-brand-700 border border-brand-200"
-                        >
-                          <ExternalLink className="w-3 h-3" />
-                          Skema Asli
-                        </a>
-                      </div>
-
-                      {result.diagram?.nodes && result.diagram.nodes.length > 0 ? (
-                        <div className="space-y-2">
-                          <div className="relative pl-5 space-y-2 before:content-[''] before:absolute before:left-[9px] before:top-3 before:bottom-3 before:w-[2px] before:bg-gradient-to-b before:from-brand-300 before:to-gray-200">
-                            {result.diagram.nodes.map((node, nIdx) => {
-                              const am = actionMeta(node.action_type);
-                              const active = activeNodeIdx === nIdx;
-                              return (
-                                <button
-                                  key={nIdx}
-                                  type="button"
-                                  onClick={() => setActiveNodeIdx(nIdx)}
-                                  className={`relative w-full text-left rounded-2xl border p-2.5 transition ${
-                                    active
-                                      ? 'bg-orange-50 border-brand-300 shadow-sm'
-                                      : 'bg-[#FAFAFC] border-gray-100 hover:border-gray-200'
-                                  }`}
-                                >
-                                  <span
-                                    className={`absolute -left-[18px] top-3.5 w-3.5 h-3.5 rounded-full border-2 border-white flex items-center justify-center text-[8px] font-black text-white ${
-                                      active ? 'bg-brand-500 scale-110' : 'bg-gray-300'
-                                    }`}
-                                  >
-                                    {nIdx + 1}
-                                  </span>
-                                  <div className="flex items-start justify-between gap-2">
-                                    <div className="min-w-0">
-                                      <p className="text-xs font-extrabold text-ink-900">
-                                        {node.label}
-                                      </p>
-                                      {node.sublabel && (
-                                        <p className="text-[10px] text-ink-500">
-                                          {node.sublabel}
-                                        </p>
-                                      )}
-                                    </div>
-                                    <span className={`shrink-0 text-[9px] font-extrabold px-2 py-0.5 rounded-full border ${am.cls}`}>
-                                      {am.label}
-                                    </span>
-                                  </div>
-                                  {active && node.check_point && (
-                                    <p className="mt-1.5 pt-1.5 border-t border-brand-200/60 text-[11px] text-ink-700 leading-relaxed">
-                                      <span className="font-bold text-brand-700">Titik cek:</span>{' '}
-                                      {node.check_point}
-                                    </p>
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-                          <p className="text-[10px] text-ink-500">
-                            Ketuk setiap kotak komponen di atas untuk melihat titik cek & tindakannya.
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-3 text-xs text-ink-500">
-                          Diagram otomatis akan muncul saat kamu menjalankan analisa ulang. Untuk sementara, ketuk tombol <span className="font-bold text-brand-700">Skema Asli</span> di atas.
-                        </div>
-                      )}
-                    </div>
-
-                    {/* 4 Tombol Video Tutorial Pintar (YouTube, TikTok, Instagram, Facebook) */}
-                    <div className="rounded-3xl mia-card p-4 space-y-2.5">
-                      <div className="flex items-center gap-1.5">
-                        <Video className="w-4 h-4 text-brand-500" />
-                        <h3 className="text-sm font-extrabold text-ink-900">
-                          Video Tutorial Sesuai Kasus
-                        </h3>
-                      </div>
-                      <p className="text-[11px] text-ink-500">
-                        Cari video terbaru dari teknisi asli untuk{' '}
-                        <span className="font-semibold text-ink-700">
-                          {result.video_search_query ||
-                            `cara perbaiki ${result.summary?.issue_title || complaint}`}
-                        </span>
-                      </p>
-                      <div className="grid grid-cols-2 gap-2">
-                        {[
-                          {
-                            name: 'YouTube',
-                            cls: 'bg-[#FF0000]/10 text-[#CC0000] border-[#FF0000]/25',
-                            url: `https://www.youtube.com/results?search_query=${encodeURIComponent(
-                              result.video_search_query ||
-                                `cara perbaiki ${result.summary?.issue_title || complaint}`
-                            )}`
-                          },
-                          {
-                            name: 'TikTok',
-                            cls: 'bg-gray-900/5 text-gray-900 border-gray-300',
-                            url: `https://www.tiktok.com/search?q=${encodeURIComponent(
-                              result.video_search_query ||
-                                `cara perbaiki ${result.summary?.issue_title || complaint}`
-                            )}`
-                          },
-                          {
-                            name: 'Instagram',
-                            cls: 'bg-pink-50 text-pink-700 border-pink-200',
-                            url: `https://www.google.com/search?q=${encodeURIComponent(
-                              `site:instagram.com/reel ${
-                                result.video_search_query ||
-                                result.summary?.issue_title ||
-                                complaint
-                              }`
-                            )}`
-                          },
-                          {
-                            name: 'Facebook',
-                            cls: 'bg-blue-50 text-blue-700 border-blue-200',
-                            url: `https://www.facebook.com/search/videos/?q=${encodeURIComponent(
-                              result.video_search_query ||
-                                `cara perbaiki ${result.summary?.issue_title || complaint}`
-                            )}`
+                  {/* Kartu Identifikasi Dinamis */}
+                  <div className="rounded-3xl mia-card p-4 space-y-3.5">
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-ink-600 block">
+                        Unit Tersimpan (opsional)
+                      </label>
+                      <select
+                        value={selectedAssetId}
+                        onChange={(e) => {
+                          const id = e.target.value;
+                          setSelectedAssetId(id);
+                          const a = assets.find((x) => x.id === id);
+                          if (a) {
+                            const m = parseAssetMeta(a);
+                            if (m.subType && SUBTYPE_CONFIG[category][m.subType]) {
+                              setSubType(m.subType);
+                            }
+                            setFormFields({
+                              brandModel: a.name,
+                              device: a.name,
+                              year: m.year || '',
+                              system: m.system || '',
+                              km: m.km ? String(m.km) : ''
+                            });
+                            showToast(`Unit aktif: ${a.name}`);
                           }
-                        ].map((vid) => (
-                          <a
-                            key={vid.name}
-                            href={vid.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className={`rounded-2xl border px-3 py-2 text-xs font-extrabold flex items-center justify-center gap-1.5 ${vid.cls}`}
+                        }}
+                        className="w-full min-h-[42px] rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 text-[12px] font-semibold text-ink-900 outline-none focus:border-brand-400"
+                      >
+                        <option value="">Isi manual unit baru</option>
+                        {assets
+                          .filter((a) => a.category === category)
+                          .map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.name} ({a.model_code})
+                            </option>
+                          ))}
+                      </select>
+
+                      {activeAsset && (() => {
+                        const meta = parseAssetMeta(activeAsset);
+                        const uh = historyList.filter((h) => h.asset_id === activeAsset.id);
+                        return (
+                          <div className="rounded-2xl bg-orange-50/70 border border-brand-200 px-3 py-2 flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-700">
+                                Unit Aktif · {meta.subType || activeAsset.category}
+                              </p>
+                              <p className="text-[12px] font-extrabold text-ink-900 truncate">
+                                {activeAsset.name}{' '}
+                                <span className="font-semibold text-ink-500">({activeAsset.model_code})</span>
+                              </p>
+                              <p className="text-[11px] text-ink-600">
+                                {uh.length > 0
+                                  ? `${uh.length} riwayat tersimpan · terakhir ${uh[0].service_date}`
+                                  : 'Belum ada riwayat servis'}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedAssetId('')}
+                              className="w-7 h-7 rounded-full bg-white text-ink-600 flex items-center justify-center shrink-0"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })()}
+                    </div>
+
+                    {/* Sub-jenis */}
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-ink-600 block">
+                        {category === 'Kendaraan' ? 'Jenis Kendaraan' : 'Kelompok Elektronik'}
+                      </label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {Object.keys(SUBTYPE_CONFIG[category]).map((st) => (
+                          <button
+                            key={st}
+                            type="button"
+                            onClick={() => {
+                              setSubType(st);
+                              setSelectedStatuses([]);
+                              setFormFields({});
+                            }}
+                            className={`min-h-[34px] px-3 py-1 rounded-full text-[11px] font-bold border transition ${
+                              subType === st
+                                ? 'bg-brand-50 border-brand-400 text-brand-700'
+                                : 'bg-[#FAFAFC] border-gray-200 text-ink-700'
+                            }`}
                           >
-                            <Youtube className="w-3.5 h-3.5" />
-                            {vid.name}
-                          </a>
+                            {st}
+                          </button>
                         ))}
                       </div>
                     </div>
 
-                    <div className="rounded-3xl mia-card p-4 space-y-2.5">
-                      <h3 className="text-sm font-extrabold text-ink-900">
-                        Alat yang Dibutuhkan
-                      </h3>
-                      {[
-                        ...(result.tools_needed?.disassembly ?? []).map((t) => ({
-                          name: t,
-                          type: 'Bongkar'
-                        })),
-                        ...(result.tools_needed?.measuring ?? []).map((t) => ({
-                          name: t,
-                          type: 'Ukur'
-                        }))
-                      ].length === 0 ? (
-                        <p className="text-xs text-ink-500">
-                          Daftar alat belum tercantum di hasil analisa ini.
-                        </p>
-                      ) : (
-                        <div className="space-y-2">
-                          {[
-                            ...(result.tools_needed?.disassembly ?? []).map((t) => ({
-                              name: t,
-                              type: 'Bongkar'
-                            })),
-                            ...(result.tools_needed?.measuring ?? []).map((t) => ({
-                              name: t,
-                              type: 'Ukur'
-                            }))
-                          ].map((tool, idx) => {
-                            const owned = isToolOwned(tool.name);
-                            return (
-                              <div
-                                key={idx}
-                                className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#FAFAFC] border border-gray-100"
-                              >
-                                <div className="min-w-0">
-                                  <p className="text-xs font-bold text-ink-900 truncate">
-                                    {tool.name}
-                                  </p>
-                                  <p className="text-[10px] text-ink-500">{tool.type}</p>
-                                </div>
-                                {owned ? (
-                                  <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    Punya
-                                  </span>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleAddShopping({
-                                        name: tool.name,
-                                        estimated_price: 0,
-                                        tag: 'Alat',
-                                        shopee_query: tool.name
-                                      })
-                                    }
-                                    className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-200"
-                                  >
-                                    + Belanja
-                                  </button>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="rounded-3xl mia-card p-4 space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-sm font-extrabold text-ink-900">
-                          Langkah Perbaikan
-                        </h3>
-                        {workSteps.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setWorkStepIndex(0);
-                              setStuckNoteOpen(false);
-                              setWorkModeOpen(true);
-                            }}
-                            className="flex items-center gap-1.5 mia-btn-primary text-white text-[11px] font-extrabold px-3 py-1.5 rounded-full"
-                          >
-                            <Play className="w-3.5 h-3.5" />
-                            Mode Kerja
-                          </button>
-                        )}
-                      </div>
-                      {workSteps.length === 0 ? (
-                        <p className="text-xs text-ink-500">
-                          Langkah perbaikan belum tersedia.
-                        </p>
-                      ) : (
-                        <div className="space-y-2.5">
-                          {workSteps.map((step, idx) => (
-                            <div
-                              key={idx}
-                              className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-3 space-y-1"
-                            >
-                              <div className="flex items-start justify-between gap-2">
-                                <p className="text-xs font-extrabold text-ink-900">
-                                  {idx + 1}. {step.title}
-                                </p>
-                                {step.time_estimate && (
-                                  <span className="shrink-0 inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-full bg-white border border-gray-200 text-ink-500">
-                                    <Clock className="w-2.5 h-2.5" />
-                                    {step.time_estimate}
-                                  </span>
-                                )}
-                              </div>
-                              {step.tools && (
-                                <p className="text-[10px] font-semibold text-ink-500">
-                                  Alat: {step.tools}
-                                </p>
-                              )}
-                              <p className="text-xs text-ink-700 leading-relaxed">
-                                {step.detail}
-                              </p>
-                              {step.safety_warning && (
-                                <p className="text-[10px] text-red-700 bg-red-50 border border-red-100 rounded-lg px-2 py-1">
-                                  Hati-hati: {step.safety_warning}
-                                </p>
-                              )}
-                              {step.common_mistake && (
-                                <p className="text-[10px] text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-2 py-1">
-                                  Hindari kesalahan: {step.common_mistake}
-                                </p>
-                              )}
-                              {step.success_indicator && (
-                                <p className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg px-2 py-1">
-                                  Tanda berhasil: {step.success_indicator}
-                                </p>
-                              )}
-                              {step.tip && (
-                                <p className="text-[11px] text-brand-700 font-semibold pt-0.5">
-                                  Tip: {step.tip}
-                                </p>
-                              )}
+                    {/* Isian Teknis Dinamis */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {activeSubtypeCfg.fields.map((f) =>
+                        f.options ? (
+                          <div key={f.key} className="space-y-1 col-span-2">
+                            <label className="text-[11px] font-bold text-ink-600 block">{f.label}</label>
+                            <div className="flex flex-wrap gap-1.5">
+                              {f.options.map((op) => (
+                                <button
+                                  key={op}
+                                  type="button"
+                                  onClick={() => setFormFields((prev) => ({ ...prev, [f.key]: op }))}
+                                  className={`min-h-[32px] px-2.5 py-1 rounded-xl text-[11px] font-bold border ${
+                                    formFields[f.key] === op
+                                      ? 'mia-btn-primary text-white border-transparent'
+                                      : 'bg-white border-gray-200 text-ink-700'
+                                  }`}
+                                >
+                                  {op}
+                                </button>
+                              ))}
                             </div>
-                          ))}
-                        </div>
+                          </div>
+                        ) : (
+                          <div
+                            key={f.key}
+                            className={`space-y-1 ${
+                              f.key === 'brandModel' || f.key === 'device' ? 'col-span-2' : 'col-span-1'
+                            }`}
+                          >
+                            <label className="text-[11px] font-bold text-ink-600 block">{f.label}</label>
+                            <input
+                              type={f.type || 'text'}
+                              value={formFields[f.key] || ''}
+                              onChange={(e) => setFormFields((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                              placeholder={f.placeholder || ''}
+                              className="w-full min-h-[38px] rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 text-[12px] text-ink-900 outline-none focus:border-brand-400"
+                            />
+                          </div>
+                        )
                       )}
                     </div>
 
-                    {(result.post_repair_checks?.length ?? 0) > 0 && (
-                      <div className="rounded-3xl mia-card p-4 space-y-2.5">
-                        <h3 className="text-sm font-extrabold text-ink-900">
-                          Checklist Uji Coba Akhir
-                        </h3>
-                        {result.post_repair_checks!.map((check, idx) => {
-                          const done = Boolean(postChecks[idx]);
+                    {/* Status Singkat */}
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-ink-600 block">
+                        Status Singkat (pilih yang terasa)
+                      </label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {activeSubtypeCfg.statuses.map((st) => {
+                          const on = selectedStatuses.includes(st);
                           return (
                             <button
-                              key={idx}
+                              key={st}
                               type="button"
                               onClick={() =>
-                                setPostChecks((prev) => ({
-                                  ...prev,
-                                  [idx]: !prev[idx]
-                                }))
+                                setSelectedStatuses((prev) =>
+                                  prev.includes(st) ? prev.filter((x) => x !== st) : [...prev, st]
+                                )
                               }
-                              className={`w-full text-left flex items-start gap-2.5 p-2.5 rounded-xl border text-xs transition ${
-                                done
-                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800 line-through'
-                                  : 'bg-white border-gray-200 text-ink-700'
+                              className={`min-h-[32px] px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
+                                on
+                                  ? 'mia-btn-primary text-white border-transparent'
+                                  : 'bg-white text-ink-700 border-gray-200'
                               }`}
                             >
-                              <CheckCircle2
-                                className={`w-4 h-4 shrink-0 mt-0.5 ${
-                                  done ? 'text-emerald-600' : 'text-gray-300'
-                                }`}
-                              />
-                              <span>{check}</span>
+                              {st}
                             </button>
                           );
                         })}
                       </div>
-                    )}
-                  </div>
-                )}
-
-                {/* -------- Sub-tab 3: Part & Shopee -------- */}
-                {diagTab === 'part' && (
-                  <div className="space-y-3">
-                    {(result.spare_parts?.length ?? 0) > 0 && (
-                      <div className="rounded-3xl mia-card p-4 space-y-4">
-                        <h3 className="text-sm font-extrabold text-ink-900">
-                          Rekomendasi Spare Part & Shopee
-                        </h3>
-                        {result.spare_parts!.map((part, idx) => (
-                          <div key={idx} className="space-y-2.5">
-                            <div>
-                              <p className="text-sm font-extrabold text-ink-900">
-                                {part.name}
-                              </p>
-                              <p className="text-[11px] text-ink-500">
-                                {part.local_name ? `Istilah toko: ${part.local_name}` : ''}
-                                {part.oem_code ? ` · OEM: ${part.oem_code}` : ''}
-                              </p>
-                            </div>
-
-                            {part.anti_kw_tip && (
-                              <div className="rounded-xl bg-amber-50 border border-amber-200 p-2.5 flex gap-2">
-                                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                                <p className="text-[11px] text-amber-800 font-medium">
-                                  Anti-KW: {part.anti_kw_tip}
-                                </p>
-                              </div>
-                            )}
-
-                            {(part.options ?? []).map((opt, oIdx) => (
-                              <div
-                                key={oIdx}
-                                className="rounded-2xl bg-brand-50/70 border border-brand-100 p-3 flex items-center justify-between gap-2"
-                              >
-                                <div className="min-w-0">
-                                  <p className="text-[11px] font-bold text-brand-700">
-                                    {opt.tier} · {opt.brand}
-                                  </p>
-                                  <p className="text-sm font-extrabold text-ink-900">
-                                    {opt.estimated_price > 0
-                                      ? formatRupiah(opt.estimated_price)
-                                      : 'Cek harga Shopee'}
-                                  </p>
-                                </div>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleAddShopping({
-                                        name: `${part.name} (${opt.brand})`,
-                                        estimated_price: opt.estimated_price || 0,
-                                        tag: opt.tier,
-                                        shopee_query: opt.shopee_query || `${part.name} ${opt.brand}`
-                                      })
-                                    }
-                                    className="px-2.5 py-2 rounded-xl bg-white border border-brand-200 text-brand-700 text-[11px] font-bold"
-                                  >
-                                    +
-                                  </button>
-                                  <a
-                                    href={shopeeUrl(opt.shopee_query || `${part.name} ${opt.brand}`)}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="px-3 py-2 rounded-xl bg-[#EE4D2D] text-white text-[11px] font-bold flex items-center gap-1"
-                                  >
-                                    <ShoppingBag className="w-3.5 h-3.5" />
-                                    Shopee
-                                  </a>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    <div className="rounded-3xl mia-card p-4 space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-sm font-extrabold text-ink-900">
-                          Daftar Belanja Gabungan
-                        </h3>
-                        <span className="text-xs font-extrabold text-brand-600">
-                          {formatRupiah(totalShopping)}
-                        </span>
-                      </div>
-                      {shoppingList.length === 0 ? (
-                        <p className="text-xs text-ink-500">
-                          Belum ada item. Ketuk tombol <b>+</b> pada part atau <b>+ Belanja</b> pada alat yang kurang.
-                        </p>
-                      ) : (
-                        <div className="space-y-2">
-                          {shoppingList.map((item) => (
-                            <div
-                              key={item.id}
-                              className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#FAFAFC] border border-gray-100"
-                            >
-                              <div className="min-w-0">
-                                <p className="text-xs font-bold text-ink-900 truncate">
-                                  {item.name}
-                                </p>
-                                <p className="text-[10px] text-ink-500">
-                                  {item.tag || 'Item'} ·{' '}
-                                  {item.estimated_price > 0
-                                    ? formatRupiah(item.estimated_price)
-                                    : 'Cek Shopee'}
-                                </p>
-                              </div>
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <a
-                                  href={shopeeUrl(item.shopee_query)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="px-2.5 py-1.5 rounded-lg bg-[#EE4D2D] text-white text-[10px] font-bold"
-                                >
-                                  Shopee
-                                </a>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteShopping(item.id)}
-                                  className="p-1.5 rounded-lg text-gray-400 hover:text-red-500"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
+                      {showErrorInput && (
+                        <input
+                          type="text"
+                          value={errorCode}
+                          onChange={(e) => setErrorCode(e.target.value)}
+                          placeholder="Tulis kode error yang muncul (opsional)"
+                          className="w-full min-h-[38px] rounded-xl border border-brand-300 bg-orange-50/50 px-3 text-[12px] text-ink-900 outline-none"
+                        />
                       )}
                     </div>
-                  </div>
-                )}
 
-                {/* Chat Tanya-Jawab Lanjutan AI (Kendaraan, Elektronik, Rumah) */}
-                <div className="rounded-3xl mia-card p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="text-sm font-extrabold text-ink-900 flex items-center gap-1.5">
-                        <MessageSquare className="w-4 h-4 text-brand-500" />
-                        Tanya-Jawab Lanjutan AI
-                      </h3>
-                      <p className="text-[11px] text-ink-500 mt-0.5">
-                        Ceritakan hasil pengecekan atau tanyakan kendala lanjutan untuk {category.toLowerCase()}.
-                      </p>
+                    {/* Detail Keluhan */}
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-ink-600 block">Detail Keluhan</label>
+                      <textarea
+                        value={complaint}
+                        onChange={(e) => setComplaint(e.target.value)}
+                        rows={2}
+                        placeholder="Ceritakan gejala yang muncul..."
+                        className="w-full rounded-2xl border border-gray-200 bg-[#FAFAFC] p-3 text-[13px] text-ink-900 outline-none focus:border-brand-400"
+                      />
                     </div>
-                    {historyUsedCount > 0 && (
-                      <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        +{historyUsedCount} riwayat
-                      </span>
-                    )}
-                  </div>
 
-                  {chatMessages.length === 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {[
-                        'Sudah saya cek, hasilnya tetap sama',
-                        'Bisa dikerjakan sendiri atau ke teknisi?',
-                        'Apa alat yang paling wajib disiapkan?'
-                      ].map((chip) => (
+                    {imageBase64 && (
+                      <div className="flex items-center gap-2.5 rounded-2xl bg-orange-50 border border-brand-200 p-2">
+                        <img
+                          src={`data:${imageMime || 'image/jpeg'};base64,${imageBase64}`}
+                          alt="Preview foto"
+                          className="w-12 h-12 rounded-xl object-cover shrink-0 border border-white"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[12px] font-bold text-ink-900 truncate">{fileName}</p>
+                          <p className="text-[10px] font-semibold text-brand-700">Foto siap dianalisa AI</p>
+                        </div>
                         <button
-                          key={chip}
                           type="button"
-                          onClick={() => handleSendChat(chip)}
-                          disabled={chatLoading}
-                          className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-orange-50 text-brand-700 border border-brand-200 hover:bg-orange-100 disabled:opacity-50"
+                          onClick={() => {
+                            setImageBase64(null);
+                            setImageMime(null);
+                            setFileName('');
+                          }}
+                          className="w-7 h-7 rounded-full bg-white text-ink-600 flex items-center justify-center shrink-0"
                         >
-                          {chip}
+                          <X className="w-3.5 h-3.5" />
                         </button>
-                      ))}
-                    </div>
-                  )}
+                      </div>
+                    )}
 
-                  {chatMessages.length > 0 && (
-                    <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                      {chatMessages.map((msg, i) => (
-                        <div
-                          key={i}
-                          className={`rounded-2xl px-3 py-2 text-xs leading-relaxed whitespace-pre-line ${
-                            msg.role === 'user'
-                              ? 'bg-brand-500 text-white ml-6 font-medium'
-                              : 'bg-[#FAFAFC] text-ink-800 border border-gray-100 mr-4'
-                          }`}
-                        >
-                          {msg.text}
-                        </div>
-                      ))}
-                      {chatLoading && (
-                        <div className="rounded-2xl px-3 py-2 text-xs bg-[#FAFAFC] border border-gray-100 mr-4 flex items-center gap-2 text-ink-500">
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-brand-500" />
-                          MIA sedang memikirkan jawaban lanjutan...
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {chatError && (
-                    <p className="text-[11px] text-red-600 bg-red-50 border border-red-200 rounded-xl px-2.5 py-1.5">
-                      {chatError}
-                    </p>
-                  )}
-
-                  {chatImgName && (
-                    <div className="flex items-center justify-between gap-2 rounded-xl bg-orange-50 border border-brand-200 px-2.5 py-1.5 text-[10px] font-semibold text-brand-700">
-                      <span className="truncate">Foto terlampir: {chatImgName}</span>
+                    {/* Baris Aksi (pas di dalam kartu HP, tanpa terpotong) */}
+                    <div className="flex items-center gap-2">
+                      <label className="min-w-0 flex-1 min-h-[42px] cursor-pointer rounded-2xl border border-gray-200 bg-white px-2 text-[12px] font-bold text-ink-700 flex items-center justify-center gap-1.5">
+                        <Camera className="w-4 h-4 text-brand-600 shrink-0" />
+                        <span className="truncate">Foto</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={handleComplaintPhotoChange}
+                          className="hidden"
+                        />
+                      </label>
                       <button
                         type="button"
-                        onClick={() => {
-                          setChatImgBase64(null);
-                          setChatImgMime(null);
-                          setChatImgName('');
-                        }}
-                        className="text-red-600 font-bold"
+                        onClick={handleVoiceInput}
+                        title="Dikte suara"
+                        className={`w-[42px] min-h-[42px] shrink-0 rounded-2xl border flex items-center justify-center ${
+                          isListening
+                            ? 'bg-[#DC2626]/14 border-[#DC2626]/35 text-[#B91C1C]'
+                            : 'bg-white border-gray-200 text-brand-600'
+                        }`}
                       >
-                        Hapus
+                        {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleAnalyze}
+                        className="min-w-0 flex-[1.2] min-h-[42px] rounded-2xl mia-btn-primary text-white px-3 text-[12px] font-extrabold flex items-center justify-center gap-1.5"
+                      >
+                        <Sparkles className="w-4 h-4 shrink-0" />
+                        <span className="truncate">Analisa AI</span>
                       </button>
                     </div>
-                  )}
 
-                  <div className="flex items-center gap-2">
-                    <label
-                      title="Lampirkan foto komponen/hasil ukur"
-                      className="rounded-xl border border-gray-200 bg-white px-2.5 py-2 flex items-center justify-center cursor-pointer hover:border-brand-300"
-                    >
-                      <Camera className="w-4 h-4 text-brand-500" />
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        onChange={handleChatImageSelect}
-                        className="hidden"
-                      />
-                    </label>
-                    <input
-                      type="text"
-                      value={chatInput}
-                      onChange={(e) => setChatInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleSendChat();
-                        }
-                      }}
-                      placeholder="Ketik hasil cek atau pertanyaan lanjutan..."
-                      className="flex-1 rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs outline-none focus:border-brand-400"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleSendChat()}
-                      disabled={chatLoading || (!chatInput.trim() && !chatImgBase64)}
-                      className="rounded-xl mia-btn-primary text-white px-3 py-2 flex items-center justify-center disabled:opacity-50"
-                      aria-label="Kirim pertanyaan lanjutan"
-                    >
-                      {chatLoading ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Send className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </>
-        )}
+                    {!activeAsset && (formFields.brandModel || formFields.device) && (
+                      <button
+                        type="button"
+                        onClick={quickSaveUnitToAssets}
+                        className="w-full min-h-[36px] rounded-xl bg-orange-50 border border-brand-200 text-brand-700 text-[11px] font-extrabold"
+                      >
+                        + Simpan unit &ldquo;{formFields.brandModel || formFields.device}&rdquo; ke menu Aset
+                      </button>
+                    )}
 
-        {/* ==================== TAB: ASET ==================== */}
-        {mainTab === 'aset' && (
-          <div className="space-y-4">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-brand-600">
-                Inventaris Pribadi
-              </p>
-              <h1 className="text-lg font-extrabold text-ink-900">Aset Saya</h1>
-            </div>
-
-            <form onSubmit={handleCreateAsset} className="rounded-3xl mia-card p-4 space-y-2.5">
-              <p className="text-xs font-extrabold text-ink-900">Tambah Aset Baru</p>
-              <select
-                value={newAssetCat}
-                onChange={(e) => setNewAssetCat(e.target.value as Category)}
-                className="w-full rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs"
-              >
-                <option value="Kendaraan">Kendaraan</option>
-                <option value="Elektronik">Elektronik</option>
-                <option value="Rumah">Rumah</option>
-              </select>
-              <input
-                type="text"
-                value={newAssetName}
-                onChange={(e) => setNewAssetName(e.target.value)}
-                placeholder="Nama unit (contoh: Honda Beat eSP)"
-                className="w-full rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs"
-              />
-              <input
-                type="text"
-                value={newAssetModel}
-                onChange={(e) => setNewAssetModel(e.target.value)}
-                placeholder="Kode model/seri (contoh: K81 / PS-128 BIT)"
-                className="w-full rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs"
-              />
-              <input
-                type="text"
-                value={newAssetNotes}
-                onChange={(e) => setNewAssetNotes(e.target.value)}
-                placeholder="Catatan tambahan (opsional)"
-                className="w-full rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs"
-              />
-              <label className="cursor-pointer rounded-xl border border-dashed border-gray-300 bg-[#FAFAFC] px-3 py-2 text-xs font-semibold text-ink-700 flex items-center gap-2">
-                <Camera className="w-4 h-4 text-brand-500" />
-                <span className="truncate">
-                  {newAssetPhoto ? newAssetPhoto.name : 'Upload foto nameplate (opsional)'}
-                </span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={(e) => setNewAssetPhoto(e.target.files?.[0] || null)}
-                  className="hidden"
-                />
-              </label>
-              <button
-                type="submit"
-                disabled={savingAsset || !newAssetName.trim() || !newAssetModel.trim()}
-                className="w-full rounded-xl mia-btn-primary text-white py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-60"
-              >
-                {savingAsset ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Plus className="w-4 h-4" />
-                )}
-                {savingAsset ? 'Menyimpan...' : 'Simpan Aset'}
-              </button>
-            </form>
-
-            <div className="space-y-2.5">
-              {assets.length === 0 ? (
-                <div className="rounded-3xl mia-card p-4 text-xs text-ink-500">
-                  Belum ada aset tersimpan. Tambahkan unit kamu di atas agar AI lebih akurat.
-                </div>
-              ) : (
-                assets.map((a) => (
-                  <div key={a.id} className="rounded-2xl mia-card p-3.5 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="text-sm font-extrabold text-ink-900">{a.name}</span>
-                        <p className="text-xs text-ink-500">Model/Seri: {a.model_code}</p>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200">
-                          {a.category}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteAsset(a.id)}
-                          className="p-1 text-gray-400 hover:text-red-500"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                    <div className="space-y-1.5 pt-0.5">
+                      <p className="text-[10px] font-bold text-ink-500">Contoh cepat {subType}:</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {activeSubtypeCfg.examples.map((ex) => (
+                          <button
+                            key={ex}
+                            type="button"
+                            onClick={() => setComplaint(ex)}
+                            className="text-[10px] font-semibold px-2.5 py-1.5 rounded-full bg-[#FAFAFC] border border-gray-200 text-ink-700 text-left"
+                          >
+                            {ex}
+                          </button>
+                        ))}
                       </div>
                     </div>
-                    {a.nameplate_url && (
-                      <img
-                        src={a.nameplate_url}
-                        alt={`Nameplate ${a.name}`}
-                        className="w-full h-36 object-cover rounded-xl border border-gray-100"
-                      />
-                    )}
-                    {a.notes && <p className="text-[11px] text-ink-500">{a.notes}</p>}
+                  </div>
+                </>
+              )}
 
-                    {/* Jadwal Perawatan AI — KHUSUS KENDARAAN */}
-                    {a.category === 'Kendaraan' && (
-                      <div className="pt-1 space-y-2">
-                        <button
-                          type="button"
-                          onClick={() => handleGenerateMaintenance(a.id)}
-                          disabled={maintLoadingId === a.id}
-                          className="w-full rounded-xl bg-orange-50 hover:bg-orange-100 border border-brand-200 text-brand-700 px-3 py-2 text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-60"
-                        >
-                          {maintLoadingId === a.id ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <CalendarClock className="w-3.5 h-3.5" />
-                          )}
-                          {maintSchedules[a.id]
-                            ? 'Perbarui Jadwal Perawatan AI'
-                            : 'Buat Jadwal Perawatan AI'}
-                        </button>
+              {/* HALAMAN HASIL BARU (FORM DISEMBUNYIKAN!) */}
+              {!loading && result && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResult(null);
+                        window.scrollTo(0, 0);
+                      }}
+                      className="min-h-[36px] px-3 rounded-full bg-white border border-gray-200 text-[12px] font-extrabold text-ink-700 inline-flex items-center gap-1 shadow-sm"
+                    >
+                      <span>←</span>
+                      <span>Ubah Data</span>
+                    </button>
+                    <span className="text-[11px] font-bold text-ink-500 truncate">
+                      {category} · {subType}
+                    </span>
+                  </div>
 
-                        {maintError[a.id] && (
-                          <p className="text-[11px] text-red-600 bg-red-50 border border-red-200 rounded-xl px-2.5 py-1.5">
-                            {maintError[a.id]}
-                          </p>
+                  {/* 3 Sub-tab 1 baris rapi */}
+                  <div className="grid grid-cols-3 gap-1 bg-white border border-gray-200 rounded-2xl p-1">
+                    {[
+                      { id: 'analisa' as DiagTab, label: '1. Analisa' },
+                      { id: 'panduan' as DiagTab, label: '2. Panduan' },
+                      { id: 'part' as DiagTab, label: '3. Belanja' }
+                    ].map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => {
+                          setDiagTab(t.id);
+                          window.scrollTo(0, 0);
+                        }}
+                        className={`min-h-[38px] rounded-xl text-[11px] font-extrabold transition px-1 whitespace-nowrap ${
+                          diagTab === t.id ? 'mia-btn-primary text-white' : 'text-ink-600'
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* ---------- SUB-TAB 1: ANALISA ---------- */}
+                  {diagTab === 'analisa' && (() => {
+                    const checks = (result.quick_checks || []).slice(0, 5);
+                    const answeredCount = Object.keys(selectedAnswers).length;
+                    const baseConf = Number(result.summary?.base_confidence ?? 30);
+                    const conf = Math.min(92, baseConf + answeredCount * 11);
+                    const conclAction = liveRecheck?.action || result.likely_causes?.[0]?.action_type || 'Pengecekan';
+                    const conclFocus = liveRecheck?.focus_cause || result.summary?.issue_title || 'Hasil Analisa';
+                    const conclReason = liveRecheck?.reason || result.summary?.decision_reason || result.summary?.detailed_answer || '';
+                    const conclStep = liveRecheck?.immediate_step || 'Lakukan pemeriksaan fisik sesuai panduan.';
+
+                    return (
+                      <div className="space-y-4">
+                        {(result.safety_warnings?.length ?? 0) > 0 && (
+                          <div className="rounded-3xl bg-[#DC2626]/10 border border-[#DC2626]/30 p-4 space-y-2">
+                            <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#B91C1C] inline-flex items-center gap-1.5">
+                              <ShieldAlert className="w-3.5 h-3.5" />
+                              Peringatan Keselamatan
+                            </p>
+                            <ul className="space-y-1 text-[12px] text-[#7F1D1D] leading-[1.55] list-disc pl-4">
+                              {result.safety_warnings!.map((w, i) => (
+                                <li key={i}>{w}</li>
+                              ))}
+                            </ul>
+                          </div>
                         )}
 
-                        {maintSchedules[a.id] && (
-                          <div className="rounded-2xl bg-[#FAFAFC] border border-brand-100 p-3 space-y-2">
+                        <div className="rounded-3xl mia-card p-5 space-y-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
+                                Ringkasan Diagnosis
+                              </p>
+                              <h2 className="text-[15px] font-extrabold text-ink-900 leading-snug mt-0.5">
+                                {result.summary?.issue_title || 'Analisa Awal MIA'}
+                              </h2>
+                            </div>
+                            <span
+                              className={`shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full ${statusBadgeCls(
+                                verifLabel(result.summary?.verification_status)
+                              )}`}
+                            >
+                              {verifLabel(result.summary?.verification_status)}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 bg-[#FAFAFC] border border-gray-100 rounded-2xl px-3 py-2">
+                            <p className="text-[11px] font-semibold text-ink-600 truncate">
+                              {subType}
+                              {formFields.system ? ` · ${formFields.system}` : ''}
+                              {selectedStatuses[0] ? ` · ${selectedStatuses[0]}` : ''}
+                              {historyUsedCount > 0 ? ` · +${historyUsedCount} riwayat` : ''}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setResult(null);
+                                window.scrollTo(0, 0);
+                              }}
+                              className="text-[10px] font-extrabold text-brand-700 shrink-0"
+                            >
+                              Ubah
+                            </button>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-[11px] font-bold">
+                              <span className="text-ink-600">Keyakinan Awal AI</span>
+                              <span className="text-brand-700">{conf}%</span>
+                            </div>
+                            <div className="w-full h-2.5 rounded-full bg-gray-100 overflow-hidden">
+                              <div
+                                className="h-full rounded-full mia-btn-primary transition-all"
+                                style={{ width: `${conf}%` }}
+                              />
+                            </div>
+                          </div>
+
+                          <p className="text-[13px] text-ink-700 leading-[1.6]">
+                            {result.summary?.detailed_answer || result.summary?.decision_reason}
+                          </p>
+                        </div>
+
+                        {/* 5 Pertanyaan Interaktif */}
+                        {checks.length > 0 && (
+                          <div className="rounded-3xl mia-card p-5 space-y-3.5">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[11px] font-extrabold text-ink-900">
-                                Jadwal Perawatan AI · Kendaraan
-                              </span>
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                {(maintSchedules[a.id].historyUsedCount || 0) > 0
-                                  ? `${maintSchedules[a.id].historyUsedCount} riwayat dibaca`
-                                  : 'Jadwal standar awal'}
+                              <div>
+                                <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
+                                  Pemeriksaan Interaktif
+                                </p>
+                                <h3 className="text-[14px] font-extrabold text-ink-900">
+                                  Jawab {checks.length} Pertanyaan Spesifik
+                                </h3>
+                              </div>
+                              <span className="shrink-0 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-orange-50 text-brand-700 border border-brand-200">
+                                {answeredCount}/{checks.length} dijawab
                               </span>
                             </div>
-                            {maintSchedules[a.id].summary && (
-                              <p className="text-[11px] text-ink-700 leading-relaxed">
-                                {maintSchedules[a.id].summary}
-                              </p>
-                            )}
-                            {maintSchedules[a.id].safety_note && (
-                              <p className="text-[10px] text-red-700 bg-red-50 border border-red-100 rounded-lg px-2 py-1.5">
-                                Keselamatan: {maintSchedules[a.id].safety_note}
-                              </p>
-                            )}
-                            <div className="space-y-1.5">
-                              {(maintSchedules[a.id].items || []).map((item, idx) => {
-                                const pCls =
-                                  item.priority === 'Wajib'
-                                    ? 'bg-red-50 text-red-700 border-red-200'
-                                    : item.priority === 'Disarankan'
-                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                    : 'bg-sky-50 text-sky-700 border-sky-200';
-                                return (
-                                  <div
-                                    key={idx}
-                                    className="rounded-xl bg-white border border-gray-100 p-2.5 space-y-1"
-                                  >
-                                    <div className="flex items-start justify-between gap-2">
-                                      <span className="text-xs font-extrabold text-ink-900">
-                                        {item.task}
-                                      </span>
-                                      <span className={`shrink-0 text-[9px] font-bold px-2 py-0.5 rounded-full border ${pCls}`}>
-                                        {item.priority}
-                                      </span>
-                                    </div>
-                                    <p className="text-[10px] text-brand-700 font-semibold">
-                                      Interval: {item.interval}
+
+                            <div className="space-y-3">
+                              {checks.map((qc, idx) => (
+                                <div key={idx} className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-3 space-y-2">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <p className="text-[12px] font-extrabold text-ink-900 leading-snug">
+                                      {idx + 1}. {qc.question}
                                     </p>
-                                    {item.last_done && (
-                                      <p className="text-[10px] text-ink-500">
-                                        Terakhir: {item.last_done}
-                                      </p>
+                                    <span className="text-[10px] font-bold text-brand-600 shrink-0">+11%</span>
+                                  </div>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {(qc.options && qc.options.length > 0
+                                      ? qc.options
+                                      : ['Ya', 'Tidak', 'Belum tahu']
+                                    ).map((opt) => {
+                                      const picked = selectedAnswers[idx] === opt;
+                                      return (
+                                        <button
+                                          key={opt}
+                                          type="button"
+                                          onClick={() => {
+                                            const next = { ...selectedAnswers, [idx]: opt };
+                                            setSelectedAnswers(next);
+                                            runSymptomRecheck(next);
+                                          }}
+                                          className={`min-h-[36px] px-3 py-1.5 rounded-full text-[11px] font-bold border transition ${
+                                            picked
+                                              ? 'mia-btn-primary text-white border-transparent'
+                                              : 'bg-white text-ink-700 border-gray-200'
+                                          }`}
+                                        >
+                                          {opt}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+
+                            {recheckError && (
+                              <p className="text-[11px] font-semibold text-[#B91C1C] bg-[#DC2626]/14 border border-[#DC2626]/35 rounded-xl px-3 py-2">
+                                {recheckError}
+                              </p>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => runSymptomRecheck(selectedAnswers)}
+                              disabled={recheckLoading || answeredCount === 0}
+                              className="w-full min-h-[42px] rounded-2xl mia-btn-primary text-white text-[12px] font-extrabold disabled:opacity-60"
+                            >
+                              {recheckLoading ? 'Memperbarui Analisa...' : `Analisa Semua Jawaban (${answeredCount}/${checks.length})`}
+                            </button>
+                          </div>
+                        )}
+
+                        {/* Kesimpulan Terkini AI (4 label pasti) */}
+                        <div className="rounded-3xl mia-card p-5 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
+                                Kesimpulan Terkini AI
+                              </p>
+                              <h3 className="text-[14px] font-extrabold text-ink-900">{conclFocus}</h3>
+                            </div>
+                            <span
+                              className={`shrink-0 text-[11px] font-extrabold px-2.5 py-1 rounded-full ${statusBadgeCls(
+                                conclAction
+                              )}`}
+                            >
+                              {conclAction}
+                            </span>
+                          </div>
+                          <p className="text-[13px] text-ink-700 leading-[1.6]">{conclReason}</p>
+                          <div className="rounded-2xl bg-orange-50/70 border border-brand-200 px-3 py-2.5 text-[12px] text-ink-800">
+                            <span className="font-extrabold text-brand-700">Langkah segera:</span> {conclStep}
+                          </div>
+                        </div>
+
+                        {/* Nilai Standar vs Hasil Ukur */}
+                        {(result.spec_parameters?.length ?? 0) > 0 && (
+                          <div className="rounded-3xl mia-card p-5 space-y-3">
+                            <div>
+                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
+                                Hasil Pemeriksaan
+                              </p>
+                              <h3 className="text-[14px] font-extrabold text-ink-900">
+                                Nilai Standar vs Hasil Ukur
+                              </h3>
+                            </div>
+                            {result.spec_parameters!.map((sp, idx) => {
+                              const hasNom = typeof sp.nominal === 'number' && typeof sp.tolerance === 'number';
+                              const min = hasNom ? sp.nominal! - sp.tolerance! : sp.min_ok;
+                              const max = hasNom ? sp.nominal! + sp.tolerance! : sp.max_ok;
+                              const raw = measurements[idx] ?? '';
+                              const num = raw !== '' ? Number(raw) : NaN;
+                              let stLabel = 'Belum diukur';
+                              let note = '';
+                              if (!Number.isNaN(num) && typeof min === 'number' && typeof max === 'number') {
+                                if (num < min) {
+                                  stLabel = 'Terlalu Rendah';
+                                  note = sp.if_low || 'Di bawah rentang standar.';
+                                } else if (num > max) {
+                                  stLabel = 'Terlalu Tinggi';
+                                  note = sp.if_high || 'Di atas rentang standar.';
+                                } else {
+                                  stLabel = 'Layak Pakai';
+                                  note = 'Hasil ukur berada di rentang standar.';
+                                }
+                              }
+                              return (
+                                <div key={idx} className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-3 space-y-2">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <p className="text-[12px] font-extrabold text-ink-900">{sp.name}</p>
+                                    <span
+                                      className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${statusBadgeCls(
+                                        verifLabel(sp.verification_status)
+                                      )}`}
+                                    >
+                                      {verifLabel(sp.verification_status)}
+                                    </span>
+                                  </div>
+                                  <p className="text-[12px] font-extrabold text-[#15803D]">
+                                    Standar:{' '}
+                                    {hasNom
+                                      ? `${sp.nominal} ± ${sp.tolerance} ${sp.unit || ''}`
+                                      : sp.std_label || `${min ?? '-'} – ${max ?? '-'} ${sp.unit || ''}`}
+                                    {typeof min === 'number' && typeof max === 'number' && (
+                                      <span className="font-semibold text-ink-500">
+                                        {' '}
+                                        ({min.toFixed(2)} – {max.toFixed(2)})
+                                      </span>
                                     )}
-                                    <p className="text-[11px] text-ink-700">
-                                      Tindakan: {item.next_action}
+                                  </p>
+                                  <div className="flex items-center gap-2">
+                                    <input
+                                      type="number"
+                                      step="0.1"
+                                      value={raw}
+                                      onChange={(e) => setMeasurements((prev) => ({ ...prev, [idx]: e.target.value }))}
+                                      placeholder={`Hasil ukur (${sp.unit || ''})`}
+                                      className="min-w-0 flex-1 min-h-[38px] rounded-xl border border-gray-200 bg-white px-3 text-[12px]"
+                                    />
+                                    <span className={`shrink-0 text-[10px] font-extrabold px-2.5 py-2 rounded-xl ${statusBadgeCls(stLabel)}`}>
+                                      {stLabel}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        try {
+                                          await postDataAction('save_spec', {
+                                            category,
+                                            model_code: activeAsset?.model_code || formFields.brandModel || 'UMUM',
+                                            parameter_name: sp.name,
+                                            unit: sp.unit || '',
+                                            std_label: hasNom ? `${sp.nominal} ± ${sp.tolerance}` : sp.std_label || '',
+                                            min_ok: min ?? null,
+                                            max_ok: max ?? null,
+                                            verification_status: sp.verification_status || 'ESTIMASI_UMUM'
+                                          });
+                                          setSavedSpecIdx((prev) => ({ ...prev, [idx]: true }));
+                                          showToast('Standar disimpan!');
+                                        } catch (err) {
+                                          showToast(err instanceof Error ? err.message : 'Gagal simpan.');
+                                        }
+                                      }}
+                                      className="shrink-0 min-h-[38px] px-2.5 rounded-xl mia-btn-primary text-white text-[10px] font-bold"
+                                    >
+                                      {savedSpecIdx[idx] ? '✓' : 'Simpan'}
+                                    </button>
+                                  </div>
+                                  {note && <p className="text-[11px] font-semibold text-ink-700">{note}</p>}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        <div className="rounded-3xl mia-card p-5 space-y-3">
+                          <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
+                            Referensi Teknis
+                          </p>
+                          <p className="text-[12px] text-ink-700 leading-[1.6]">
+                            {result.references?.summary ||
+                              'Cocokkan kembali nilai pengukuran dengan buku panduan resmi unit sebelum memutuskan penggantian.'}
+                          </p>
+                          {modelUsed && (
+                            <p className="text-[10px] font-semibold text-ink-500">Model aktif: {modelUsed}</p>
+                          )}
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setHisModalPreset({
+                                  asset_id: selectedAssetId || assets[0]?.id || '',
+                                  action_taken: result.summary?.issue_title || complaint,
+                                  total_cost: 0,
+                                  meta: { workerType: 'Dikerjakan Sendiri', statusResult: 'Tuntas' }
+                                })
+                              }
+                              className="min-h-[40px] rounded-xl border border-brand-200 bg-orange-50 text-brand-700 text-[12px] font-extrabold"
+                            >
+                              Simpan Riwayat
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setResult(null);
+                                setComplaint('');
+                                setSelectedAnswers({});
+                                window.scrollTo(0, 0);
+                              }}
+                              className="min-h-[40px] rounded-xl border border-gray-200 bg-white text-ink-700 text-[12px] font-bold"
+                            >
+                              Kasus Baru
+                            </button>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDiagTab('panduan');
+                            window.scrollTo(0, 0);
+                          }}
+                          className="w-full min-h-[46px] rounded-2xl mia-btn-primary text-white text-[13px] font-extrabold"
+                        >
+                          Lanjut ke 2. Panduan Perbaikan →
+                        </button>
+                      </div>
+                    );
+                  })()}
+
+                  {/* ---------- SUB-TAB 2: PANDUAN ---------- */}
+                  {diagTab === 'panduan' && (() => {
+                    const nodes = result.diagram?.nodes || [];
+                    const activeNode = nodes[activeNodeIdx] || nodes[0];
+                    const steps = result.work_steps || [];
+                    const doneSteps = Object.values(completedSteps).filter(Boolean).length;
+                    const toolGroups = [
+                      { group: 'Alat Bongkar / Kerja', items: result.tools_needed?.disassembly || [] },
+                      { group: 'Alat Ukur', items: result.tools_needed?.measuring || [] }
+                    ].filter((g) => g.items.length > 0);
+                    const allTools = toolGroups.flatMap((g) => g.items);
+                    const ownedCount = allTools.filter((t) => findToolInCatalog(t)?.owned).length;
+                    const videoQuery =
+                      result.video_search_query ||
+                      `cara perbaiki ${result.summary?.issue_title || complaint}`;
+                    const finishGroups = [
+                      {
+                        stage: '1. Pra-Uji (Sebelum Dinyalakan)',
+                        items: [
+                          'Semua baut, mur, & soket sudah kencang sesuai posisi',
+                          'Tidak ada alat atau baut tersisa di area kerja'
+                        ]
+                      },
+                      {
+                        stage: '2. Uji Coba Bertahap',
+                        items:
+                          result.post_repair_checks && result.post_repair_checks.length > 0
+                            ? result.post_repair_checks
+                            : ['Jalankan tes fungsi normal & pantau bunyi, getaran, serta suhu']
+                      },
+                      {
+                        stage: '3. Finishing & Dokumentasi',
+                        items: ['Bersihkan area kerja & simpan hasil ke menu Riwayat']
+                      }
+                    ];
+                    const allFinishKeys = finishGroups.flatMap((g, gi) => g.items.map((_, ii) => `${gi}-${ii}`));
+                    const doneFinish = allFinishKeys.filter((k) => finishingChecks[k]).length;
+
+                    return (
+                      <div className="space-y-4">
+                        <div className="rounded-3xl bg-orange-50 border border-brand-200 p-4 space-y-2">
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-extrabold">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white text-brand-700 border border-brand-200">
+                              <Clock className="w-3.5 h-3.5" />
+                              {result.summary?.estimated_time || '±30–45 menit'}
+                            </span>
+                            <span className="px-2.5 py-1 rounded-full bg-white text-ink-800 border border-gray-200">
+                              Tingkat: {result.summary?.difficulty || 'Menengah'}
+                            </span>
+                          </div>
+                          <p className="text-[12px] text-ink-700 leading-[1.55]">
+                            <span className="font-extrabold text-[#B91C1C]">Kapan harus stop:</span>{' '}
+                            Hentikan & serahkan ke teknisi ahli jika muncul kerusakan parah, baut slek, bau gosong gulungan, atau risiko keselamatan.
+                          </p>
+                        </div>
+
+                        {/* Diagram Exploded View Berpanah & Interaktif */}
+                        <div className="rounded-3xl mia-card p-4 space-y-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
+                                Diagram Exploded View Berpanah
+                              </p>
+                              <h3 className="text-[14px] font-extrabold text-ink-900">
+                                {result.diagram?.title || result.summary?.issue_title || 'Skema Komponen'}
+                              </h3>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setDiagramZoom((z) => !z)}
+                              className="shrink-0 text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-gray-100 text-ink-700"
+                            >
+                              {diagramZoom ? 'Normal' : 'Perbesar'}
+                            </button>
+                          </div>
+
+                          {nodes.length > 0 ? (
+                            <>
+                              <div className="overflow-x-auto no-scrollbar rounded-2xl bg-[#F8FAFC] border border-gray-200 p-2">
+                                <svg
+                                  viewBox={`0 0 ${Math.max(360, nodes.length * 76)} 185`}
+                                  className={`${diagramZoom ? 'w-[540px]' : 'w-full'} h-auto block`}
+                                >
+                                  <defs>
+                                    <marker
+                                      id="arrowMia"
+                                      viewBox="0 0 10 10"
+                                      refX="7"
+                                      refY="5"
+                                      markerWidth="6"
+                                      markerHeight="6"
+                                      orient="auto-start-reverse"
+                                    >
+                                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#EA580C" />
+                                    </marker>
+                                  </defs>
+                                  <line
+                                    x1="36"
+                                    y1="96"
+                                    x2={Math.max(324, nodes.length * 76 - 36)}
+                                    y2="96"
+                                    stroke="#CBD5E1"
+                                    strokeWidth="2"
+                                    strokeDasharray="5 5"
+                                  />
+                                  {nodes.map((n, idx) => {
+                                    const x = 52 + idx * Math.min(72, Math.floor((Math.max(360, nodes.length * 76) - 104) / Math.max(1, nodes.length - 1)));
+                                    const top = idx % 2 === 0;
+                                    const y = top ? 78 : 114;
+                                    const isAct = idx === activeNodeIdx;
+                                    return (
+                                      <g
+                                        key={idx}
+                                        onClick={() => setActiveNodeIdx(idx)}
+                                        className="cursor-pointer"
+                                      >
+                                        <line
+                                          x1={x}
+                                          y1={top ? 42 : 150}
+                                          x2={x}
+                                          y2={top ? 64 : 128}
+                                          stroke={isAct ? '#EA580C' : '#64748B'}
+                                          strokeWidth={isAct ? '2.2' : '1.4'}
+                                          markerEnd="url(#arrowMia)"
+                                        />
+                                        <circle
+                                          cx={x}
+                                          cy={y}
+                                          r={isAct ? 13 : 11}
+                                          fill={n.fragile ? '#DC2626' : isAct ? '#EA580C' : '#0F172A'}
+                                          stroke="#FFFFFF"
+                                          strokeWidth="2"
+                                        />
+                                        <text
+                                          x={x}
+                                          y={y + 4}
+                                          textAnchor="middle"
+                                          fill="#FFFFFF"
+                                          fontSize="10"
+                                          fontWeight="800"
+                                        >
+                                          {idx + 1}
+                                        </text>
+                                        <text
+                                          x={x}
+                                          y={top ? 26 : 169}
+                                          textAnchor="middle"
+                                          fill={isAct ? '#C2410C' : '#334155'}
+                                          fontSize="8.5"
+                                          fontWeight="800"
+                                        >
+                                          {(n.label || '').split(' ').slice(0, 2).join(' ')}
+                                        </text>
+                                      </g>
+                                    );
+                                  })}
+                                </svg>
+                              </div>
+                              <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-ink-500">
+                                <span>
+                                  ● Normal · <span className="text-[#B91C1C]">● Merah: Titik Rawan</span>
+                                </span>
+                                <a
+                                  href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(
+                                    result.diagram_search_query ||
+                                      `exploded view diagram ${result.summary?.issue_title || complaint}`
+                                  )}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-brand-700 inline-flex items-center gap-0.5 underline"
+                                >
+                                  Skema Asli <ExternalLink className="w-3 h-3" />
+                                </a>
+                              </div>
+                              {activeNode && (
+                                <div className="rounded-2xl bg-orange-50/70 border border-brand-200 p-3 space-y-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <p className="text-[12px] font-extrabold text-ink-900">
+                                      #{activeNodeIdx + 1} {activeNode.label}
                                     </p>
-                                    {item.notes && (
-                                      <p className="text-[10px] text-ink-500">{item.notes}</p>
+                                    <span
+                                      className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${statusBadgeCls(
+                                        activeNode.action_type || 'Pengecekan'
+                                      )}`}
+                                    >
+                                      {activeNode.action_type || 'Pengecekan'}
+                                    </span>
+                                  </div>
+                                  {activeNode.sublabel && (
+                                    <p className="text-[11px] font-semibold text-ink-500">
+                                      Posisi: {activeNode.sublabel}
+                                    </p>
+                                  )}
+                                  {activeNode.check_point && (
+                                    <p className="text-[12px] text-ink-800 leading-[1.5]">
+                                      {activeNode.check_point}
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <p className="text-[12px] text-ink-500">
+                              Skema komponen akan terisi otomatis sesuai kasus.
+                            </p>
+                          )}
+                        </div>
+
+                        {/* 2 Tombol Video Tutorial (YouTube & TikTok SAJA, transparan lembut) */}
+                        <div className="rounded-3xl mia-card overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => setOpenVideoAcc((v) => !v)}
+                            className="w-full p-4 flex items-center justify-between text-left"
+                          >
+                            <span className="text-[13px] font-extrabold text-ink-900 inline-flex items-center gap-1.5">
+                              <Play className="w-3.5 h-3.5 text-brand-600" />
+                              Video Tutorial (YouTube & TikTok)
+                            </span>
+                            {openVideoAcc ? (
+                              <ChevronUp className="w-4 h-4 text-ink-500" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4 text-ink-500" />
+                            )}
+                          </button>
+                          {openVideoAcc && (
+                            <div className="px-4 pb-4 grid grid-cols-2 gap-2.5">
+                              <a
+                                href={`https://www.youtube.com/results?search_query=${encodeURIComponent(videoQuery)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="min-h-[44px] rounded-2xl bg-[#FF0000]/10 border border-[#FF0000]/30 text-[#C8102E] text-[13px] font-extrabold flex items-center justify-center gap-1"
+                              >
+                                YouTube ↗
+                              </a>
+                              <a
+                                href={`https://www.tiktok.com/search?q=${encodeURIComponent(videoQuery)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="min-h-[44px] rounded-2xl bg-[#0F172A]/8 border border-[#0F172A]/28 text-[#0F172A] text-[13px] font-extrabold flex items-center justify-center gap-1"
+                              >
+                                TikTok ↗
+                              </a>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Alat & Bahan (Accordion) */}
+                        <div className="rounded-3xl mia-card overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => setOpenToolsAcc((v) => !v)}
+                            className="w-full p-4 flex items-center justify-between text-left gap-2"
+                          >
+                            <div>
+                              <p className="text-[13px] font-extrabold text-ink-900">
+                                Alat, Bahan & Cairan Pendukung
+                              </p>
+                              <p className="text-[11px] font-semibold text-brand-700">
+                                {ownedCount} dari {allTools.length} sudah punya di Katalog
+                              </p>
+                            </div>
+                            {openToolsAcc ? (
+                              <ChevronUp className="w-4 h-4 text-ink-500 shrink-0" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4 text-ink-500 shrink-0" />
+                            )}
+                          </button>
+                          {openToolsAcc && (
+                            <div className="px-4 pb-4 space-y-3">
+                              {toolGroups.length === 0 ? (
+                                <p className="text-[12px] text-ink-500">Daftar alat belum tercantum.</p>
+                              ) : (
+                                toolGroups.map((g) => (
+                                  <div key={g.group} className="space-y-1.5">
+                                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-ink-500">
+                                      {g.group}
+                                    </p>
+                                    {g.items.map((it) => {
+                                      const owned = Boolean(findToolInCatalog(it)?.owned);
+                                      return (
+                                        <div
+                                          key={it}
+                                          className="flex items-center justify-between gap-2 rounded-xl bg-[#FAFAFC] border border-gray-100 px-3 py-2"
+                                        >
+                                          <span className="text-[12px] font-semibold text-ink-800 truncate">
+                                            {it}
+                                          </span>
+                                          {owned ? (
+                                            <span className={`shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full ${statusBadgeCls('Punya')}`}>
+                                              Punya
+                                            </span>
+                                          ) : (
+                                            <button
+                                              type="button"
+                                              onClick={() => addShoppingItem(it, 0, 'Alat / Bahan', it)}
+                                              className="shrink-0 text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-orange-50 text-brand-700 border border-brand-200"
+                                            >
+                                              + Belanja
+                                            </button>
+                                          )}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                ))
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Foto Patokan Sebelum Bongkar */}
+                        <button
+                          type="button"
+                          onClick={() => setBaselinePhotoDone((v) => !v)}
+                          className={`w-full rounded-2xl border p-3.5 text-left flex items-center justify-between gap-2 ${
+                            baselinePhotoDone
+                              ? 'bg-[#16A34A]/12 border-[#16A34A]/35'
+                              : 'bg-white border-dashed border-brand-300'
+                          }`}
+                        >
+                          <div>
+                            <p className="text-[12px] font-extrabold text-ink-900 inline-flex items-center gap-1.5">
+                              <Camera className="w-4 h-4 text-brand-600" />
+                              Foto Patokan Sebelum Bongkar
+                            </p>
+                            <p className="text-[11px] text-ink-600">
+                              Biar tidak lupa urutan kabel, baut, & per saat merakit balik.
+                            </p>
+                          </div>
+                          <span
+                            className={`shrink-0 text-[11px] font-extrabold px-2.5 py-1 rounded-full ${
+                              baselinePhotoDone
+                                ? 'bg-[#16A34A] text-white'
+                                : 'bg-orange-50 text-brand-700'
+                            }`}
+                          >
+                            {baselinePhotoDone ? '✓ Sudah' : 'Tandai'}
+                          </span>
+                        </button>
+
+                        {/* Langkah Perbaikan Berprogres */}
+                        <div className="rounded-3xl mia-card p-5 space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
+                                Progres: {doneSteps}/{steps.length} selesai
+                              </p>
+                              <h3 className="text-[14px] font-extrabold text-ink-900">Langkah Perbaikan</h3>
+                            </div>
+                            {steps.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => setWorkModeIdx(0)}
+                                className="min-h-[36px] px-3 rounded-full mia-btn-primary text-white text-[11px] font-extrabold inline-flex items-center gap-1"
+                              >
+                                <Play className="w-3.5 h-3.5" />
+                                Mode Kerja
+                              </button>
+                            )}
+                          </div>
+                          <div className="w-full h-2 rounded-full bg-gray-100 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-[#16A34A] transition-all"
+                              style={{ width: `${steps.length ? Math.round((doneSteps / steps.length) * 100) : 0}%` }}
+                            />
+                          </div>
+                          <div className="space-y-2.5">
+                            {steps.map((st, idx) => {
+                              const done = Boolean(completedSteps[idx]);
+                              return (
+                                <div
+                                  key={idx}
+                                  className={`rounded-2xl border p-3.5 space-y-1.5 ${
+                                    done
+                                      ? 'bg-[#16A34A]/10 border-[#16A34A]/30'
+                                      : 'bg-[#FAFAFC] border-gray-100'
+                                  }`}
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setCompletedSteps((prev) => ({ ...prev, [idx]: !prev[idx] }))
+                                      }
+                                      className="flex items-start gap-2 text-left min-w-0"
+                                    >
+                                      <span
+                                        className={`mt-0.5 w-5 h-5 rounded-full border flex items-center justify-center shrink-0 text-[11px] font-black ${
+                                          done
+                                            ? 'bg-[#16A34A] border-[#16A34A] text-white'
+                                            : 'bg-white border-gray-300 text-transparent'
+                                        }`}
+                                      >
+                                        ✓
+                                      </span>
+                                      <span
+                                        className={`text-[13px] font-extrabold ${
+                                          done ? 'line-through text-[#15803D]' : 'text-ink-900'
+                                        }`}
+                                      >
+                                        {idx + 1}. {st.title}
+                                      </span>
+                                    </button>
+                                    {st.time_estimate && (
+                                      <span className="shrink-0 text-[10px] font-bold text-ink-500">
+                                        {st.time_estimate}
+                                      </span>
                                     )}
                                   </div>
+                                  <p className="text-[12px] text-ink-700 leading-[1.55] pl-7">{st.detail}</p>
+                                  {st.safety_warning && (
+                                    <p className="text-[11px] text-[#B91C1C] bg-[#DC2626]/12 border border-[#DC2626]/30 rounded-lg px-2.5 py-1 ml-7">
+                                      Hati-hati: {st.safety_warning}
+                                    </p>
+                                  )}
+                                  {st.tip && (
+                                    <p className="text-[11px] font-semibold text-brand-700 pl-7">
+                                      Tip: {st.tip}
+                                    </p>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Checklist Uji Coba & Finishing (3 Tahap) */}
+                        <div className="rounded-3xl mia-card p-5 space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-[14px] font-extrabold text-ink-900">
+                              Checklist Uji Coba & Finishing
+                            </h3>
+                            <span
+                              className={`text-[11px] font-extrabold px-2.5 py-1 rounded-full ${
+                                doneFinish === allFinishKeys.length
+                                  ? statusBadgeCls('Tuntas')
+                                  : 'bg-[#64748B]/12 text-[#334155] border border-[#64748B]/30'
+                              }`}
+                            >
+                              {doneFinish}/{allFinishKeys.length} lulus
+                            </span>
+                          </div>
+                          {finishGroups.map((grp, gi) => (
+                            <div key={grp.stage} className="space-y-1.5">
+                              <p className="text-[11px] font-extrabold text-brand-700">{grp.stage}</p>
+                              {grp.items.map((txt, ii) => {
+                                const k = `${gi}-${ii}`;
+                                const ch = Boolean(finishingChecks[k]);
+                                return (
+                                  <button
+                                    key={k}
+                                    type="button"
+                                    onClick={() =>
+                                      setFinishingChecks((prev) => ({ ...prev, [k]: !prev[k] }))
+                                    }
+                                    className={`w-full text-left flex items-start gap-2 rounded-xl border p-2.5 text-[12px] ${
+                                      ch
+                                        ? 'bg-[#16A34A]/12 border-[#16A34A]/35 text-[#15803D] line-through'
+                                        : 'bg-white border-gray-200 text-ink-700'
+                                    }`}
+                                  >
+                                    <CheckCircle2
+                                      className={`w-4 h-4 shrink-0 mt-0.5 ${
+                                        ch ? 'text-[#16A34A]' : 'text-gray-300'
+                                      }`}
+                                    />
+                                    <span>{txt}</span>
+                                  </button>
                                 );
                               })}
                             </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ==================== TAB: KATALOG & TOOLBOX ==================== */}
-        {mainTab === 'katalog' && (
-          <div className="space-y-4">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-brand-600">
-                Peralatan & Referensi
-              </p>
-              <h1 className="text-lg font-extrabold text-ink-900">
-                My Toolbox & Katalog
-              </h1>
-            </div>
-
-            {/* Form Tambah Alat + Foto */}
-            <form onSubmit={handleAddTool} className="rounded-3xl mia-card p-4 space-y-2.5">
-              <p className="text-xs font-extrabold text-ink-900">
-                Tambah Alat & Gambarnya
-              </p>
-              <input
-                type="text"
-                value={newToolName}
-                onChange={(e) => setNewToolName(e.target.value)}
-                placeholder="Nama alat (contoh: Kunci T 8mm / Obeng Tespen)"
-                className="w-full rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs"
-              />
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  value={newToolCat}
-                  onChange={(e) => setNewToolCat(e.target.value as ToolCategory)}
-                  className="rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs"
-                >
-                  <option value="Umum">Umum</option>
-                  <option value="Kendaraan">Kendaraan</option>
-                  <option value="Elektronik">Elektronik</option>
-                  <option value="Rumah">Rumah</option>
-                  <option value="Alat Ukur">Alat Ukur</option>
-                </select>
-                <button
-                  type="button"
-                  onClick={() => setNewToolOwned((v) => !v)}
-                  className={`rounded-xl border px-3 py-2 text-xs font-bold ${
-                    newToolOwned
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-gray-50 text-ink-500 border-gray-200'
-                  }`}
-                >
-                  {newToolOwned ? 'Sudah Punya' : 'Belum Punya'}
-                </button>
-              </div>
-              <label className="cursor-pointer rounded-xl border border-dashed border-gray-300 bg-[#FAFAFC] px-3 py-2 text-xs font-semibold text-ink-700 flex items-center gap-2">
-                <Camera className="w-4 h-4 text-brand-500" />
-                <span className="truncate">
-                  {newToolPhoto ? newToolPhoto.name : 'Upload foto alat (JPG/PNG)'}
-                </span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={(e) => setNewToolPhoto(e.target.files?.[0] || null)}
-                  className="hidden"
-                />
-              </label>
-              <button
-                type="submit"
-                disabled={savingTool || !newToolName.trim()}
-                className="w-full rounded-xl mia-btn-primary text-white py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-60"
-              >
-                {savingTool ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Plus className="w-4 h-4" />
-                )}
-                {savingTool ? 'Menyimpan...' : 'Simpan Alat'}
-              </button>
-            </form>
-
-            {/* Daftar My Toolbox */}
-            <div className="rounded-3xl mia-card p-4 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-extrabold text-ink-900 flex items-center gap-1.5">
-                  <Wrench className="w-4 h-4 text-brand-500" />
-                  My Toolbox
-                </h2>
-                <span className="text-[11px] font-bold text-ink-500">
-                  {toolbox.filter((t) => t.owned).length}/{toolbox.length} dimiliki
-                </span>
-              </div>
-              {toolbox.length === 0 ? (
-                <p className="text-xs text-ink-500">
-                  Daftar perkakas belum termuat dari Supabase.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {toolbox.map((tool) => (
-                    <div
-                      key={tool.id}
-                      className={`flex items-center justify-between gap-2 p-2.5 rounded-xl border transition ${
-                        tool.owned
-                          ? 'bg-emerald-50/70 border-emerald-200'
-                          : 'bg-[#FAFAFC] border-gray-200'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleToggleTool(tool)}
-                        className="flex items-center gap-2.5 flex-1 min-w-0 text-left"
-                      >
-                        {tool.image_url ? (
-                          <img
-                            src={tool.image_url}
-                            alt={tool.name}
-                            className="w-11 h-11 rounded-lg object-cover border border-gray-200 shrink-0"
-                          />
-                        ) : (
-                          <div className="w-11 h-11 rounded-lg bg-white border border-gray-200 flex items-center justify-center shrink-0">
-                            <Wrench className="w-4 h-4 text-brand-400" />
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold text-ink-900 truncate">
-                            {tool.name}
-                          </p>
-                          <p className="text-[10px] text-ink-500">{tool.category}</p>
+                          ))}
                         </div>
-                      </button>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onClick={() => handleToggleTool(tool)}>
-                          {tool.owned ? (
-                            <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                          ) : (
-                            <Square className="w-5 h-5 text-gray-300" />
+
+                        {/* Chat Lanjutan AI Panduan */}
+                        <div className="rounded-3xl mia-card p-4 space-y-2.5">
+                          <p className="text-[13px] font-extrabold text-ink-900 inline-flex items-center gap-1.5">
+                            <MessageSquare className="w-4 h-4 text-brand-600" />
+                            Tanya Teknisi AI (Langkah & Kendala)
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {[
+                              'Baut/part ini macet',
+                              'Apakah bunyi ini normal?',
+                              'Ada alternatif alat?'
+                            ].map((qp) => (
+                              <button
+                                key={qp}
+                                type="button"
+                                onClick={() => sendFollowUpChat('guide', qp)}
+                                className="text-[10px] font-bold px-2.5 py-1.5 rounded-full bg-orange-50 text-brand-700 border border-brand-200"
+                              >
+                                {qp}
+                              </button>
+                            ))}
+                          </div>
+                          {guideChat.length > 0 && (
+                            <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                              {guideChat.map((m, i) => (
+                                <div
+                                  key={i}
+                                  className={`rounded-2xl px-3 py-2 text-[12px] leading-relaxed ${
+                                    m.role === 'user'
+                                      ? 'mia-btn-primary text-white ml-6'
+                                      : 'bg-[#FAFAFC] border border-gray-100 text-ink-800 mr-4'
+                                  }`}
+                                >
+                                  {m.text}
+                                </div>
+                              ))}
+                            </div>
                           )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteTool(tool.id)}
-                          className="p-1 text-gray-400 hover:text-red-500"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={guideChatInput}
+                              onChange={(e) => setGuideChatInput(e.target.value)}
+                              onKeyDown={(e) => e.key === 'Enter' && sendFollowUpChat('guide', guideChatInput)}
+                              placeholder="Tulis pertanyaan lanjutan..."
+                              className="min-w-0 flex-1 min-h-[40px] rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 text-[12px] outline-none"
+                            />
+                            <button
+                              type="button"
+                              disabled={guideChatLoading}
+                              onClick={() => sendFollowUpChat('guide', guideChatInput)}
+                              className="min-h-[40px] px-3.5 rounded-xl mia-btn-primary text-white text-[12px] font-extrabold shrink-0 disabled:opacity-60"
+                            >
+                              {guideChatLoading ? '...' : 'Kirim'}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDiagTab('analisa');
+                              window.scrollTo(0, 0);
+                            }}
+                            className="min-h-[44px] rounded-2xl bg-white border border-gray-200 text-ink-700 text-[12px] font-extrabold"
+                          >
+                            ← Analisa
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDiagTab('part');
+                              window.scrollTo(0, 0);
+                            }}
+                            className="min-h-[44px] rounded-2xl mia-btn-primary text-white text-[12px] font-extrabold"
+                          >
+                            3. Belanja →
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })()}
+
+                  {/* ---------- SUB-TAB 3: PART & BELANJA ---------- */}
+                  {diagTab === 'part' && (() => {
+                    const pkgTotal = normalizedParts.reduce((s, p) => {
+                      const q = partQtys[p.name] || p.qty || 1;
+                      return s + adjustedPrice(p.estimated_price, qualityLevel) * q;
+                    }, 0);
+                    const shopTotal = shoppingList.reduce((s, it) => s + Number(it.estimated_price || 0), 0);
+
+                    return (
+                      <div className="space-y-4">
+                        <div className="rounded-3xl mia-card p-4 space-y-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
+                                Paket Belanja & Kualitas
+                              </p>
+                              <p className="text-[16px] font-extrabold text-ink-900 mt-0.5">
+                                {fmtRp(pkgTotal)}
+                              </p>
+                              <p className="text-[10px] font-semibold text-ink-500">
+                                Estimasi Umum · {levelObj.label}
+                              </p>
+                            </div>
+                            <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${statusBadgeCls('Estimasi Umum')}`}>
+                              Estimasi Umum
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-3 gap-1.5">
+                            {SHOPPING_LEVELS.map((lv) => (
+                              <button
+                                key={lv.id}
+                                type="button"
+                                onClick={() => setQualityLevel(lv.id)}
+                                className={`min-h-[36px] rounded-xl text-[10px] font-extrabold border px-1.5 ${
+                                  qualityLevel === lv.id
+                                    ? 'mia-btn-primary text-white border-transparent'
+                                    : 'bg-[#FAFAFC] border-gray-200 text-ink-700'
+                                }`}
+                              >
+                                {lv.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {normalizedParts.length === 0 ? (
+                          <div className="rounded-3xl mia-card p-5 text-[12px] text-ink-500 text-center">
+                            Belum ada rekomendasi suku cadang spesifik untuk kasus ini.
+                          </div>
+                        ) : (
+                          normalizedParts.map((p) => {
+                            const qty = partQtys[p.name] || p.qty || 1;
+                            const uPrice = adjustedPrice(p.estimated_price, qualityLevel);
+                            const qText = `${p.shopee_query || p.name} ${formFields.brandModel || subType} ${levelObj.suffix}`;
+                            return (
+                              <div key={p.name} className="rounded-3xl mia-card p-4 space-y-2.5">
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <span
+                                        className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full ${statusBadgeCls(
+                                          p.priority || 'Disarankan'
+                                        )}`}
+                                      >
+                                        {p.priority || 'Disarankan'}
+                                      </span>
+                                      {p.spec && (
+                                        <span className="text-[10px] font-semibold text-ink-500">
+                                          {p.spec}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <h4 className="text-[13px] font-extrabold text-ink-900 mt-1">{p.name}</h4>
+                                  </div>
+                                  <p className="text-[13px] font-extrabold text-brand-700 shrink-0">
+                                    {uPrice ? fmtRp(uPrice * qty) : 'Cek harga'}
+                                  </p>
+                                </div>
+
+                                {p.anti_fake && (
+                                  <p className="text-[11px] text-ink-700 bg-[#FAFAFC] border border-gray-100 rounded-2xl p-2.5">
+                                    <span className="font-bold text-ink-900">Anti salah beli:</span> {p.anti_fake}
+                                  </p>
+                                )}
+
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="inline-flex items-center gap-1.5 bg-[#FAFAFC] border border-gray-200 rounded-xl p-1">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setPartQtys((prev) => ({
+                                          ...prev,
+                                          [p.name]: Math.max(1, qty - 1)
+                                        }))
+                                      }
+                                      className="w-7 h-7 rounded-lg bg-white font-black text-ink-700"
+                                    >
+                                      −
+                                    </button>
+                                    <span className="text-[11px] font-extrabold px-1">
+                                      {qty} {p.unit}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setPartQtys((prev) => ({
+                                          ...prev,
+                                          [p.name]: qty + 1
+                                        }))
+                                      }
+                                      className="w-7 h-7 rounded-lg bg-white font-black text-ink-700"
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      addShoppingItem(
+                                        `${p.name} (${qty} ${p.unit} · ${levelObj.label})`,
+                                        uPrice * qty,
+                                        'Part',
+                                        qText
+                                      )
+                                    }
+                                    className="min-h-[36px] px-3 rounded-xl bg-orange-50 border border-brand-200 text-brand-700 text-[11px] font-extrabold"
+                                  >
+                                    + Daftar Belanja
+                                  </button>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-2">
+                                  <a
+                                    href={marketplaceUrl('shopee', qText)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="min-h-[38px] rounded-xl bg-[#EE4D2D]/12 border border-[#EE4D2D]/35 text-[#D63F20] text-[12px] font-extrabold flex items-center justify-center"
+                                  >
+                                    Shopee ↗
+                                  </a>
+                                  <a
+                                    href={marketplaceUrl('tokopedia', qText)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="min-h-[38px] rounded-xl bg-[#03AC0E]/12 border border-[#03AC0E]/35 text-[#028A0B] text-[12px] font-extrabold flex items-center justify-center"
+                                  >
+                                    Tokopedia ↗
+                                  </a>
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
+
+                        {/* Daftar Belanja Aktif */}
+                        <div className="rounded-3xl mia-card p-4 space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <h3 className="text-[14px] font-extrabold text-ink-900">
+                                Daftar Belanja ({shoppingList.length})
+                              </h3>
+                              <p className="text-[12px] font-bold text-brand-700">
+                                Total: {fmtRp(shopTotal)}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!shoppingList.length) return showToast('Daftar belanja masih kosong.');
+                                const txt =
+                                  'Daftar Belanja MIA:\n' +
+                                  shoppingList
+                                    .map((s, i) => `${i + 1}. ${s.name} (${fmtRp(s.estimated_price)})`)
+                                    .join('\n');
+                                copyToClipboard(txt, showToast, 'Daftar belanja disalin!');
+                              }}
+                              className="min-h-[36px] px-3 rounded-xl mia-btn-primary text-white text-[11px] font-extrabold inline-flex items-center gap-1"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                              Salin
+                            </button>
+                          </div>
+                          {shoppingList.length === 0 ? (
+                            <p className="text-[12px] text-ink-500">Belum ada item di daftar belanja.</p>
+                          ) : (
+                            <div className="space-y-2">
+                              {shoppingList.map((it) => (
+                                <div
+                                  key={it.id}
+                                  className="flex items-center justify-between gap-2 rounded-xl bg-[#FAFAFC] border border-gray-100 p-2.5"
+                                >
+                                  <div className="min-w-0">
+                                    <p className="text-[12px] font-bold text-ink-900 truncate">{it.name}</p>
+                                    <p className="text-[10px] text-ink-500">
+                                      {fmtRp(it.estimated_price)}
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      try {
+                                        await postDataAction('delete_shopping', { id: it.id });
+                                        setShoppingList((prev) => prev.filter((x) => x.id !== it.id));
+                                      } catch {
+                                        showToast('Gagal menghapus.');
+                                      }
+                                    }}
+                                    className="w-7 h-7 rounded-full text-ink-500 hover:text-[#B91C1C] flex items-center justify-center shrink-0"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Chat Lanjutan AI Khusus Part & Bahan */}
+                        <div className="rounded-3xl mia-card p-4 space-y-2.5">
+                          <p className="text-[13px] font-extrabold text-ink-900 inline-flex items-center gap-1.5">
+                            <MessageSquare className="w-4 h-4 text-brand-600" />
+                            Tanya AI Khusus Part & Bahan
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {[
+                              'Oli/merek paling cocok?',
+                              'Beda Original vs Aftermarket?',
+                              'Ada persamaan part?'
+                            ].map((qp) => (
+                              <button
+                                key={qp}
+                                type="button"
+                                onClick={() => sendFollowUpChat('part', qp)}
+                                className="text-[10px] font-bold px-2.5 py-1.5 rounded-full bg-orange-50 text-brand-700 border border-brand-200"
+                              >
+                                {qp}
+                              </button>
+                            ))}
+                          </div>
+                          {partChat.length > 0 && (
+                            <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                              {partChat.map((m, i) => (
+                                <div
+                                  key={i}
+                                  className={`rounded-2xl px-3 py-2 text-[12px] leading-relaxed ${
+                                    m.role === 'user'
+                                      ? 'mia-btn-primary text-white ml-6'
+                                      : 'bg-[#FAFAFC] border border-gray-100 text-ink-800 mr-4'
+                                  }`}
+                                >
+                                  {m.text}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={partChatInput}
+                              onChange={(e) => setPartChatInput(e.target.value)}
+                              onKeyDown={(e) => e.key === 'Enter' && sendFollowUpChat('part', partChatInput)}
+                              placeholder="Tanya kecocokan part/oli..."
+                              className="min-w-0 flex-1 min-h-[40px] rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 text-[12px] outline-none"
+                            />
+                            <button
+                              type="button"
+                              disabled={partChatLoading}
+                              onClick={() => sendFollowUpChat('part', partChatInput)}
+                              className="min-h-[40px] px-3.5 rounded-xl mia-btn-primary text-white text-[12px] font-extrabold shrink-0 disabled:opacity-60"
+                            >
+                              {partChatLoading ? '...' : 'Kirim'}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDiagTab('panduan');
+                              window.scrollTo(0, 0);
+                            }}
+                            className="min-h-[44px] rounded-2xl bg-white border border-gray-200 text-ink-700 text-[12px] font-extrabold"
+                          >
+                            ← Panduan
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setHisModalPreset({
+                                asset_id: selectedAssetId || assets[0]?.id || '',
+                                action_taken: result.summary?.issue_title || complaint,
+                                total_cost: pkgTotal,
+                                meta: {
+                                  workerType: 'Dikerjakan Sendiri',
+                                  statusResult: 'Tuntas',
+                                  costPart: pkgTotal,
+                                  costLabor: 0,
+                                  costOther: 0
+                                }
+                              })
+                            }
+                            className="min-h-[44px] rounded-2xl mia-btn-primary text-white text-[12px] font-extrabold"
+                          >
+                            Simpan Riwayat
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
-            </div>
+            </>
+          )}
 
-            <div className="rounded-3xl mia-card p-4 space-y-2">
-              <h2 className="text-sm font-extrabold text-ink-900">
-                Diagram Referensi Cepat
-              </h2>
-              <div className="grid grid-cols-1 gap-3">
-                {(['Kendaraan', 'Elektronik', 'Rumah'] as const).map((cat) => (
-                  <div
-                    key={cat}
-                    className="rounded-2xl border border-gray-100 bg-[#FAFAFC] p-2.5 space-y-1.5"
+          {/* ==================== MENU 2: ASET ==================== */}
+          {mainTab === 'aset' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
+                    Daftar Unit Tersimpan
+                  </p>
+                  <h1 className="text-[20px] font-extrabold text-ink-900">Aset Kamu ({assets.length})</h1>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAssetModal('new')}
+                  className="min-h-[40px] px-3.5 rounded-2xl mia-btn-primary text-white text-[12px] font-extrabold inline-flex items-center gap-1"
+                >
+                  <Plus className="w-4 h-4" />
+                  Unit
+                </button>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                {(['Semua', 'Kendaraan', 'Elektronik'] as const).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => setAssetFilter(f)}
+                    className={`min-h-[38px] rounded-xl text-[12px] font-extrabold border ${
+                      assetFilter === f
+                        ? 'mia-btn-primary text-white border-transparent'
+                        : 'bg-white border-gray-200 text-ink-700'
+                    }`}
                   >
-                    <p className="text-xs font-bold text-ink-900">
-                      {cat} — {DIAGRAM_BY_CATEGORY[cat].title}
+                    {f}
+                  </button>
+                ))}
+              </div>
+
+              <div className="space-y-3">
+                {assets
+                  .filter((a) => assetFilter === 'Semua' || a.category === assetFilter)
+                  .map((a) => {
+                    const meta = parseAssetMeta(a);
+                    const uh = historyList.filter((h) => h.asset_id === a.id);
+                    const spent = uh.reduce((s, h) => s + Number(h.total_cost || 0), 0);
+                    return (
+                      <div key={a.id} className="rounded-3xl mia-card p-4 space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-[10px] font-extrabold text-brand-700">
+                                {a.category} · {meta.subType || a.category}
+                              </span>
+                              <span
+                                className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full ${statusBadgeCls(
+                                  meta.status || 'Normal'
+                                )}`}
+                              >
+                                {meta.status || 'Normal'}
+                              </span>
+                            </div>
+                            <h3 className="text-[15px] font-extrabold text-ink-900 mt-0.5">{a.name}</h3>
+                            <p className="text-[12px] text-ink-500 font-semibold">
+                              {a.model_code}
+                              {meta.year ? ` · ${meta.year}` : ''}
+                              {meta.system ? ` · ${meta.system}` : ''}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setAssetModal(a)}
+                            className="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-xl bg-gray-100 text-ink-700"
+                          >
+                            Edit
+                          </button>
+                        </div>
+
+                        {a.category === 'Kendaraan' && (
+                          <div className="flex items-center justify-between gap-2 bg-orange-50/60 border border-brand-200 rounded-2xl px-3 py-2">
+                            <span className="text-[12px] font-extrabold text-ink-900">
+                              KM: {Number(meta.km || 0).toLocaleString('id-ID')} km
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setKmModalAsset(a);
+                                setKmInput(String(meta.km || 0));
+                              }}
+                              className="text-[11px] font-extrabold px-2.5 py-1 rounded-xl bg-white border border-brand-300 text-brand-700"
+                            >
+                              Update KM
+                            </button>
+                          </div>
+                        )}
+
+                        {meta.specsNote && (
+                          <div className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-2.5 text-[11px] text-ink-700 leading-[1.5]">
+                            <span className="font-extrabold text-ink-900">Contekan Unit:</span>{' '}
+                            {meta.specsNote}
+                          </div>
+                        )}
+
+                        <p className="text-[11px] font-semibold text-ink-500">
+                          {uh.length} servis tercatat
+                          {uh[0] ? ` · terakhir ${uh[0].service_date}` : ''} · Total biaya {fmtRp(spent)}
+                        </p>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const cat: Category = a.category === 'Elektronik' ? 'Elektronik' : 'Kendaraan';
+                              setCategory(cat);
+                              if (meta.subType && SUBTYPE_CONFIG[cat][meta.subType]) {
+                                setSubType(meta.subType);
+                              }
+                              setSelectedAssetId(a.id);
+                              setFormFields({
+                                brandModel: a.name,
+                                device: a.name,
+                                year: meta.year || '',
+                                system: meta.system || '',
+                                km: meta.km ? String(meta.km) : ''
+                              });
+                              setResult(null);
+                              setMainTab('beranda');
+                              window.scrollTo(0, 0);
+                            }}
+                            className="min-h-[38px] rounded-xl mia-btn-primary text-white text-[11px] font-extrabold"
+                          >
+                            Diagnosa Unit Ini
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setHisAssetFilter(a.id);
+                              setMainTab('riwayat');
+                              window.scrollTo(0, 0);
+                            }}
+                            className="min-h-[38px] rounded-xl bg-white border border-gray-200 text-ink-700 text-[11px] font-extrabold"
+                          >
+                            Lihat Riwayat
+                          </button>
+                        </div>
+
+                        {/* Jadwal Perawatan AI — EKSKLUSIF HANYA KENDARAAN */}
+                        {a.category === 'Kendaraan' && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setMaintModalAsset(a);
+                              if (maintData[a.id]) return;
+                              setMaintLoading(true);
+                              try {
+                                const res = await fetch('/api/maintenance', {
+                                  method: 'POST',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({
+                                    assetId: a.id,
+                                    name: a.name,
+                                    modelCode: a.model_code,
+                                    category: a.category,
+                                    km: meta.km || 0
+                                  })
+                                });
+                                const json = await res.json();
+                                if (res.ok && json.schedule) {
+                                  setMaintData((prev) => ({ ...prev, [a.id]: json.schedule }));
+                                }
+                              } catch {
+                                showToast('Gagal memuat jadwal perawatan.');
+                              } finally {
+                                setMaintLoading(false);
+                              }
+                            }}
+                            className="w-full min-h-[38px] rounded-xl bg-orange-50 border border-brand-200 text-brand-700 text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5"
+                          >
+                            <CalendarClock className="w-3.5 h-3.5" />
+                            Jadwal Perawatan AI (Khusus Kendaraan)
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
+
+          {/* ==================== MENU 3: KATALOG (BAHASA INDONESIA UMUM) ==================== */}
+          {mainTab === 'katalog' && (() => {
+            const mainCats = ['Semua', ...Object.keys(CATALOG_TAXONOMY)];
+            const subCats =
+              catMainFilter === 'Semua' ? [] : ['Semua', ...CATALOG_TAXONOMY[catMainFilter]];
+            const filteredTools = toolbox.filter((t) => {
+              const m = parseToolMeta(t);
+              if (catMainFilter !== 'Semua' && m.mainCat !== catMainFilter) return false;
+              if (catSubFilter !== 'Semua' && m.subCat !== catSubFilter) return false;
+              if (catStatusFilter !== 'Semua' && m.status !== catStatusFilter) return false;
+              if (
+                catSearch.trim() &&
+                !`${t.name} ${m.spec} ${m.subCat}`.toLowerCase().includes(catSearch.trim().toLowerCase())
+              ) {
+                return false;
+              }
+              return true;
+            });
+
+            return (
+              <div className="space-y-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
+                      Inventaris Pribadi
                     </p>
-                    <img
-                      src={DIAGRAM_BY_CATEGORY[cat].src}
-                      alt={DIAGRAM_BY_CATEGORY[cat].title}
-                      className="w-full h-auto rounded-xl bg-white"
+                    <h1 className="text-[20px] font-extrabold text-ink-900">
+                      Katalog ({toolbox.length})
+                    </h1>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setToolModalOpen(true)}
+                    className="min-h-[40px] px-3.5 rounded-2xl mia-btn-primary text-white text-[12px] font-extrabold inline-flex items-center gap-1"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Tambah
+                  </button>
+                </div>
+
+                <div className="relative">
+                  <Search className="w-4 h-4 text-ink-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={catSearch}
+                    onChange={(e) => setCatSearch(e.target.value)}
+                    placeholder="Cari alat, oli, lem, seal, atau ukuran..."
+                    className="w-full min-h-[40px] rounded-2xl border border-gray-200 bg-white pl-9 pr-3 text-[12px] outline-none"
+                  />
+                </div>
+
+                {/* Lapis 1: 5 Kategori Utama */}
+                <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                  {mainCats.map((mc) => (
+                    <button
+                      key={mc}
+                      type="button"
+                      onClick={() => {
+                        setCatMainFilter(mc);
+                        setCatSubFilter('Semua');
+                      }}
+                      className={`shrink-0 min-h-[34px] px-3 rounded-full text-[11px] font-extrabold border ${
+                        catMainFilter === mc
+                          ? 'mia-btn-primary text-white border-transparent'
+                          : 'bg-white border-gray-200 text-ink-700'
+                      }`}
+                    >
+                      {mc}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Lapis 2: Sub-Kategori */}
+                {subCats.length > 0 && (
+                  <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    {subCats.map((sc) => (
+                      <button
+                        key={sc}
+                        type="button"
+                        onClick={() => setCatSubFilter(sc)}
+                        className={`shrink-0 min-h-[30px] px-2.5 rounded-full text-[10px] font-bold border ${
+                          catSubFilter === sc
+                            ? 'bg-orange-50 border-brand-400 text-brand-700'
+                            : 'bg-[#FAFAFC] border-gray-200 text-ink-600'
+                        }`}
+                      >
+                        {sc}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Filter Status */}
+                <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+                  {(['Semua', 'Punya', 'Menipis', 'Habis', 'Belum Punya'] as const).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setCatStatusFilter(st)}
+                      className={`shrink-0 min-h-[30px] px-2.5 rounded-lg text-[10px] font-bold border ${
+                        catStatusFilter === st
+                          ? 'mia-btn-primary text-white border-transparent'
+                          : 'bg-white border-gray-200 text-ink-600'
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="space-y-2.5">
+                  {filteredTools.length === 0 ? (
+                    <div className="rounded-3xl mia-card p-6 text-center text-[12px] text-ink-500">
+                      Belum ada item yang cocok dengan filter ini.
+                    </div>
+                  ) : (
+                    filteredTools.map((t) => {
+                      const m = parseToolMeta(t);
+                      const nextOrder: CatalogStatus[] = ['Punya', 'Menipis', 'Habis', 'Belum Punya'];
+                      return (
+                        <div key={t.id} className="rounded-3xl mia-card p-4 space-y-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-start gap-2.5 min-w-0">
+                              {t.image_url && (
+                                <img
+                                  src={t.image_url}
+                                  alt={t.name}
+                                  className="w-11 h-11 rounded-xl object-cover border border-gray-100 shrink-0"
+                                />
+                              )}
+                              <div className="min-w-0">
+                                <p className="text-[10px] font-bold text-brand-700">
+                                  {m.mainCat} › {m.subCat}
+                                </p>
+                                <h3 className="text-[13px] font-extrabold text-ink-900 mt-0.5 truncate">
+                                  {t.name}
+                                </h3>
+                                <p className="text-[11px] text-ink-500 inline-flex items-center gap-1 flex-wrap">
+                                  <span>{m.spec || '-'}</span>
+                                  <span>· {m.qtyText || '-'}</span>
+                                  {m.location && m.location !== '-' && (
+                                    <span className="inline-flex items-center gap-0.5">
+                                      · <MapPin className="w-3 h-3" /> {m.location}
+                                    </span>
+                                  )}
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const nextStatus = nextOrder[(nextOrder.indexOf(m.status) + 1) % nextOrder.length];
+                                const nextMeta: ToolMeta = { ...m, status: nextStatus };
+                                const nextOwned = nextStatus === 'Punya' || nextStatus === 'Menipis';
+                                try {
+                                  await postDataAction('toggle_tool', {
+                                    id: t.id,
+                                    owned: nextOwned,
+                                    category: encodeToolMeta(nextMeta)
+                                  });
+                                  setToolbox((prev) =>
+                                    prev.map((x) =>
+                                      x.id === t.id
+                                        ? { ...x, owned: nextOwned, category: encodeToolMeta(nextMeta) }
+                                        : x
+                                    )
+                                  );
+                                  showToast(`Status: ${nextStatus}`);
+                                } catch {
+                                  showToast('Gagal mengubah status.');
+                                }
+                              }}
+                              className={`shrink-0 text-[10px] font-extrabold px-2.5 py-1 rounded-full ${statusBadgeCls(
+                                m.status
+                              )}`}
+                            >
+                              {m.status}
+                            </button>
+                          </div>
+
+                          {m.status !== 'Punya' && (
+                            <div className="grid grid-cols-3 gap-1.5">
+                              <a
+                                href={marketplaceUrl('shopee', `${t.name} ${m.spec !== '-' ? m.spec : ''}`)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="min-h-[34px] rounded-xl bg-[#EE4D2D]/12 border border-[#EE4D2D]/35 text-[#D63F20] text-[10px] font-extrabold flex items-center justify-center"
+                              >
+                                Shopee ↗
+                              </a>
+                              <a
+                                href={marketplaceUrl('tokopedia', `${t.name} ${m.spec !== '-' ? m.spec : ''}`)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="min-h-[34px] rounded-xl bg-[#03AC0E]/12 border border-[#03AC0E]/35 text-[#028A0B] text-[10px] font-extrabold flex items-center justify-center"
+                              >
+                                Tokopedia ↗
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => addShoppingItem(t.name, 0, 'Katalog', t.name)}
+                                className="min-h-[34px] rounded-xl bg-orange-50 border border-brand-200 text-brand-700 text-[10px] font-extrabold"
+                              >
+                                + Belanja
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* ==================== MENU 4: RIWAYAT ==================== */}
+          {mainTab === 'riwayat' && (() => {
+            const filteredHis = historyList.filter((h) => {
+              const astCat = h.assets?.category || assets.find((a) => a.id === h.asset_id)?.category || '';
+              if (hisCatFilter !== 'Semua' && astCat !== hisCatFilter) return false;
+              if (hisAssetFilter !== 'Semua' && h.asset_id !== hisAssetFilter) return false;
+              if (
+                hisSearch.trim() &&
+                !`${h.action_taken} ${h.part_used || ''} ${h.brand_used || ''} ${h.personal_tip || ''}`
+                  .toLowerCase()
+                  .includes(hisSearch.trim().toLowerCase())
+              ) {
+                return false;
+              }
+              return true;
+            });
+            const totalSpent = filteredHis.reduce((s, h) => s + Number(h.total_cost || 0), 0);
+
+            return (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
+                      Buku Servis & Nota
+                    </p>
+                    <h1 className="text-[20px] font-extrabold text-ink-900">
+                      Riwayat ({filteredHis.length})
+                    </h1>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setHisModalPreset({
+                        asset_id: assets[0]?.id || '',
+                        action_taken: '',
+                        total_cost: 0,
+                        meta: { workerType: 'Dikerjakan Sendiri', statusResult: 'Tuntas' }
+                      })
+                    }
+                    className="min-h-[40px] px-3.5 rounded-2xl mia-btn-primary text-white text-[12px] font-extrabold inline-flex items-center gap-1"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Catat
+                  </button>
+                </div>
+
+                <div className="rounded-3xl mia-card p-4 flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-ink-500">
+                      Total Pengeluaran (Filter Aktif)
+                    </p>
+                    <p className="text-[18px] font-extrabold text-brand-700">{fmtRp(totalSpent)}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const txt =
+                        'Ringkasan Riwayat Servis MIA:\n' +
+                        filteredHis
+                          .map((h) => `- ${h.service_date}: ${h.action_taken} (${fmtRp(h.total_cost)})`)
+                          .join('\n');
+                      copyToClipboard(txt, showToast, 'Ringkasan riwayat disalin!');
+                    }}
+                    className="min-h-[36px] px-3 rounded-xl mia-btn-primary text-white text-[11px] font-extrabold"
+                  >
+                    Salin Ringkasan
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(['Semua', 'Kendaraan', 'Elektronik'] as const).map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setHisCatFilter(c)}
+                        className={`min-h-[34px] rounded-xl text-[11px] font-extrabold border ${
+                          hisCatFilter === c
+                            ? 'mia-btn-primary text-white border-transparent'
+                            : 'bg-white border-gray-200 text-ink-700'
+                        }`}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <select
+                      value={hisAssetFilter}
+                      onChange={(e) => setHisAssetFilter(e.target.value)}
+                      className="min-h-[38px] rounded-xl border border-gray-200 bg-white px-2.5 text-[11px] font-semibold"
+                    >
+                      <option value="Semua">Semua unit</option>
+                      {assets.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      value={hisSearch}
+                      onChange={(e) => setHisSearch(e.target.value)}
+                      placeholder="Cari kampas, oli, merek..."
+                      className="min-h-[38px] rounded-xl border border-gray-200 bg-white px-3 text-[11px]"
                     />
                   </div>
-                ))}
+                </div>
+
+                <div className="space-y-3">
+                  {filteredHis.length === 0 ? (
+                    <div className="rounded-3xl mia-card p-6 text-center text-[12px] text-ink-500">
+                      Belum ada riwayat servis untuk filter ini.
+                    </div>
+                  ) : (
+                    filteredHis.map((h) => {
+                      const m = parseHistoryMeta(h);
+                      const astName = h.assets?.name || assets.find((a) => a.id === h.asset_id)?.name || 'Umum';
+                      return (
+                        <div key={h.id} className="rounded-3xl mia-card p-4 space-y-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-[10px] font-bold text-ink-500">
+                                  {h.service_date}
+                                  {m.km ? ` · ${Number(m.km).toLocaleString('id-ID')} km` : ''}
+                                </span>
+                                <span className="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-orange-50 text-brand-700 border border-brand-200">
+                                  {m.workerType || 'Dikerjakan Sendiri'}
+                                </span>
+                                <span
+                                  className={`text-[9px] font-extrabold px-2 py-0.5 rounded-full ${statusBadgeCls(
+                                    m.statusResult || 'Tuntas'
+                                  )}`}
+                                >
+                                  {m.statusResult || 'Tuntas'}
+                                </span>
+                              </div>
+                              <h3 className="text-[14px] font-extrabold text-ink-900 mt-1">
+                                {h.action_taken}
+                              </h3>
+                              <p className="text-[11px] font-semibold text-ink-600">{astName}</p>
+                            </div>
+                            {h.receipt_photo_url ? (
+                              <button
+                                type="button"
+                                onClick={() => setPreviewPhotoUrl(h.receipt_photo_url || null)}
+                                className="shrink-0"
+                              >
+                                <img
+                                  src={h.receipt_photo_url}
+                                  alt="Nota"
+                                  className="w-11 h-11 rounded-xl object-cover border border-gray-200"
+                                />
+                              </button>
+                            ) : (
+                              <div className="w-11 h-11 rounded-xl bg-gray-100 border border-gray-200 flex items-center justify-center text-[9px] font-extrabold text-ink-500 shrink-0">
+                                NOTA
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-2.5 text-[11px] text-ink-700 space-y-1">
+                            <p>
+                              <span className="font-bold text-ink-900">Part / Bahan:</span>{' '}
+                              {h.part_used || '-'} ({h.brand_used || '-'})
+                            </p>
+                            <p>
+                              <span className="font-bold text-ink-900">Rincian Biaya:</span> Part{' '}
+                              {fmtRp(m.costPart ?? h.total_cost)} · Jasa {fmtRp(m.costLabor ?? 0)} · Lain{' '}
+                              {fmtRp(m.costOther ?? 0)} ={' '}
+                              <span className="font-extrabold text-brand-700">{fmtRp(h.total_cost)}</span>
+                            </p>
+                            {m.followUpNote && (
+                              <p>
+                                <span className="font-bold text-[#92400E]">Pantauan:</span> {m.followUpNote}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setHisModalPreset({ ...h, meta: m })}
+                              className="text-[11px] font-extrabold px-3 py-1.5 rounded-xl bg-orange-50 border border-brand-200 text-brand-700 inline-flex items-center gap-1"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              Ulangi / Catat Lagi
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDeleteConfirm({ type: 'history', id: h.id, label: h.action_taken })
+                              }
+                              className="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-gray-100 text-ink-600"
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+        </main>
+
+        {/* BOTTOM NAVIGATION */}
+        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[460px] z-30 px-3 pb-2 pointer-events-none">
+          <div className="pointer-events-auto bg-white/95 backdrop-blur border border-gray-200/80 rounded-full p-1.5 shadow-lg grid grid-cols-4 gap-1">
+            {[
+              { id: 'beranda' as MainTab, label: 'Beranda', Icon: Home },
+              { id: 'aset' as MainTab, label: 'Aset', Icon: Layers },
+              { id: 'katalog' as MainTab, label: 'Katalog', Icon: BookOpen },
+              { id: 'riwayat' as MainTab, label: 'Riwayat', Icon: History }
+            ].map(({ id, label, Icon }) => {
+              const active = mainTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setMainTab(id);
+                    window.scrollTo(0, 0);
+                  }}
+                  className={`flex flex-col items-center justify-center py-2 px-1 rounded-full transition ${
+                    active ? 'mia-btn-primary text-white' : 'text-ink-500 hover:text-ink-900'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                  <span className="text-[10px] font-bold mt-0.5 leading-none">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+
+        {/* ==================== MODALS ==================== */}
+        {workModeIdx !== null && result?.work_steps?.[workModeIdx] && (
+          <div className="fixed inset-0 z-50 bg-ink-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4">
+            <div className="bg-white w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-y-auto shadow-2xl space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-brand-600">
+                  Mode Kerja · Langkah {workModeIdx + 1}/{result.work_steps.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setWorkModeIdx(null)}
+                  className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <h3 className="text-[18px] font-extrabold text-ink-900">
+                {result.work_steps[workModeIdx].title}
+              </h3>
+              <p className="text-[14px] text-ink-700 leading-[1.65]">
+                {result.work_steps[workModeIdx].detail}
+              </p>
+              {result.work_steps[workModeIdx].safety_warning && (
+                <div className="rounded-2xl bg-[#DC2626]/12 border border-[#DC2626]/30 p-3 text-[12px] text-[#B91C1C] font-semibold">
+                  Hati-hati: {result.work_steps[workModeIdx].safety_warning}
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={workModeIdx === 0}
+                  onClick={() => setWorkModeIdx((i) => Math.max(0, (i ?? 0) - 1))}
+                  className="min-h-[44px] rounded-2xl border border-gray-200 font-extrabold text-[13px] disabled:opacity-40"
+                >
+                  ← Sebelumnya
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCompletedSteps((prev) => ({ ...prev, [workModeIdx]: true }));
+                    if (workModeIdx === (result.work_steps?.length ?? 1) - 1) {
+                      setWorkModeIdx(null);
+                      showToast('Semua langkah ditandai selesai!');
+                    } else {
+                      setWorkModeIdx(workModeIdx + 1);
+                    }
+                  }}
+                  className="min-h-[44px] rounded-2xl mia-btn-primary text-white font-extrabold text-[13px]"
+                >
+                  {workModeIdx === (result.work_steps?.length ?? 1) - 1 ? 'Selesai ✓' : 'Lanjut →'}
+                </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* ==================== TAB: RIWAYAT ==================== */}
-        {mainTab === 'riwayat' && (
-          <div className="space-y-4">
-            <div className="flex items-end justify-between">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-brand-600">
-                  Buku Catatan & Biaya
-                </p>
-                <h1 className="text-lg font-extrabold text-ink-900">
-                  Riwayat Perbaikan
-                </h1>
-              </div>
-              <div className="text-right">
-                <p className="text-[10px] font-bold text-ink-500">Total Biaya</p>
-                <p className="text-sm font-extrabold text-brand-600">
-                  {formatRupiah(totalExpense)}
-                </p>
-              </div>
-            </div>
-
-            <form onSubmit={handleCreateHistory} className="rounded-3xl mia-card p-4 space-y-2.5">
-              <p className="text-xs font-extrabold text-ink-900">Catat Servis Baru</p>
-              {assets.length > 0 && (
-                <select
-                  value={histAssetId}
-                  onChange={(e) => setHistAssetId(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs"
+        {kmModalAsset && (
+          <div className="fixed inset-0 z-50 bg-ink-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4">
+            <div className="bg-white w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-[16px] font-extrabold text-ink-900">
+                  Update KM — {kmModalAsset.name}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setKmModalAsset(null)}
+                  className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"
                 >
-                  <option value="">Pilih aset (opsional)</option>
-                  {assets.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      [{a.category}] {a.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <input
-                type="text"
-                value={histAction}
-                onChange={(e) => setHistAction(e.target.value)}
-                placeholder="Tindakan (contoh: Ganti V-belt & bersihkan CVT)"
-                className="w-full rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs"
-              />
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  value={histPart}
-                  onChange={(e) => setHistPart(e.target.value)}
-                  placeholder="Part dipakai"
-                  className="rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs"
-                />
-                <input
-                  type="text"
-                  value={histBrand}
-                  onChange={(e) => setHistBrand(e.target.value)}
-                  placeholder="Merek"
-                  className="rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs"
-                />
+                  <X className="w-4 h-4" />
+                </button>
               </div>
               <input
                 type="number"
-                value={histCost}
-                onChange={(e) => setHistCost(e.target.value)}
-                placeholder="Total biaya (Rp)"
-                className="w-full rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs"
+                value={kmInput}
+                onChange={(e) => setKmInput(e.target.value)}
+                className="w-full min-h-[42px] rounded-xl border border-gray-200 px-3 text-[14px] font-bold"
               />
-              <input
-                type="text"
-                value={histTip}
-                onChange={(e) => setHistTip(e.target.value)}
-                placeholder="Catatan/tips pribadi (opsional)"
-                className="w-full rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs"
-              />
-              <label className="cursor-pointer rounded-xl border border-dashed border-gray-300 bg-[#FAFAFC] px-3 py-2 text-xs font-semibold text-ink-700 flex items-center gap-2">
-                <Camera className="w-4 h-4 text-brand-500" />
-                <span className="truncate">
-                  {histPhoto ? histPhoto.name : 'Upload foto nota / before-after (opsional)'}
-                </span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={(e) => setHistPhoto(e.target.files?.[0] || null)}
-                  className="hidden"
-                />
-              </label>
               <button
-                type="submit"
-                disabled={savingHistory || !histAction.trim()}
-                className="w-full rounded-xl mia-btn-primary text-white py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-60"
+                type="button"
+                onClick={async () => {
+                  const meta = parseAssetMeta(kmModalAsset);
+                  const nextMeta: AssetMeta = { ...meta, km: Number(kmInput || 0) };
+                  try {
+                    const res = await postDataAction('update_asset', {
+                      id: kmModalAsset.id,
+                      notes: encodeAssetMeta(nextMeta)
+                    });
+                    if (res.data) {
+                      setAssets((prev) => prev.map((x) => (x.id === kmModalAsset.id ? res.data : x)));
+                      setKmModalAsset(null);
+                      showToast('KM terbaru disimpan!');
+                    }
+                  } catch {
+                    showToast('Gagal memperbarui KM.');
+                  }
+                }}
+                className="w-full min-h-[42px] rounded-2xl mia-btn-primary text-white font-extrabold"
               >
-                {savingHistory ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Plus className="w-4 h-4" />
-                )}
-                {savingHistory ? 'Menyimpan...' : 'Simpan Riwayat'}
+                Simpan KM Terbaru
               </button>
-            </form>
+            </div>
+          </div>
+        )}
 
-            <div className="space-y-2.5">
-              {historyList.length === 0 ? (
-                <div className="rounded-3xl mia-card p-4 text-xs text-ink-500">
-                  Belum ada catatan riwayat servis.
+        {maintModalAsset && (
+          <div className="fixed inset-0 z-50 bg-ink-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4">
+            <div className="bg-white w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl p-5 max-h-[85vh] overflow-y-auto shadow-2xl space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
+                    Jadwal Perawatan AI · Khusus Kendaraan
+                  </p>
+                  <h3 className="text-[16px] font-extrabold text-ink-900">{maintModalAsset.name}</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMaintModalAsset(null)}
+                  className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              {maintLoading ? (
+                <div className="py-6 text-center text-[12px] text-ink-500">
+                  <Loader2 className="w-6 h-6 animate-spin mx-auto text-brand-600 mb-2" />
+                  Menyusun jadwal perawatan dari riwayat unit...
                 </div>
               ) : (
-                historyList.map((h) => (
-                  <div key={h.id} className="rounded-2xl mia-card p-3.5 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="text-xs font-extrabold text-ink-900">
-                          {h.action_taken}
-                        </span>
-                        <p className="text-[11px] text-ink-500">
-                          {h.service_date}
-                          {h.assets?.name ? ` · ${h.assets.name}` : ''}
-                          {h.part_used ? ` · ${h.part_used}` : ''}
-                          {h.brand_used ? ` (${h.brand_used})` : ''}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="text-xs font-extrabold text-brand-600">
-                          {formatRupiah(h.total_cost)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteHistory(h.id)}
-                          className="p-1 text-gray-400 hover:text-red-500"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                <div className="space-y-2 text-[12px]">
+                  {maintData[maintModalAsset.id]?.summary && (
+                    <p className="text-ink-700 leading-relaxed">{maintData[maintModalAsset.id].summary}</p>
+                  )}
+                  {(maintData[maintModalAsset.id]?.items || []).map((it, i) => (
+                    <div key={i} className="rounded-2xl bg-orange-50/60 border border-brand-200 p-3">
+                      <p className="font-extrabold text-ink-900">{it.task}</p>
+                      <p className="text-[11px] text-ink-600">
+                        {it.interval || ''} {it.notes ? `· ${it.notes}` : ''}
+                      </p>
                     </div>
-                    {h.receipt_photo_url && (
-                      <img
-                        src={h.receipt_photo_url}
-                        alt="Foto nota / perbaikan"
-                        className="w-full h-36 object-cover rounded-xl border border-gray-100"
-                      />
-                    )}
-                    {h.personal_tip && (
-                      <p className="text-[11px] text-ink-700">Tip: {h.personal_tip}</p>
-                    )}
-                  </div>
-                ))
+                  ))}
+                  {!maintData[maintModalAsset.id]?.items?.length && (
+                    <p className="text-ink-500">Belum ada jadwal khusus. Catat servis pertama agar AI lebih akurat.</p>
+                  )}
+                </div>
               )}
             </div>
           </div>
         )}
-      </main>
 
-      {/* ==================== FLOATING BOTTOM NAV ==================== */}
-      <nav className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-[448px] z-30 floating-nav rounded-full p-1.5 grid grid-cols-4 gap-1">
-        {(
-          [
-            ['beranda', 'Beranda', Home],
-            ['aset', 'Aset', Layers],
-            ['katalog', 'Katalog', BookOpen],
-            ['riwayat', 'Riwayat', History]
-          ] as const
-        ).map(([key, label, Icon]) => {
-          const active = mainTab === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setMainTab(key)}
-              className={`flex flex-col items-center justify-center py-2 rounded-full transition ${
-                active
-                  ? 'bg-brand-500 text-white shadow'
-                  : 'text-ink-500 hover:bg-gray-50'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span className="text-[10px] font-bold mt-0.5">{label}</span>
-            </button>
-          );
-        })}
-      </nav>
+        {assetModal && (
+          <AssetFormModal
+            asset={assetModal === 'new' ? null : assetModal}
+            onClose={() => setAssetModal(null)}
+            onSaved={(saved, isEdit) => {
+              setAssets((prev) =>
+                isEdit ? prev.map((x) => (x.id === saved.id ? saved : x)) : [saved, ...prev]
+              );
+              setAssetModal(null);
+              showToast('Unit tersimpan!');
+            }}
+            onDeleted={(id) => {
+              setAssets((prev) => prev.filter((x) => x.id !== id));
+              if (selectedAssetId === id) setSelectedAssetId('');
+              setAssetModal(null);
+              showToast('Unit dihapus.');
+            }}
+            postDataAction={postDataAction}
+            uploadMediaFile={uploadMediaFile}
+            showToast={showToast}
+          />
+        )}
 
-      {/* ==================== MODE KERJA FULLSCREEN ==================== */}
-      {workModeOpen && activeStep && (
-        <div className="fixed inset-0 z-50 bg-ink-900 text-white flex flex-col p-5 max-w-[480px] mx-auto">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-brand-400">
-              Mode Kerja · Langkah {workStepIndex + 1}/{workSteps.length}
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !voiceOn;
-                  setVoiceOn(next);
-                  if (next) speakStep(`${activeStep.title}. ${activeStep.detail}`);
-                  else if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-                    window.speechSynthesis.cancel();
-                  }
-                }}
-                className="p-2 rounded-full bg-white/10"
-              >
-                {voiceOn ? (
-                  <Volume2 className="w-4 h-4 text-brand-400" />
-                ) : (
-                  <VolumeX className="w-4 h-4" />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setWorkModeOpen(false);
-                  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-                    window.speechSynthesis.cancel();
-                  }
-                }}
-                className="p-2 rounded-full bg-white/10"
-              >
-                <X className="w-4 h-4" />
-              </button>
+        {toolModalOpen && (
+          <CatalogFormModal
+            onClose={() => setToolModalOpen(false)}
+            onSaved={(saved) => {
+              setToolbox((prev) => [saved, ...prev.filter((x) => x.id !== saved.id)]);
+              setToolModalOpen(false);
+              showToast('Item ditambahkan ke Katalog!');
+            }}
+            postDataAction={postDataAction}
+            uploadMediaFile={uploadMediaFile}
+            showToast={showToast}
+          />
+        )}
+
+        {hisModalPreset && (
+          <HistoryFormModal
+            assets={assets}
+            preset={hisModalPreset}
+            onClose={() => setHisModalPreset(null)}
+            onSaved={(saved) => {
+              setHistoryList((prev) => [saved, ...prev]);
+              setHisModalPreset(null);
+              setMainTab('riwayat');
+              showToast('Riwayat servis tersimpan!');
+            }}
+            postDataAction={postDataAction}
+            uploadMediaFile={uploadMediaFile}
+            showToast={showToast}
+          />
+        )}
+
+        {deleteConfirm && (
+          <div className="fixed inset-0 z-50 bg-ink-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4">
+            <div className="bg-white w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-3">
+              <h3 className="text-[16px] font-extrabold text-ink-900">Hapus {deleteConfirm.label}?</h3>
+              <p className="text-[12px] text-ink-600">Tindakan ini tidak dapat dibatalkan.</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDeleteConfirm(null)}
+                  className="min-h-[40px] rounded-xl border border-gray-200 font-bold text-[12px]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await postDataAction('delete_history', { id: deleteConfirm.id });
+                      setHistoryList((prev) => prev.filter((x) => x.id !== deleteConfirm.id));
+                      showToast('Riwayat dihapus.');
+                    } catch {
+                      showToast('Gagal menghapus.');
+                    } finally {
+                      setDeleteConfirm(null);
+                    }
+                  }}
+                  className="min-h-[40px] rounded-xl bg-[#DC2626] text-white font-extrabold text-[12px]"
+                >
+                  Ya, Hapus
+                </button>
+              </div>
             </div>
           </div>
+        )}
 
-          <div className="flex-1 flex flex-col justify-center space-y-4">
-            <h2 className="text-2xl font-extrabold leading-snug">
-              {activeStep.title}
-            </h2>
-            <p className="text-base text-gray-200 leading-relaxed">
-              {activeStep.detail}
-            </p>
-            {activeStep.tip && (
-              <div className="rounded-2xl bg-brand-500/20 border border-brand-400/30 p-3 text-sm text-brand-200">
-                Tip: {activeStep.tip}
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setStuckNoteOpen((v) => !v)}
-              className="self-start flex items-center gap-1.5 text-xs font-bold text-amber-300 bg-amber-500/15 border border-amber-400/30 px-3 py-2 rounded-full"
-            >
-              <HelpCircle className="w-4 h-4" />
-              Mentok di Langkah Ini?
-            </button>
-            {stuckNoteOpen && (
-              <div className="rounded-2xl bg-white/10 p-3 text-xs text-gray-200 space-y-1">
-                <p>
-                  • Pastikan sumber listrik / mesin sudah mati dan posisi aman sebelum mengulang langkah.
-                </p>
-                <p>
-                  • Jika baut/komponen keras atau macet, jangan dipaksa — foto bagian tersebut dan tanyakan kembali ke MIA.
-                </p>
-              </div>
-            )}
+        {previewPhotoUrl && (
+          <div
+            onClick={() => setPreviewPhotoUrl(null)}
+            className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+          >
+            <img
+              src={previewPhotoUrl}
+              alt="Preview nota"
+              className="max-w-full max-h-[85vh] rounded-2xl object-contain"
+            />
           </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
-          <div className="grid grid-cols-2 gap-3 pt-3">
-            <button
-              type="button"
-              disabled={workStepIndex === 0}
-              onClick={() => {
-                const nextIdx = Math.max(0, workStepIndex - 1);
-                setWorkStepIndex(nextIdx);
-                setStuckNoteOpen(false);
-                if (voiceOn) {
-                  speakStep(`${workSteps[nextIdx].title}. ${workSteps[nextIdx].detail}`);
-                }
-              }}
-              className="py-3.5 rounded-2xl bg-white/10 font-extrabold text-sm flex items-center justify-center gap-1 disabled:opacity-40"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              Sebelumnya
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (workStepIndex < workSteps.length - 1) {
-                  const nextIdx = workStepIndex + 1;
-                  setWorkStepIndex(nextIdx);
-                  setStuckNoteOpen(false);
-                  if (voiceOn) {
-                    speakStep(`${workSteps[nextIdx].title}. ${workSteps[nextIdx].detail}`);
-                  }
-                } else {
-                  setWorkModeOpen(false);
-                  showToast('Semua langkah selesai! Lanjut cek uji coba akhir.');
-                }
-              }}
-              className="py-3.5 rounded-2xl mia-btn-primary font-extrabold text-sm flex items-center justify-center gap-1"
-            >
-              {workStepIndex < workSteps.length - 1 ? 'Berikutnya' : 'Selesai'}
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+// =========================================================================
+// SUB-COMPONENTS: MODALS
+// =========================================================================
+function AssetFormModal({
+  asset,
+  onClose,
+  onSaved,
+  onDeleted,
+  postDataAction,
+  uploadMediaFile,
+  showToast
+}: {
+  asset: AssetRow | null;
+  onClose: () => void;
+  onSaved: (a: AssetRow, isEdit: boolean) => void;
+  onDeleted: (id: string) => void;
+  postDataAction: (a: string, p: Record<string, unknown>) => Promise<{ data?: AssetRow }>;
+  uploadMediaFile: (f: File, folder: string) => Promise<string>;
+  showToast: (m: string) => void;
+}) {
+  const isEdit = Boolean(asset);
+  const initMeta = asset ? parseAssetMeta(asset) : {};
+  const [cat, setCat] = useState<Category>(asset?.category === 'Elektronik' ? 'Elektronik' : 'Kendaraan');
+  const [subType, setSubType] = useState(initMeta.subType || Object.keys(SUBTYPE_CONFIG[cat])[0]);
+  const [name, setName] = useState(asset?.name || '');
+  const [modelCode, setModelCode] = useState(asset?.model_code || '');
+  const [year, setYear] = useState(initMeta.year || '');
+  const [status, setStatus] = useState<'Normal' | 'Perlu Dicek' | 'Sedang Diperbaiki'>(
+    initMeta.status || 'Normal'
+  );
+  const [specsNote, setSpecsNote] = useState(initMeta.specsNote || '');
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [pendingDel, setPendingDel] = useState(false);
+
+  return (
+    <div className="fixed inset-0 z-50 bg-ink-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4">
+      <div className="bg-white w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-y-auto shadow-2xl space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-[16px] font-extrabold text-ink-900">
+            {isEdit ? 'Edit Unit' : 'Tambah Unit Baru'}
+          </h3>
+          <button type="button" onClick={onClose} className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center">
+            <X className="w-4 h-4" />
+          </button>
         </div>
-      )}
+
+        <div className="space-y-2.5 text-[12px]">
+          <div className="grid grid-cols-2 gap-2">
+            <select
+              value={cat}
+              onChange={(e) => {
+                const c = e.target.value as Category;
+                setCat(c);
+                setSubType(Object.keys(SUBTYPE_CONFIG[c])[0]);
+              }}
+              className="min-h-[38px] rounded-xl border border-gray-200 px-2.5 font-semibold"
+            >
+              <option value="Kendaraan">Kendaraan</option>
+              <option value="Elektronik">Elektronik</option>
+            </select>
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value as 'Normal' | 'Perlu Dicek' | 'Sedang Diperbaiki')}
+              className="min-h-[38px] rounded-xl border border-gray-200 px-2.5 font-semibold"
+            >
+              <option value="Normal">Normal</option>
+              <option value="Perlu Dicek">Perlu Dicek</option>
+              <option value="Sedang Diperbaiki">Sedang Diperbaiki</option>
+            </select>
+          </div>
+          <select
+            value={subType}
+            onChange={(e) => setSubType(e.target.value)}
+            className="w-full min-h-[38px] rounded-xl border border-gray-200 px-2.5 font-semibold"
+          >
+            {Object.keys(SUBTYPE_CONFIG[cat]).map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Nama unit (contoh: Honda Beat eSP)"
+            className="w-full min-h-[38px] rounded-xl border border-gray-200 px-3"
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              value={modelCode}
+              onChange={(e) => setModelCode(e.target.value)}
+              placeholder="Model / Kode"
+              className="min-h-[38px] rounded-xl border border-gray-200 px-3"
+            />
+            <input
+              value={year}
+              onChange={(e) => setYear(e.target.value)}
+              placeholder="Tahun"
+              className="min-h-[38px] rounded-xl border border-gray-200 px-3"
+            />
+          </div>
+          <textarea
+            value={specsNote}
+            onChange={(e) => setSpecsNote(e.target.value)}
+            rows={2}
+            placeholder="Contekan spesifikasi (oli, busi, freon, kapasitor...)"
+            className="w-full rounded-xl border border-gray-200 p-2.5"
+          />
+          <label className="w-full min-h-[38px] cursor-pointer rounded-xl border border-dashed border-gray-300 bg-[#FAFAFC] px-3 flex items-center justify-center gap-1.5 text-[11px] font-bold text-ink-600">
+            <Camera className="w-4 h-4 text-brand-600" />
+            <span>{photoFile ? photoFile.name : 'Foto Nameplate / Unit (opsional)'}</span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => setPhotoFile(e.target.files?.[0] || null)}
+              className="hidden"
+            />
+          </label>
+        </div>
+
+        <button
+          type="button"
+          disabled={saving}
+          onClick={async () => {
+            if (!name.trim()) return showToast('Isi nama unit terlebih dahulu.');
+            setSaving(true);
+            try {
+              let nameplate_url = asset?.nameplate_url || null;
+              if (photoFile) {
+                nameplate_url = await uploadMediaFile(photoFile, 'assets');
+              }
+              const meta: AssetMeta = {
+                ...initMeta,
+                subType,
+                year,
+                status,
+                specsNote
+              };
+              const res = await postDataAction(isEdit ? 'update_asset' : 'create_asset', {
+                ...(isEdit ? { id: asset!.id } : {}),
+                category: cat,
+                name: name.trim(),
+                model_code: modelCode.trim() || '-',
+                notes: encodeAssetMeta(meta),
+                nameplate_url
+              });
+              if (res.data) onSaved(res.data, isEdit);
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Gagal menyimpan.');
+            } finally {
+              setSaving(false);
+            }
+          }}
+          className="w-full min-h-[42px] rounded-2xl mia-btn-primary text-white font-extrabold text-[13px] disabled:opacity-60"
+        >
+          {saving ? 'Menyimpan...' : 'Simpan Unit'}
+        </button>
+
+        {isEdit && (
+          <button
+            type="button"
+            onClick={async () => {
+              if (!pendingDel) {
+                setPendingDel(true);
+                return;
+              }
+              try {
+                await postDataAction('delete_asset', { id: asset!.id });
+                onDeleted(asset!.id);
+              } catch {
+                showToast('Gagal menghapus unit.');
+              }
+            }}
+            className={`w-full min-h-[38px] rounded-xl text-[12px] font-extrabold ${
+              pendingDel
+                ? 'bg-[#DC2626] text-white'
+                : 'bg-[#DC2626]/14 text-[#B91C1C] border border-[#DC2626]/35'
+            }`}
+          >
+            {pendingDel ? 'Yakin Hapus Permanen? Ketuk Lagi' : 'Hapus Unit'}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CatalogFormModal({
+  onClose,
+  onSaved,
+  postDataAction,
+  uploadMediaFile,
+  showToast
+}: {
+  onClose: () => void;
+  onSaved: (t: ToolboxRow) => void;
+  postDataAction: (a: string, p: Record<string, unknown>) => Promise<{ data?: ToolboxRow }>;
+  uploadMediaFile: (f: File, folder: string) => Promise<string>;
+  showToast: (m: string) => void;
+}) {
+  const [mainCat, setMainCat] = useState(Object.keys(CATALOG_TAXONOMY)[0]);
+  const [subCat, setSubCat] = useState(CATALOG_TAXONOMY[Object.keys(CATALOG_TAXONOMY)[0]][0]);
+  const [name, setName] = useState('');
+  const [spec, setSpec] = useState('');
+  const [location, setLocation] = useState('');
+  const [status, setStatus] = useState<CatalogStatus>('Punya');
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  return (
+    <div className="fixed inset-0 z-50 bg-ink-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4">
+      <div className="bg-white w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-y-auto shadow-2xl space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-[16px] font-extrabold text-ink-900">Tambah ke Katalog</h3>
+          <button type="button" onClick={onClose} className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="space-y-2.5 text-[12px]">
+          <select
+            value={mainCat}
+            onChange={(e) => {
+              setMainCat(e.target.value);
+              setSubCat(CATALOG_TAXONOMY[e.target.value][0]);
+            }}
+            className="w-full min-h-[38px] rounded-xl border border-gray-200 px-2.5 font-semibold"
+          >
+            {Object.keys(CATALOG_TAXONOMY).map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+          <select
+            value={subCat}
+            onChange={(e) => setSubCat(e.target.value)}
+            className="w-full min-h-[38px] rounded-xl border border-gray-200 px-2.5 font-semibold"
+          >
+            {CATALOG_TAXONOMY[mainCat].map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Nama item (contoh: Kunci L Set / Lem B-7000)"
+            className="w-full min-h-[38px] rounded-xl border border-gray-200 px-3"
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              value={spec}
+              onChange={(e) => setSpec(e.target.value)}
+              placeholder="Ukuran / spek"
+              className="min-h-[38px] rounded-xl border border-gray-200 px-3"
+            />
+            <input
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="Lokasi simpan"
+              className="min-h-[38px] rounded-xl border border-gray-200 px-3"
+            />
+          </div>
+          <select
+            value={status}
+            onChange={(e) => setStatus(e.target.value as CatalogStatus)}
+            className="w-full min-h-[38px] rounded-xl border border-gray-200 px-2.5 font-semibold"
+          >
+            {(['Punya', 'Menipis', 'Habis', 'Belum Punya'] as CatalogStatus[]).map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <label className="w-full min-h-[38px] cursor-pointer rounded-xl border border-dashed border-gray-300 bg-[#FAFAFC] px-3 flex items-center justify-center gap-1.5 text-[11px] font-bold text-ink-600">
+            <Camera className="w-4 h-4 text-brand-600" />
+            <span>{photoFile ? photoFile.name : 'Foto Alat / Cairan (opsional)'}</span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => setPhotoFile(e.target.files?.[0] || null)}
+              className="hidden"
+            />
+          </label>
+        </div>
+
+        <button
+          type="button"
+          disabled={saving}
+          onClick={async () => {
+            if (!name.trim()) return showToast('Isi nama item terlebih dahulu.');
+            setSaving(true);
+            try {
+              let image_url: string | null = null;
+              if (photoFile) image_url = await uploadMediaFile(photoFile, 'tools');
+              const meta: ToolMeta = {
+                mainCat,
+                subCat,
+                spec: spec.trim() || '-',
+                location: location.trim() || '-',
+                qtyText: status === 'Punya' ? '1 set/pcs' : '-',
+                status
+              };
+              const res = await postDataAction('add_tool', {
+                name: name.trim(),
+                category: encodeToolMeta(meta),
+                owned: status === 'Punya' || status === 'Menipis',
+                image_url
+              });
+              if (res.data) onSaved(res.data);
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Gagal menyimpan.');
+            } finally {
+              setSaving(false);
+            }
+          }}
+          className="w-full min-h-[42px] rounded-2xl mia-btn-primary text-white font-extrabold text-[13px] disabled:opacity-60"
+        >
+          {saving ? 'Menyimpan...' : 'Simpan Item'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function HistoryFormModal({
+  assets,
+  preset,
+  onClose,
+  onSaved,
+  postDataAction,
+  uploadMediaFile,
+  showToast
+}: {
+  assets: AssetRow[];
+  preset: Partial<HistoryRow> & { meta?: HistoryMeta };
+  onClose: () => void;
+  onSaved: (h: HistoryRow) => void;
+  postDataAction: (a: string, p: Record<string, unknown>) => Promise<{ data?: HistoryRow }>;
+  uploadMediaFile: (f: File, folder: string) => Promise<string>;
+  showToast: (m: string) => void;
+}) {
+  const [assetId, setAssetId] = useState(preset.asset_id || assets[0]?.id || '');
+  const [title, setTitle] = useState(preset.action_taken || '');
+  const [workerType, setWorkerType] = useState(preset.meta?.workerType || 'Dikerjakan Sendiri');
+  const [statusResult, setStatusResult] = useState(preset.meta?.statusResult || 'Tuntas');
+  const [partUsed, setPartUsed] = useState(preset.part_used || '');
+  const [brandUsed, setBrandUsed] = useState(preset.brand_used || '');
+  const [costPart, setCostPart] = useState(String(preset.meta?.costPart || ''));
+  const [costLabor, setCostLabor] = useState(String(preset.meta?.costLabor || ''));
+  const [costOther, setCostOther] = useState(String(preset.meta?.costOther || ''));
+  const [followUpNote, setFollowUpNote] = useState(preset.meta?.followUpNote || '');
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  return (
+    <div className="fixed inset-0 z-50 bg-ink-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4">
+      <div className="bg-white w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-y-auto shadow-2xl space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-[16px] font-extrabold text-ink-900">Catat Riwayat Servis</h3>
+          <button type="button" onClick={onClose} className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="space-y-2.5 text-[12px]">
+          <select
+            value={assetId}
+            onChange={(e) => setAssetId(e.target.value)}
+            className="w-full min-h-[38px] rounded-xl border border-gray-200 px-2.5 font-semibold"
+          >
+            <option value="">Tanpa unit spesifik</option>
+            {assets.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name} ({a.category})
+              </option>
+            ))}
+          </select>
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Tindakan servis (contoh: Bersihkan CVT)"
+            className="w-full min-h-[38px] rounded-xl border border-gray-200 px-3"
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <select
+              value={workerType}
+              onChange={(e) => setWorkerType(e.target.value)}
+              className="min-h-[38px] rounded-xl border border-gray-200 px-2.5 font-semibold"
+            >
+              <option value="Dikerjakan Sendiri">Dikerjakan Sendiri</option>
+              <option value="Bengkel / Teknisi">Bengkel / Teknisi</option>
+            </select>
+            <select
+              value={statusResult}
+              onChange={(e) => setStatusResult(e.target.value)}
+              className="min-h-[38px] rounded-xl border border-gray-200 px-2.5 font-semibold"
+            >
+              <option value="Tuntas">Tuntas</option>
+              <option value="Perlu Pantau">Perlu Pantau</option>
+              <option value="Masih Bermasalah">Masih Bermasalah</option>
+            </select>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              value={partUsed}
+              onChange={(e) => setPartUsed(e.target.value)}
+              placeholder="Part / bahan"
+              className="min-h-[38px] rounded-xl border border-gray-200 px-3"
+            />
+            <input
+              value={brandUsed}
+              onChange={(e) => setBrandUsed(e.target.value)}
+              placeholder="Merek"
+              className="min-h-[38px] rounded-xl border border-gray-200 px-3"
+            />
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <input
+              type="number"
+              value={costPart}
+              onChange={(e) => setCostPart(e.target.value)}
+              placeholder="Harga Part"
+              className="min-h-[38px] rounded-xl border border-gray-200 px-2.5"
+            />
+            <input
+              type="number"
+              value={costLabor}
+              onChange={(e) => setCostLabor(e.target.value)}
+              placeholder="Jasa"
+              className="min-h-[38px] rounded-xl border border-gray-200 px-2.5"
+            />
+            <input
+              type="number"
+              value={costOther}
+              onChange={(e) => setCostOther(e.target.value)}
+              placeholder="Lainnya"
+              className="min-h-[38px] rounded-xl border border-gray-200 px-2.5"
+            />
+          </div>
+          <input
+            value={followUpNote}
+            onChange={(e) => setFollowUpNote(e.target.value)}
+            placeholder="Catatan pantauan berikutnya (opsional)"
+            className="w-full min-h-[38px] rounded-xl border border-gray-200 px-3"
+          />
+          <label className="w-full min-h-[38px] cursor-pointer rounded-xl border border-dashed border-gray-300 bg-[#FAFAFC] px-3 flex items-center justify-center gap-1.5 text-[11px] font-bold text-ink-600">
+            <Camera className="w-4 h-4 text-brand-600" />
+            <span>{photoFile ? photoFile.name : 'Foto Nota / Sebelum-Sesudah (opsional)'}</span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => setPhotoFile(e.target.files?.[0] || null)}
+              className="hidden"
+            />
+          </label>
+        </div>
+
+        <button
+          type="button"
+          disabled={saving}
+          onClick={async () => {
+            if (!title.trim()) return showToast('Isi tindakan servis terlebih dahulu.');
+            setSaving(true);
+            try {
+              let receipt_photo_url: string | null = null;
+              if (photoFile) receipt_photo_url = await uploadMediaFile(photoFile, 'receipts');
+              const cp = Number(costPart || 0);
+              const cl = Number(costLabor || 0);
+              const co = Number(costOther || 0);
+              const ast = assets.find((a) => a.id === assetId);
+              const km = ast && ast.category === 'Kendaraan' ? parseAssetMeta(ast).km ?? null : null;
+              const meta: HistoryMeta = {
+                workerType,
+                statusResult,
+                costPart: cp,
+                costLabor: cl,
+                costOther: co,
+                followUpNote: followUpNote.trim(),
+                km
+              };
+              const res = await postDataAction('create_history', {
+                asset_id: assetId || null,
+                action_taken: title.trim(),
+                part_used: partUsed.trim() || null,
+                brand_used: brandUsed.trim() || null,
+                total_cost: cp + cl + co,
+                personal_tip: encodeHistoryMeta(meta),
+                receipt_photo_url
+              });
+              if (res.data) onSaved(res.data);
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Gagal menyimpan.');
+            } finally {
+              setSaving(false);
+            }
+          }}
+          className="w-full min-h-[42px] rounded-2xl mia-btn-primary text-white font-extrabold text-[13px] disabled:opacity-60"
+        >
+          {saving ? 'Menyimpan...' : 'Simpan Riwayat'}
+        </button>
+      </div>
     </div>
   );
 }

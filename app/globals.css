@@ -24,3 +24,12 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.85);
   box-shadow: 0 12px 34px rgba(15, 23, 42, 0.12);
 }
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

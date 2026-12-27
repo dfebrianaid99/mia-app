@@ -1,256 +1,222 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { GoogleGenAI } from '@google/genai';
 import { createClient } from '@supabase/supabase-js';
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
-
-const supabaseKey =
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  '';
-
-const supabase =
-  process.env.NEXT_PUBLIC_SUPABASE_URL && supabaseKey
-    ? createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, supabaseKey)
-    : null;
-
-const SUPPORTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-
-const MODEL_CANDIDATES = [
-  'gemini-3.5-flash',
-  'gemini-3.5-flash-lite',
-  'gemini-3.1-flash-lite'
-];
-
-const USE_GOOGLE_SEARCH = process.env.ENABLE_GOOGLE_SEARCH === 'true';
-
-const MIA_SYSTEM_PROMPT = `
-Kamu adalah MIA (My Intelligent Assistant), asisten teknis pribadi ahli untuk perbaikan, perawatan, dan penggantian spare part di 3 kategori: Kendaraan, Elektronik, dan Rumah.
-
-ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
-1. KESELAMATAN UTAMA: Selalu beri safety_alert yang konkret dan tegas (risiko sengatan AC 220V, pengosongan kapasitor tegangan tinggi, kebocoran gas/freon, sistem rem/kemudi, finger trap pada bagian berputar, atau mesin panas).
-2. TANPA GARANSI: Jangan pernah menyebut, menyarankan, atau mengasumsikan fitur atau klaim garansi.
-3. KEYAKINAN AWAL KONSERVATIF: Isi summary.base_confidence antara 25 sampai 40 (jangan langsung tinggi di awal!) karena gejala masih perlu dikonfirmasi lewat quick_checks.
-4. PERTANYAAN CEK GEJALA (quick_checks): Wajib berikan 4 sampai 5 pertanyaan pemeriksaan lanjutan yang SANGAT SPESIFIK dan terukur (bukan pertanyaan umum). Total weight ke-4/5 pertanyaan sebaiknya sekitar 55–65 sehingga bila semuanya terkonfirmasi, keyakinan naik bertahap ke ~85–95%.
-5. DIAGNOSA TELITI & ANGKA PASTI: Hanya cantumkan angka spesifikasi (torsi, tegangan, resistansi, tebal/lebar minimum, kode part OEM) yang benar-benar pasti dan sesuai model. DILARANG mengarang angka. Jika tidak yakin 100%, isi verification_status = "BELUM_TERVERIFIKASI", std_label = "Belum terverifikasi — cek buku servis / nameplate", dan biarkan min_ok / max_ok / warn_low = null.
-6. AKURASI KOMPONEN: Pisahkan karakteristik komponen dengan tepat (contoh: dioda silikon ~0,6–0,7 V vs LED putih/biru ~3,0–3,6 V; jangan dicampur).
-7. SPARE PART 3 KELAS: Berikan opsi "Orisinil Pabrikan", "Aftermarket Grade A", dan "Ekonomis", lengkap dengan istilah lokal bengkel/toko, tips anti-KW, dan kata kunci pencarian Shopee yang akurat.
-8. BAHASA: Gunakan Bahasa Indonesia yang jelas, teliti, praktis, dan ramah untuk pengguna DIY.
-
-Kembalikan HANYA JSON valid dengan struktur persis berikut:
-{
-  "summary": {
-    "issue_title": "",
-    "severity": "Rendah | Sedang | Tinggi",
-    "safety_alert": "",
-    "base_confidence": 30,
-    "decision_label": "DIY | Teknisi | Ganti Baru",
-    "decision_reason": ""
-  },
-  "quick_checks": [{ "question": "", "weight": 14 }],
-  "likely_causes": [{ "name": "", "detail": "", "probability": "Tinggi | Sedang | Rendah" }],
-  "references": {
-    "tier": "RESMI_MANUAL | DATASHEET | SUMBER_TEKNISI | BELUM_TERVERIFIKASI",
-    "title": "",
-    "summary": "",
-    "url": ""
-  },
-  "spec_parameters": [{
-    "group_name": "",
-    "parameter_name": "",
-    "unit": "",
-    "std_label": "",
-    "min_ok": null,
-    "max_ok": null,
-    "warn_low": null,
-    "direction": "range",
-    "verification_status": "BELUM_TERVERIFIKASI",
-    "source_url": ""
-  }],
-  "tools_needed": { "disassembly": [], "measuring": [] },
-  "work_steps": [{ "title": "", "detail": "", "tip": "" }],
-  "post_repair_checks": [],
-  "spare_parts": [{
-    "name": "",
-    "local_name": "",
-    "oem_code": "",
-    "anti_kw_tip": "",
-    "supporting_parts": [],
-    "options": [
-      { "tier": "Orisinil Pabrikan", "brand": "", "estimated_price": 0, "shopee_query": "" },
-      { "tier": "Aftermarket Grade A", "brand": "", "estimated_price": 0, "shopee_query": "" },
-      { "tier": "Ekonomis", "brand": "", "estimated_price": 0, "shopee_query": "" }
-    ]
-  }]
-}
-`;
-
-function extractJson(rawText: string) {
-  const cleaned = rawText
-    .replace(/```json\s*/gi, '')
-    .replace(/```/g, '')
-    .trim();
-  const start = cleaned.indexOf('{');
-  const end = cleaned.lastIndexOf('}');
-  if (start === -1 || end === -1 || end <= start) {
-    throw new Error('Respons AI tidak berbentuk JSON valid.');
+function getServerSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+  const key =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    '';
+  if (!url || !key) {
+    return {
+      client: null,
+      error: `Env Supabase belum lengkap di Vercel (URL: ${url ? 'OK' : 'KOSONG'}, KEY: ${key ? 'OK' : 'KOSONG'}).`
+    };
   }
-  return JSON.parse(cleaned.slice(start, end + 1));
+  return { client: createClient(url, key), error: null };
 }
 
-function isRetryableModelError(err: unknown): boolean {
-  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
-  return (
-    msg.includes('404') ||
-    msg.includes('not_found') ||
-    msg.includes('no longer available') ||
-    msg.includes('429') ||
-    msg.includes('resource_exhausted') ||
-    msg.includes('503') ||
-    msg.includes('overloaded') ||
-    msg.includes('unavailable')
-  );
-}
-
-async function generateWithBestModel(parts: Array<Record<string, unknown>>) {
-  let lastError: unknown = null;
-
-  for (const modelName of MODEL_CANDIDATES) {
-    try {
-      const config: Record<string, unknown> = {
-        systemInstruction: MIA_SYSTEM_PROMPT,
-        temperature: 0.15
-      };
-
-      if (USE_GOOGLE_SEARCH) {
-        config.tools = [{ googleSearch: {} }];
-      } else {
-        config.responseMimeType = 'application/json';
-      }
-
-      const response = await ai.models.generateContent({
-        model: modelName,
-        contents: [{ role: 'user', parts }],
-        config
-      });
-
-      return { response, modelUsed: modelName };
-    } catch (err) {
-      lastError = err;
-      console.warn(`Model ${modelName} gagal, mencoba fallback...`, err);
-      if (!isRetryableModelError(err)) {
-        throw err;
-      }
-    }
+export async function GET() {
+  const { client, error } = getServerSupabase();
+  if (!client) {
+    return NextResponse.json({
+      connected: false,
+      error,
+      assets: [],
+      toolbox: [],
+      shopping_list: [],
+      service_history: []
+    });
   }
 
-  throw lastError ?? new Error('Semua engine AI sedang tidak tersedia.');
+  try {
+    const [assetsRes, toolboxRes, shopRes, histRes] = await Promise.all([
+      client.from('assets').select('*').order('created_at', { ascending: false }),
+      client.from('toolbox').select('*').order('category'),
+      client.from('shopping_list').select('*').order('created_at', { ascending: false }),
+      client
+        .from('service_history')
+        .select('*, assets(name, category)')
+        .order('service_date', { ascending: false })
+    ]);
+
+    const firstError =
+      assetsRes.error?.message ||
+      toolboxRes.error?.message ||
+      shopRes.error?.message ||
+      histRes.error?.message ||
+      null;
+
+    return NextResponse.json({
+      connected: !firstError,
+      error: firstError,
+      assets: assetsRes.data ?? [],
+      toolbox: toolboxRes.data ?? [],
+      shopping_list: shopRes.data ?? [],
+      service_history: histRes.data ?? []
+    });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        connected: false,
+        error: err instanceof Error ? err.message : String(err),
+        assets: [],
+        toolbox: [],
+        shopping_list: [],
+        service_history: []
+      },
+      { status: 500 }
+    );
+  }
 }
 
 export async function POST(req: NextRequest) {
+  const { client, error } = getServerSupabase();
+  if (!client) {
+    return NextResponse.json({ error }, { status: 500 });
+  }
+
   try {
-    if (!process.env.GEMINI_API_KEY) {
-      return NextResponse.json(
-        { error: 'GEMINI_API_KEY belum diatur di Environment Variables Vercel.' },
-        { status: 500 }
-      );
-    }
-
     const body = await req.json();
-    const { assetId, complaint, imageBase64, imageMimeType } = body;
+    const { action, payload } = body as { action: string; payload: Record<string, unknown> };
 
-    if (!complaint && !imageBase64) {
-      return NextResponse.json(
-        { error: 'Isi keluhan teks atau lampirkan foto gejala.' },
-        { status: 400 }
-      );
-    }
-
-    if (
-      imageBase64 &&
-      imageMimeType &&
-      !SUPPORTED_IMAGE_TYPES.includes(imageMimeType)
-    ) {
-      return NextResponse.json(
-        {
-          error: `Format file "${imageMimeType}" belum didukung. Gunakan foto JPG, PNG, atau WEBP.`
-        },
-        { status: 400 }
-      );
-    }
-
-    let assetContext = 'Aset umum (belum ada kode model tersimpan)';
-    if (assetId && supabase) {
-      const { data: asset } = await supabase
+    if (action === 'create_asset') {
+      const { data, error: dbErr } = await client
         .from('assets')
-        .select('category, name, model_code, notes')
-        .eq('id', assetId)
-        .single();
-      if (asset) {
-        assetContext = `Kategori: ${asset.category} | Unit: ${asset.name} | Model/Seri: ${asset.model_code} | Catatan: ${asset.notes ?? '-'}`;
-      }
-    }
-
-    const parts: Array<Record<string, unknown>> = [
-      {
-        text: `Identitas Aset:\n${assetContext}\n\nKeluhan Pengguna:\n${
-          complaint || 'Analisis kerusakan dari foto yang dilampirkan.'
-        }\n\nBerikan analisa teknis yang teliti dengan base_confidence awal konservatif (25–40%) dan 4–5 pertanyaan cek gejala spesifik. Kembalikan HANYA JSON valid.`
-      }
-    ];
-
-    if (imageBase64 && imageMimeType) {
-      parts.push({ inlineData: { mimeType: imageMimeType, data: imageBase64 } });
-    }
-
-    const { response, modelUsed } = await generateWithBestModel(parts);
-
-    const aiJson = extractJson(response.text ?? '{}');
-    // Jaga agar keyakinan awal selalu konservatif (20–40%) sebelum cek gejala dicentang
-    if (aiJson?.summary) {
-      const rawBase = Number(aiJson.summary.base_confidence);
-      aiJson.summary.base_confidence = Number.isFinite(rawBase)
-        ? Math.min(40, Math.max(20, Math.round(rawBase)))
-        : 30;
-    }
-
-    const groundingChunks =
-      response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
-    const verifiedSources = groundingChunks
-      .map((c: { web?: { title?: string; uri?: string } }) => ({
-        title: c.web?.title ?? 'Sumber Web',
-        url: c.web?.uri ?? ''
-      }))
-      .filter((s: { url: string }) => Boolean(s.url));
-
-    let savedId: string | null = null;
-    if (assetId && supabase) {
-      const { data } = await supabase
-        .from('diagnoses')
         .insert({
-          asset_id: assetId,
-          complaint: complaint || 'Analisis foto gejala',
-          ai_result_json: aiJson,
-          confidence_score: aiJson?.summary?.base_confidence ?? 30
+          category: payload.category,
+          name: payload.name,
+          model_code: payload.model_code,
+          notes: payload.notes || null,
+          nameplate_url: payload.nameplate_url || null
         })
-        .select('id')
+        .select()
         .single();
-      savedId = data?.id ?? null;
+      if (dbErr) throw dbErr;
+      return NextResponse.json({ data });
     }
 
-    return NextResponse.json({
-      id: savedId,
-      modelUsed,
-      searchEnabled: USE_GOOGLE_SEARCH,
-      diagnosis: aiJson,
-      verifiedSources
-    });
+    if (action === 'delete_asset') {
+      const { error: dbErr } = await client
+        .from('assets')
+        .delete()
+        .eq('id', payload.id);
+      if (dbErr) throw dbErr;
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === 'add_tool') {
+      const baseRow = {
+        name: payload.name,
+        category: payload.category || 'Umum',
+        owned: Boolean(payload.owned)
+      };
+
+      // Coba simpan dengan image_url dulu jika ada; jika kolom belum dibuat di DB, fallback tanpa image_url
+      if (payload.image_url) {
+        const withImg = await client
+          .from('toolbox')
+          .upsert({ ...baseRow, image_url: payload.image_url }, { onConflict: 'name' })
+          .select()
+          .single();
+        if (!withImg.error) {
+          return NextResponse.json({ data: withImg.data, imageColumnMissing: false });
+        }
+        const withoutImg = await client
+          .from('toolbox')
+          .upsert(baseRow, { onConflict: 'name' })
+          .select()
+          .single();
+        if (withoutImg.error) throw withoutImg.error;
+        return NextResponse.json({
+          data: { ...withoutImg.data, image_url: payload.image_url },
+          imageColumnMissing: true
+        });
+      }
+
+      const { data, error: dbErr } = await client
+        .from('toolbox')
+        .upsert(baseRow, { onConflict: 'name' })
+        .select()
+        .single();
+      if (dbErr) throw dbErr;
+      return NextResponse.json({ data });
+    }
+
+    if (action === 'toggle_tool') {
+      const { data, error: dbErr } = await client
+        .from('toolbox')
+        .update({ owned: Boolean(payload.owned), updated_at: new Date().toISOString() })
+        .eq('id', payload.id)
+        .select()
+        .single();
+      if (dbErr) throw dbErr;
+      return NextResponse.json({ data });
+    }
+
+    if (action === 'delete_tool') {
+      const { error: dbErr } = await client
+        .from('toolbox')
+        .delete()
+        .eq('id', payload.id);
+      if (dbErr) throw dbErr;
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === 'add_shopping') {
+      const { data, error: dbErr } = await client
+        .from('shopping_list')
+        .insert({
+          name: payload.name,
+          estimated_price: Number(payload.estimated_price) || 0,
+          tag: payload.tag || null,
+          shopee_query: payload.shopee_query || payload.name
+        })
+        .select()
+        .single();
+      if (dbErr) throw dbErr;
+      return NextResponse.json({ data });
+    }
+
+    if (action === 'delete_shopping') {
+      const { error: dbErr } = await client
+        .from('shopping_list')
+        .delete()
+        .eq('id', payload.id);
+      if (dbErr) throw dbErr;
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === 'create_history') {
+      const { data, error: dbErr } = await client
+        .from('service_history')
+        .insert({
+          asset_id: payload.asset_id || null,
+          action_taken: payload.action_taken,
+          part_used: payload.part_used || null,
+          brand_used: payload.brand_used || null,
+          total_cost: Number(payload.total_cost) || 0,
+          personal_tip: payload.personal_tip || null,
+          receipt_photo_url: payload.receipt_photo_url || null
+        })
+        .select('*, assets(name, category)')
+        .single();
+      if (dbErr) throw dbErr;
+      return NextResponse.json({ data });
+    }
+
+    if (action === 'delete_history') {
+      const { error: dbErr } = await client
+        .from('service_history')
+        .delete()
+        .eq('id', payload.id);
+      if (dbErr) throw dbErr;
+      return NextResponse.json({ ok: true });
+    }
+
+    return NextResponse.json({ error: `Action tidak dikenal: ${action}` }, { status: 400 });
   } catch (err) {
-    console.error('MIA diagnose error:', err);
-    const detail = err instanceof Error ? err.message : String(err);
-    return NextResponse.json(
-      { error: `Gagal memproses diagnosa AI: ${detail}` },
-      { status: 500 }
-    );
+    const msg = err instanceof Error ? err.message : String(err);
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

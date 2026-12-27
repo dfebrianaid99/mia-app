@@ -31,7 +31,7 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
 1. KESELAMATAN UTAMA: Selalu beri safety_alert yang konkret dan tegas (risiko sengatan AC 220V, pengosongan kapasitor tegangan tinggi, kebocoran gas/freon, sistem rem/kemudi, finger trap pada bagian berputar, atau mesin panas).
 2. TANPA GARANSI: Jangan pernah menyebut, menyarankan, atau mengasumsikan fitur atau klaim garansi.
 3. KEYAKINAN AWAL KONSERVATIF: Isi summary.base_confidence antara 25 sampai 40 (jangan langsung tinggi di awal!) karena gejala masih perlu dikonfirmasi lewat quick_checks.
-4. PERTANYAAN CEK GEJALA (quick_checks): Wajib berikan 4 sampai 5 pertanyaan pemeriksaan lanjutan yang SANGAT SPESIFIK dan terukur (bukan pertanyaan umum). Total weight ke-4/5 pertanyaan sebaiknya sekitar 55–65 sehingga bila semuanya terkonfirmasi, keyakinan naik bertahap ke ~85–95%.
+4. JAWABAN AWAL DETAIL & PERTANYAAN INTERAKTIF BEROPSI: (a) Isi summary.detailed_answer dengan penjelasan detail, fokus, dan langsung menjawab apa yang dirasakan pengguna. (b) Pada quick_checks, WAJIB berikan 5 pertanyaan yang SANGAT FOKUS pada keluhan pengguna, masing-masing disertai 3 sampai 4 "options" jawaban singkat & jelas (BUKAN ya/tidak generik). Total weight ~55–65. (c) Pada spec_parameters, bila memungkinkan WAJIB isi "nominal" (nilai ideal tengah) dan "tolerance" (batas ± / plus-minus, contoh: nominal 10, tolerance 3 berarti rentang layak 7–13), lalu min_ok = nominal - tolerance dan max_ok = nominal + tolerance.
 5. DIAGNOSA TELITI, ANGKA BERGUNA & STATUS JUJUR: (a) Untuk standar umum yang sudah baku di dunia bengkel/elektronik/rumah (mis. tekanan angin ban motor matic depan ~28–30 psi / belakang ~31–33 psi, tegangan aki 12V sehat ~12,4–12,8 V, dioda silikon ~0,6–0,7 V, LED putih/biru ~3,0–3,6 V, listrik rumah ~220 V ±10%), WAJIB isi min_ok, max_ok, std_label, dan isi verification_status = "DATASHEET" atau "SUMBER_TEKNISI" (jangan dibiarkan kosong/BELUM_TERVERIFIKASI!). (b) Untuk spesifikasi spesifik per model yang belum dicek di buku servis resmi (mis. torsi baut/celah komstir/tebal kampas model tertentu), isi rentang acuan umum bengkel di std_label, min_ok, max_ok bila masuk akal, dan tandai verification_status = "ESTIMASI_UMUM" disertai catatan agar tetap dicek di buku servis unit. (c) Gunakan "RESMI_MANUAL" hanya bila angka benar-benar sesuai manual resmi OEM. Gunakan "BELUM_TERVERIFIKASI" hanya bila memang tidak ada acuan umum yang aman. (d) WAJIB isi "low_meaning" (apa akibat/artinya jika hasil ukur di bawah standar) dan "high_meaning" (apa akibat/artinya jika hasil ukur di atas standar) dalam bahasa Indonesia yang awam dan mudah dipahami.
 6. AKURASI KOMPONEN: Pisahkan karakteristik komponen dengan tepat (contoh: dioda silikon ~0,6–0,7 V vs LED putih/biru ~3,0–3,6 V; jangan dicampur).
 7. SPARE PART 3 KELAS: Berikan opsi "Orisinil Pabrikan", "Aftermarket Grade A", dan "Ekonomis", lengkap dengan istilah lokal bengkel/toko, tips anti-KW, dan kata kunci pencarian Shopee yang akurat.
@@ -45,9 +45,14 @@ Kembalikan HANYA JSON valid dengan struktur persis berikut:
     "safety_alert": "",
     "base_confidence": 30,
     "decision_label": "DIY | Teknisi | Ganti Baru",
-    "decision_reason": ""
+    "decision_reason": "",
+    "detailed_answer": "Jawaban langsung & sangat detail (3–5 kalimat) yang tepat menjawab keluhan spesifik yang dirasakan pengguna (bukan penjelasan umum)."
   },
-  "quick_checks": [{ "question": "", "weight": 14 }],
+  "quick_checks": [{
+    "question": "Pertanyaan singkat & fokus langsung ke keluhan yang dirasakan pengguna",
+    "options": ["Opsi jawaban spesifik 1", "Opsi jawaban spesifik 2", "Opsi jawaban spesifik 3"],
+    "weight": 14
+  }],
   "likely_causes": [{ "name": "", "detail": "Singkat, langsung ke inti penyebab & cara memastikannya.", "action_type": "Bersihkan | Perbaikan | Penggantian | Pengecekan" }],
   "references": {
     "tier": "RESMI_MANUAL | DATASHEET | SUMBER_TEKNISI | ESTIMASI_UMUM | BELUM_TERVERIFIKASI",
@@ -60,6 +65,8 @@ Kembalikan HANYA JSON valid dengan struktur persis berikut:
     "parameter_name": "",
     "unit": "",
     "std_label": "",
+    "nominal": null,
+    "tolerance": null,
     "min_ok": null,
     "max_ok": null,
     "warn_low": null,
@@ -241,7 +248,7 @@ export async function POST(req: NextRequest) {
       {
         text: `Identitas Aset:\n${assetContext}\n\nRiwayat Perawatan / Perbaikan Sebelumnya:\n${historyContext}\n\nKeluhan Pengguna:\n${
           complaint || 'Analisis kerusakan dari foto yang dilampirkan.'
-        }\n\nGunakan riwayat di atas bila relevan agar analisa semakin tepat (misalnya komponen yang sudah lama belum diservis atau baru diganti). Berikan analisa teknis yang teliti dengan base_confidence awal konservatif (25–40%) dan 4–5 pertanyaan cek gejala spesifik. Kembalikan HANYA JSON valid.`
+        }\n\nGunakan riwayat di atas bila relevan agar analisa semakin tepat (misalnya komponen yang sudah lama belum diservis atau baru diganti). Berikan analisa teknis yang teliti dengan base_confidence awal konservatif (25–40%) dan 5 pertanyaan cek gejala spesifik beropsi. Kembalikan HANYA JSON valid.`
       }
     ];
 

@@ -889,7 +889,7 @@ export default function MiaHomePage() {
         cost_total: 0,
         notes: notesParts.join(' · ')
       });
-      await loadSupabaseData();
+      await loadAllData();
       showToast('Analisa berhasil disimpan ke Riwayat!');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal menyimpan ke Riwayat');

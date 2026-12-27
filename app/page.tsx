@@ -32,7 +32,11 @@ import {
   Info,
   MessageSquare,
   Send,
-  CalendarClock
+  CalendarClock,
+  Youtube,
+  BookmarkPlus,
+  Clock,
+  Video
 } from 'lucide-react';
 
 type Category = 'Kendaraan' | 'Elektronik' | 'Rumah';
@@ -93,7 +97,27 @@ interface DiagnosisResult {
     disassembly?: string[];
     measuring?: string[];
   };
-  work_steps?: Array<{ title: string; detail: string; tip?: string }>;
+  video_search_query?: string;
+  diagram_search_query?: string;
+  diagram?: {
+    title?: string;
+    nodes?: Array<{
+      label: string;
+      sublabel?: string;
+      action_type?: string;
+      check_point?: string;
+    }>;
+  };
+  work_steps?: Array<{
+    title: string;
+    detail: string;
+    time_estimate?: string;
+    tools?: string;
+    safety_warning?: string;
+    common_mistake?: string;
+    success_indicator?: string;
+    tip?: string;
+  }>;
   post_repair_checks?: string[];
   spare_parts?: SparePart[];
 }
@@ -410,6 +434,8 @@ export default function MiaHomePage() {
     immediate_step?: string;
   } | null>(null);
   const [recheckLoading, setRecheckLoading] = useState(false);
+  const [activeNodeIdx, setActiveNodeIdx] = useState<number>(0);
+  const [savedSpecIdx, setSavedSpecIdx] = useState<Record<number, boolean>>({});
   const [postChecks, setPostChecks] = useState<Record<number, boolean>>({});
 
   // Work mode
@@ -493,6 +519,8 @@ export default function MiaHomePage() {
 
     if (picked.length === 0) {
       setLiveRecheck(null);
+      setActiveNodeIdx(0);
+      setSavedSpecIdx({});
       setRecheckLoading(false);
       return;
     }
@@ -657,6 +685,27 @@ export default function MiaHomePage() {
       }));
     } finally {
       setMaintLoadingId(null);
+    }
+  }
+
+  async function handleSaveSpec(spec: SpecParam, idx: number) {
+    try {
+      await postData('save_spec', {
+        category,
+        model_code:
+          assets.find((a) => a.id === selectedAssetId)?.model_code || 'UMUM',
+        parameter_name: spec.parameter_name,
+        unit: spec.unit,
+        std_label: spec.std_label,
+        min_ok: spec.min_ok ?? null,
+        max_ok: spec.max_ok ?? null,
+        verification_status: spec.verification_status || 'SUMBER_TEKNISI',
+        source_url: spec.source_url || null
+      });
+      setSavedSpecIdx((prev) => ({ ...prev, [idx]: true }));
+      showToast('Standar berhasil disimpan ke database Supabase!');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal menyimpan standar');
     }
   }
 
@@ -1325,9 +1374,20 @@ export default function MiaHomePage() {
                                       )}
                                     </div>
                                   )}
-                                  <p className="text-brand-700 font-semibold leading-relaxed">
-                                    Saran: {verdict.action}
-                                  </p>
+                                  <div className="flex items-start justify-between gap-2 pt-0.5">
+                                    <p className="text-brand-700 font-semibold leading-relaxed">
+                                      Saran: {verdict.action}
+                                    </p>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSaveSpec(spec, idx)}
+                                      disabled={Boolean(savedSpecIdx[idx])}
+                                      className="shrink-0 inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 disabled:opacity-60"
+                                    >
+                                      <BookmarkPlus className="w-3 h-3" />
+                                      {savedSpecIdx[idx] ? 'Tersimpan' : 'Simpan'}
+                                    </button>
+                                  </div>
                                 </div>
                               )}
                             </div>
@@ -1387,18 +1447,156 @@ export default function MiaHomePage() {
                 {/* -------- Sub-tab 2: Panduan -------- */}
                 {diagTab === 'panduan' && (
                   <div className="space-y-3">
-                    <div className="rounded-3xl mia-card p-4 space-y-2.5">
-                      <h3 className="text-sm font-extrabold text-ink-900">
-                        {diagram.title}
-                      </h3>
-                      <div className="rounded-2xl overflow-hidden border border-gray-100 bg-white">
-                        <img
-                          src={diagram.src}
-                          alt={diagram.title}
-                          className="w-full h-auto object-contain"
-                        />
+                    {/* Diagram Interaktif Dinamis AI (menggantikan gambar statis) */}
+                    <div className="rounded-3xl mia-card p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-brand-600">
+                            Diagram Interaktif · Real-Time
+                          </p>
+                          <h3 className="text-sm font-extrabold text-ink-900">
+                            {result.diagram?.title || result.summary?.title || diagram.title}
+                          </h3>
+                        </div>
+                        <a
+                          href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(
+                            result.diagram_search_query ||
+                              `exploded view diagram ${result.summary?.title || complaint}`
+                          )}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="shrink-0 inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full bg-orange-50 text-brand-700 border border-brand-200"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                          Skema Asli
+                        </a>
                       </div>
-                      <p className="text-[11px] text-ink-500">{diagram.desc}</p>
+
+                      {result.diagram?.nodes && result.diagram.nodes.length > 0 ? (
+                        <div className="space-y-2">
+                          <div className="relative pl-5 space-y-2 before:content-[''] before:absolute before:left-[9px] before:top-3 before:bottom-3 before:w-[2px] before:bg-gradient-to-b before:from-brand-300 before:to-gray-200">
+                            {result.diagram.nodes.map((node, nIdx) => {
+                              const am = actionMeta(node.action_type);
+                              const active = activeNodeIdx === nIdx;
+                              return (
+                                <button
+                                  key={nIdx}
+                                  type="button"
+                                  onClick={() => setActiveNodeIdx(nIdx)}
+                                  className={`relative w-full text-left rounded-2xl border p-2.5 transition ${
+                                    active
+                                      ? 'bg-orange-50 border-brand-300 shadow-sm'
+                                      : 'bg-[#FAFAFC] border-gray-100 hover:border-gray-200'
+                                  }`}
+                                >
+                                  <span
+                                    className={`absolute -left-[18px] top-3.5 w-3.5 h-3.5 rounded-full border-2 border-white flex items-center justify-center text-[8px] font-black text-white ${
+                                      active ? 'bg-brand-500 scale-110' : 'bg-gray-300'
+                                    }`}
+                                  >
+                                    {nIdx + 1}
+                                  </span>
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0">
+                                      <p className="text-xs font-extrabold text-ink-900">
+                                        {node.label}
+                                      </p>
+                                      {node.sublabel && (
+                                        <p className="text-[10px] text-ink-500">
+                                          {node.sublabel}
+                                        </p>
+                                      )}
+                                    </div>
+                                    <span className={`shrink-0 text-[9px] font-extrabold px-2 py-0.5 rounded-full border ${am.cls}`}>
+                                      {am.label}
+                                    </span>
+                                  </div>
+                                  {active && node.check_point && (
+                                    <p className="mt-1.5 pt-1.5 border-t border-brand-200/60 text-[11px] text-ink-700 leading-relaxed">
+                                      <span className="font-bold text-brand-700">Titik cek:</span>{' '}
+                                      {node.check_point}
+                                    </p>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="text-[10px] text-ink-500">
+                            Ketuk setiap kotak komponen di atas untuk melihat titik cek & tindakannya.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-3 text-xs text-ink-500">
+                          Diagram otomatis akan muncul saat kamu menjalankan analisa ulang. Untuk sementara, ketuk tombol <span className="font-bold text-brand-700">Skema Asli</span> di atas.
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 4 Tombol Video Tutorial Pintar (YouTube, TikTok, Instagram, Facebook) */}
+                    <div className="rounded-3xl mia-card p-4 space-y-2.5">
+                      <div className="flex items-center gap-1.5">
+                        <Video className="w-4 h-4 text-brand-500" />
+                        <h3 className="text-sm font-extrabold text-ink-900">
+                          Video Tutorial Sesuai Kasus
+                        </h3>
+                      </div>
+                      <p className="text-[11px] text-ink-500">
+                        Cari video terbaru dari teknisi asli untuk{' '}
+                        <span className="font-semibold text-ink-700">
+                          {result.video_search_query ||
+                            `cara perbaiki ${result.summary?.title || complaint}`}
+                        </span>
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {[
+                          {
+                            name: 'YouTube',
+                            cls: 'bg-[#FF0000]/10 text-[#CC0000] border-[#FF0000]/25',
+                            url: `https://www.youtube.com/results?search_query=${encodeURIComponent(
+                              result.video_search_query ||
+                                `cara perbaiki ${result.summary?.title || complaint}`
+                            )}`
+                          },
+                          {
+                            name: 'TikTok',
+                            cls: 'bg-gray-900/5 text-gray-900 border-gray-300',
+                            url: `https://www.tiktok.com/search?q=${encodeURIComponent(
+                              result.video_search_query ||
+                                `cara perbaiki ${result.summary?.title || complaint}`
+                            )}`
+                          },
+                          {
+                            name: 'Instagram',
+                            cls: 'bg-pink-50 text-pink-700 border-pink-200',
+                            url: `https://www.google.com/search?q=${encodeURIComponent(
+                              `site:instagram.com/reel ${
+                                result.video_search_query ||
+                                result.summary?.title ||
+                                complaint
+                              }`
+                            )}`
+                          },
+                          {
+                            name: 'Facebook',
+                            cls: 'bg-blue-50 text-blue-700 border-blue-200',
+                            url: `https://www.facebook.com/search/videos/?q=${encodeURIComponent(
+                              result.video_search_query ||
+                                `cara perbaiki ${result.summary?.title || complaint}`
+                            )}`
+                          }
+                        ].map((vid) => (
+                          <a
+                            key={vid.name}
+                            href={vid.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`rounded-2xl border px-3 py-2 text-xs font-extrabold flex items-center justify-center gap-1.5 ${vid.cls}`}
+                          >
+                            <Youtube className="w-3.5 h-3.5" />
+                            {vid.name}
+                          </a>
+                        ))}
+                      </div>
                     </div>
 
                     <div className="rounded-3xl mia-card p-4 space-y-2.5">
@@ -1500,12 +1698,40 @@ export default function MiaHomePage() {
                               key={idx}
                               className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-3 space-y-1"
                             >
-                              <p className="text-xs font-extrabold text-ink-900">
-                                {idx + 1}. {step.title}
-                              </p>
+                              <div className="flex items-start justify-between gap-2">
+                                <p className="text-xs font-extrabold text-ink-900">
+                                  {idx + 1}. {step.title}
+                                </p>
+                                {step.time_estimate && (
+                                  <span className="shrink-0 inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-full bg-white border border-gray-200 text-ink-500">
+                                    <Clock className="w-2.5 h-2.5" />
+                                    {step.time_estimate}
+                                  </span>
+                                )}
+                              </div>
+                              {step.tools && (
+                                <p className="text-[10px] font-semibold text-ink-500">
+                                  Alat: {step.tools}
+                                </p>
+                              )}
                               <p className="text-xs text-ink-700 leading-relaxed">
                                 {step.detail}
                               </p>
+                              {step.safety_warning && (
+                                <p className="text-[10px] text-red-700 bg-red-50 border border-red-100 rounded-lg px-2 py-1">
+                                  Hati-hati: {step.safety_warning}
+                                </p>
+                              )}
+                              {step.common_mistake && (
+                                <p className="text-[10px] text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-2 py-1">
+                                  Hindari kesalahan: {step.common_mistake}
+                                </p>
+                              )}
+                              {step.success_indicator && (
+                                <p className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg px-2 py-1">
+                                  Tanda berhasil: {step.success_indicator}
+                                </p>
+                              )}
                               {step.tip && (
                                 <p className="text-[11px] text-brand-700 font-semibold pt-0.5">
                                   Tip: {step.tip}

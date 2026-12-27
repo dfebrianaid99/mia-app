@@ -151,7 +151,7 @@ async function generateWithBestModel(parts: Array<Record<string, unknown>>) {
       const config: Record<string, unknown> = {
         systemInstruction: MIA_SYSTEM_PROMPT,
         temperature: 0.15,
-        maxOutputTokens: 2800
+        maxOutputTokens: 4096
       };
 
       if (USE_GOOGLE_SEARCH) {

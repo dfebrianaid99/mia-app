@@ -31,13 +31,23 @@ function getSupabase() {
   return createClient(url, key);
 }
 
-async function generateWithFallback(promptText: string) {
+const SUPPORTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+async function generateWithFallback(
+  promptText: string,
+  imageBase64?: string | null,
+  imageMimeType?: string | null
+) {
+  const parts: Array<Record<string, unknown>> = [{ text: promptText }];
+  if (imageBase64 && imageMimeType && SUPPORTED_IMAGE_TYPES.includes(imageMimeType)) {
+    parts.push({ inlineData: { mimeType: imageMimeType, data: imageBase64 } });
+  }
   let lastError: unknown = null;
   for (const model of MODEL_CANDIDATES) {
     try {
       const response = await ai.models.generateContent({
         model,
-        contents: [{ role: 'user', parts: [{ text: promptText }] }],
+        contents: [{ role: 'user', parts }],
         config: {
           systemInstruction: SYSTEM_INSTRUCTION,
           temperature: 0.25
@@ -70,7 +80,9 @@ export async function POST(req: NextRequest) {
       chatHistory = [],
       question = '',
       checkedSymptoms = [],
-      likelyCauses = []
+      likelyCauses = [],
+      imageBase64 = null,
+      imageMimeType = null
     } = body as {
       mode?: 'chat' | 'symptom_recheck';
       category?: string;
@@ -81,6 +93,8 @@ export async function POST(req: NextRequest) {
       question?: string;
       checkedSymptoms?: string[];
       likelyCauses?: string[];
+      imageBase64?: string | null;
+      imageMimeType?: string | null;
     };
 
     if (mode === 'symptom_recheck') {
@@ -88,21 +102,20 @@ export async function POST(req: NextRequest) {
       if (checkedList.length === 0) {
         return NextResponse.json({ recheck: null });
       }
-      const recheckPrompt = `Kamu adalah MIA (asisten teknis cepat untuk ${category}).
+      const recheckPrompt = `Kamu adalah MIA (asisten teknis cepat & teliti untuk ${category}).
 Keluhan awal: ${complaint || '-'}
 Ringkasan diagnosa: ${diagnosisSummary || '-'}
-Daftar kemungkinan penyebab: ${(likelyCauses || []).join(', ') || '-'}
-Gejala tambahan yang BARU DICENTANG pengguna:
+Jawaban interaktif pengguna (gabungkan SEMUA jawaban ini untuk menarik kesimpulan paling akurat):
 ${checkedList.map((s) => `- ${s}`).join('\n')}
 
-Tentukan penyebab yang PALING MENGARAH saat ini dan tindakan langsungnya.
+Berikan respon langsung yang menggabungkan seluruh jawaban pengguna.
 WAJIB pilih "action" dari tepat 4 kata ini: "Bersihkan", "Perbaikan", "Penggantian", atau "Pengecekan" (JANGAN pakai kata Tinggi/Sedang/Rendah).
 Jangan pernah menyebut garansi. Kembalikan HANYA JSON valid:
 {
-  "focus_cause": "Nama komponen/penyebab paling mengarah (singkat)",
+  "focus_cause": "Diagnosa / komponen paling mengarah saat ini",
   "action": "Bersihkan | Perbaikan | Penggantian | Pengecekan",
-  "reason": "Alasan sangat ringkas (1 kalimat langsung ke inti)",
-  "immediate_step": "Langkah praktis yang bisa langsung dilakukan sekarang (1 kalimat)"
+  "reason": "Penjelasan detail namun langsung ke inti berdasarkan semua jawaban pengguna (2–3 kalimat)",
+  "immediate_step": "Langkah praktis konkret yang bisa langsung dikerjakan sekarang (1 kalimat)"
 }`;
       let lastErr: unknown = null;
       for (const model of MODEL_CANDIDATES) {
@@ -133,9 +146,9 @@ Jangan pernah menyebut garansi. Kembalikan HANYA JSON valid:
     }
 
     const q = String(question || '').trim();
-    if (!q) {
+    if (!q && !imageBase64) {
       return NextResponse.json(
-        { error: 'Tulis pertanyaan lanjutan terlebih dahulu.' },
+        { error: 'Tulis pertanyaan lanjutan atau lampirkan foto komponen terlebih dahulu.' },
         { status: 400 }
       );
     }
@@ -190,7 +203,7 @@ Jangan pernah menyebut garansi. Kembalikan HANYA JSON valid:
       .filter(Boolean)
       .join('\n\n');
 
-    const { response, modelUsed } = await generateWithFallback(promptText);
+    const { response, modelUsed } = await generateWithFallback(promptText, imageBase64, imageMimeType);
     const answer = (response.text ?? '').trim();
 
     if (!answer) {

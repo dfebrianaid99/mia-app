@@ -81,7 +81,7 @@ interface DiagnosisResult {
     decision_reason?: string;
   };
   quick_checks?: Array<{ question: string; weight: number }>;
-  likely_causes?: Array<{ name: string; detail: string; probability: string }>;
+  likely_causes?: Array<{ name: string; detail: string; action_type?: string; probability?: string }>;
   references?: {
     tier?: string;
     title?: string;
@@ -191,6 +191,20 @@ function statusLabel(status?: string) {
     default:
       return 'Belum Terverifikasi';
   }
+}
+
+function actionMeta(action?: string) {
+  const a = (action || '').toLowerCase();
+  if (a.includes('ganti')) {
+    return { label: 'Penggantian', cls: 'bg-red-50 text-red-700 border-red-200' };
+  }
+  if (a.includes('perbaik')) {
+    return { label: 'Perbaikan', cls: 'bg-amber-50 text-amber-700 border-amber-200' };
+  }
+  if (a.includes('bersih')) {
+    return { label: 'Bersihkan', cls: 'bg-sky-50 text-sky-700 border-sky-200' };
+  }
+  return { label: 'Pengecekan', cls: 'bg-gray-100 text-gray-700 border-gray-200' };
 }
 
 function probabilityMeta(prob?: string) {
@@ -389,6 +403,13 @@ export default function MiaHomePage() {
   const [checkedSymptoms, setCheckedSymptoms] = useState<Record<number, boolean>>({});
   const [measurements, setMeasurements] = useState<Record<number, string>>({});
   const [openVerdictIdx, setOpenVerdictIdx] = useState<Record<number, boolean>>({});
+  const [liveRecheck, setLiveRecheck] = useState<{
+    focus_cause?: string;
+    action?: string;
+    reason?: string;
+    immediate_step?: string;
+  } | null>(null);
+  const [recheckLoading, setRecheckLoading] = useState(false);
   const [postChecks, setPostChecks] = useState<Record<number, boolean>>({});
 
   // Work mode
@@ -463,6 +484,49 @@ export default function MiaHomePage() {
   }, [loadAllData]);
 
   // Conservative base confidence (20–40%), rising smoothly as symptoms are confirmed
+  // Real-time AI re-analysis whenever user ticks quick_checks (Kendaraan, Elektronik, Rumah)
+  useEffect(() => {
+    if (!result?.quick_checks?.length) return;
+    const picked = result.quick_checks
+      .map((q, idx) => (checkedSymptoms[idx] ? q.question : ''))
+      .filter(Boolean);
+
+    if (picked.length === 0) {
+      setLiveRecheck(null);
+      setRecheckLoading(false);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setRecheckLoading(true);
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mode: 'symptom_recheck',
+            category,
+            assetId: selectedAssetId || undefined,
+            complaint: `[${category}] ${complaint}`.trim(),
+            diagnosisSummary: result.summary?.title || '',
+            checkedSymptoms: picked,
+            likelyCauses: (result.likely_causes || []).map((c) => c.name)
+          })
+        });
+        const json = await res.json();
+        if (res.ok && json.recheck) {
+          setLiveRecheck(json.recheck);
+        }
+      } catch {
+        // Diamkan error jaringan sementara agar pengalaman centang tetap mulus
+      } finally {
+        setRecheckLoading(false);
+      }
+    }, 450);
+
+    return () => clearTimeout(timer);
+  }, [checkedSymptoms, result, category, complaint, selectedAssetId]);
+
   const baseConfidence = useMemo(() => {
     const raw = Number(result?.summary?.base_confidence);
     if (!Number.isFinite(raw)) return 30;
@@ -623,6 +687,7 @@ export default function MiaHomePage() {
       setCheckedSymptoms({});
       setMeasurements({});
       setOpenVerdictIdx({});
+      setLiveRecheck(null);
       setPostChecks({});
       setDiagTab('analisa');
       showToast('Analisa awal siap! Centang gejala tambahan.');
@@ -1100,6 +1165,45 @@ export default function MiaHomePage() {
                             );
                           })}
                         </div>
+
+                        {(recheckLoading || liveRecheck) && (
+                          <div className="rounded-2xl bg-orange-50 border border-brand-200 p-3 space-y-1.5">
+                            {recheckLoading ? (
+                              <div className="flex items-center gap-2 text-xs font-semibold text-brand-700">
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                AI sedang menganalisa gejala yang kamu centang...
+                              </div>
+                            ) : liveRecheck ? (
+                              <>
+                                <div className="flex items-start justify-between gap-2">
+                                  <div>
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-brand-600">
+                                      Respon Langsung AI
+                                    </p>
+                                    <p className="text-xs font-extrabold text-ink-900">
+                                      {liveRecheck.focus_cause}
+                                    </p>
+                                  </div>
+                                  <span
+                                    className={`shrink-0 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${actionMeta(liveRecheck.action).cls}`}
+                                  >
+                                    {actionMeta(liveRecheck.action).label}
+                                  </span>
+                                </div>
+                                {liveRecheck.reason && (
+                                  <p className="text-[11px] text-ink-700 leading-relaxed">
+                                    {liveRecheck.reason}
+                                  </p>
+                                )}
+                                {liveRecheck.immediate_step && (
+                                  <p className="text-[11px] font-semibold text-brand-700">
+                                    Langkah cepat: {liveRecheck.immediate_step}
+                                  </p>
+                                )}
+                              </>
+                            ) : null}
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -1110,11 +1214,11 @@ export default function MiaHomePage() {
                             Kemungkinan Penyebab
                           </h3>
                           <p className="text-[11px] text-ink-500 mt-0.5">
-                            Label <span className="font-semibold">Tinggi / Sedang / Rendah</span> menunjukkan seberapa besar peluang bagian tersebut menjadi penyebab utama (urutan cek).
+                            Setiap penyebab langsung ditandai tindakan utamanya: <span className="font-semibold">Bersihkan</span>, <span className="font-semibold">Perbaikan</span>, <span className="font-semibold">Penggantian</span>, atau <span className="font-semibold">Pengecekan</span>.
                           </p>
                         </div>
                         {result.likely_causes!.map((cause, idx) => {
-                          const meta = probabilityMeta(cause.probability);
+                          const meta = actionMeta(cause.action_type || cause.probability);
                           return (
                             <div
                               key={idx}
@@ -1124,8 +1228,8 @@ export default function MiaHomePage() {
                                 <span className="text-xs font-extrabold text-ink-900">
                                   {cause.name}
                                 </span>
-                                <span className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border ${meta.cls}`}>
-                                  {meta.label} · {meta.hint}
+                                <span className={`shrink-0 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${meta.cls}`}>
+                                  {meta.label}
                                 </span>
                               </div>
                               <p className="text-xs text-ink-700 leading-relaxed">

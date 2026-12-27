@@ -1382,65 +1382,70 @@ export default function MiaHomePage() {
                   ))}
                 </div>
 
-                {/* -------- Sub-tab 1: Analisa -------- */}
+                {/* -------- Sub-tab 1: Analisa (Tahap 1 UI/UX Refined) -------- */}
                 {diagTab === 'analisa' && (
-                  <div className="space-y-3">
+                  <div className="space-y-4">
+                    {/* Peringatan Keselamatan */}
                     {result.summary?.safety_alert && (
-                      <div className="rounded-2xl bg-red-50 border border-red-200 p-3.5 flex gap-2.5">
+                      <div className="rounded-2xl bg-red-50/90 border border-red-200 border-l-4 border-l-red-500 p-4 flex gap-3">
                         <ShieldAlert className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-[11px] font-extrabold uppercase tracking-wide text-red-700">
+                        <div className="min-w-0 space-y-1">
+                          <p className="text-[11px] font-extrabold uppercase tracking-wider text-red-700">
                             Peringatan Keselamatan
                           </p>
-                          <p className="text-xs text-red-800 font-medium mt-0.5 leading-relaxed">
+                          <p className="text-[13px] text-red-900 font-medium leading-relaxed">
                             {result.summary.safety_alert}
                           </p>
                         </div>
                       </div>
                     )}
 
-                    <div className="rounded-3xl mia-card p-4 space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <h2 className="text-base font-extrabold text-ink-900">
+                    {/* 1. Ringkasan Diagnosis */}
+                    <div className="rounded-3xl mia-card border-t-4 border-t-brand-500 p-5 space-y-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 space-y-1">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-brand-600">
+                            Ringkasan Diagnosis
+                          </p>
+                          <h2 className="text-lg font-extrabold text-ink-900 leading-snug">
                             {result.summary?.issue_title || 'Hasil Analisa AI'}
                           </h2>
                           {modelUsed && (
-                            <p className="text-[10px] font-semibold text-ink-400 mt-0.5">
+                            <p className="text-[11px] font-medium text-ink-500">
                               Engine: {modelUsed}
                             </p>
                           )}
                         </div>
                         {result.summary?.decision_label && (
-                          <span className="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-brand-50 text-brand-700 border border-brand-200">
+                          <span className="shrink-0 px-3 py-1 rounded-full text-[11px] font-extrabold bg-brand-50 text-brand-700 border border-brand-200">
                             {result.summary.decision_label}
                           </span>
                         )}
                       </div>
 
                       {result.summary?.detailed_answer && (
-                        <div className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-3 space-y-1">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-brand-600">
-                            Jawaban Langsung AI
+                        <div className="rounded-2xl bg-[#FAFAFC] border border-gray-200/80 p-4 space-y-1.5">
+                          <p className="text-[11px] font-extrabold uppercase tracking-wider text-brand-600">
+                            Analisis Awal AI
                           </p>
-                          <p className="text-xs text-ink-800 leading-relaxed">
+                          <p className="text-[13px] text-ink-800 leading-[1.6]">
                             {result.summary.detailed_answer}
                           </p>
                         </div>
                       )}
 
                       {result.summary?.decision_reason && (
-                        <p className="text-xs text-ink-700 leading-relaxed">
+                        <p className="text-[13px] text-ink-700 leading-[1.6]">
                           {result.summary.decision_reason}
                         </p>
                       )}
 
-                      <div className="bg-[#FAFAFC] rounded-2xl p-3 border border-gray-100 space-y-1.5">
-                        <div className="flex items-center justify-between text-xs font-bold">
-                          <span className="text-ink-700">
-                            Tingkat Keyakinan ({checkedCount}/{result.quick_checks?.length ?? 0} pertanyaan dijawab)
+                      <div className="bg-[#FAFAFC] rounded-2xl p-3.5 border border-gray-200/80 space-y-2">
+                        <div className="flex items-center justify-between gap-2 text-[12px] font-bold">
+                          <span className="text-ink-800">
+                            Tingkat Keyakinan ({checkedCount}/{result.quick_checks?.length ?? 0} dijawab)
                           </span>
-                          <span className="text-brand-600">{confidenceScore}%</span>
+                          <span className="text-brand-600 font-extrabold">{confidenceScore}%</span>
                         </div>
                         <div className="w-full h-2.5 bg-gray-200 rounded-full overflow-hidden">
                           <div
@@ -1448,47 +1453,57 @@ export default function MiaHomePage() {
                             style={{ width: `${confidenceScore}%` }}
                           />
                         </div>
-                        <p className="text-[10px] text-ink-500">
-                          Keyakinan awal sengaja konservatif ({baseConfidence}%). Jawab 5 pertanyaan interaktif di bawah agar AI langsung mengerucutkan analisa.
+                        <p className="text-[11px] text-ink-500 leading-relaxed">
+                          Keyakinan awal sengaja konservatif ({baseConfidence}%). Jawab 5 pertanyaan di bawah agar AI mengerucutkan kesimpulan.
                         </p>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 pt-0.5">
+                      <div className="grid grid-cols-2 gap-2.5 pt-1">
                         <button
                           type="button"
                           onClick={handleQuickSaveHistory}
                           disabled={savingQuickHist}
-                          className="rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 px-3 py-2 text-[11px] font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-60"
+                          className="min-h-[42px] rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 px-3 py-2 text-[12px] font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-60"
                         >
                           {savingQuickHist ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <Loader2 className="w-4 h-4 animate-spin" />
                           ) : (
-                            <BookmarkPlus className="w-3.5 h-3.5" />
+                            <BookmarkPlus className="w-4 h-4" />
                           )}
-                          Simpan ke Riwayat
+                          Simpan Riwayat
                         </button>
                         <button
                           type="button"
                           onClick={handleNewCase}
-                          className="rounded-xl bg-white hover:bg-gray-50 border border-gray-200 text-ink-700 px-3 py-2 text-[11px] font-extrabold flex items-center justify-center gap-1.5"
+                          className="min-h-[42px] rounded-xl bg-white hover:bg-gray-50 border border-gray-200 text-ink-800 px-3 py-2 text-[12px] font-extrabold flex items-center justify-center gap-1.5"
                         >
-                          <RotateCcw className="w-3.5 h-3.5" />
+                          <RotateCcw className="w-4 h-4" />
                           Kasus Baru
                         </button>
                       </div>
                     </div>
 
+                    {/* 2. Pemeriksaan Interaktif (Tanya-Jawab Cepat) */}
                     {(result.quick_checks?.length ?? 0) > 0 && (
-                      <div className="rounded-3xl mia-card p-4 space-y-3">
-                        <div>
-                          <h3 className="text-sm font-extrabold text-ink-900">
-                            Tanya-Jawab Cepat (Sesuai Keluhan)
-                          </h3>
-                          <p className="text-[11px] text-ink-500 mt-0.5">
-                            Pilih jawaban yang paling sesuai — AI langsung menggabungkan semua jawabanmu:
-                          </p>
+                      <div className="rounded-3xl mia-card p-5 space-y-3.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 space-y-0.5">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-brand-600">
+                              Pemeriksaan Interaktif
+                            </p>
+                            <h3 className="text-[15px] font-extrabold text-ink-900">
+                              Tanya-Jawab Cepat
+                            </h3>
+                            <p className="text-[12px] text-ink-500 leading-relaxed">
+                              Pilih kondisi yang paling sesuai agar AI langsung memperbarui kesimpulan.
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-orange-50 text-brand-700 border border-brand-200">
+                            {checkedCount}/{result.quick_checks?.length ?? 0}
+                          </span>
                         </div>
-                        <div className="space-y-2.5">
+
+                        <div className="space-y-3">
                           {result.quick_checks!.map((q, idx) => {
                             const opts =
                               q.options && q.options.length > 0
@@ -1498,17 +1513,17 @@ export default function MiaHomePage() {
                             return (
                               <div
                                 key={idx}
-                                className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-3 space-y-2"
+                                className="rounded-2xl bg-[#FAFAFC] border border-gray-200/80 p-3.5 space-y-2.5"
                               >
                                 <div className="flex items-start justify-between gap-2">
-                                  <p className="text-xs font-bold text-ink-900 leading-snug">
+                                  <p className="text-[13px] font-bold text-ink-900 leading-snug">
                                     {idx + 1}. {q.question}
                                   </p>
-                                  <span className="shrink-0 text-[10px] font-bold text-brand-600">
+                                  <span className="shrink-0 text-[11px] font-bold text-brand-600 bg-orange-50 px-2 py-0.5 rounded-full">
                                     +{q.weight || 12}%
                                   </span>
                                 </div>
-                                <div className="flex flex-wrap gap-1.5">
+                                <div className="flex flex-wrap gap-2">
                                   {opts.map((opt) => {
                                     const active = chosen === opt;
                                     return (
@@ -1521,10 +1536,10 @@ export default function MiaHomePage() {
                                             [idx]: prev[idx] === opt ? '' : opt
                                           }))
                                         }
-                                        className={`text-[11px] font-semibold px-2.5 py-1.5 rounded-xl border transition ${
+                                        className={`text-[12px] font-semibold px-3 py-2 rounded-xl border transition leading-snug ${
                                           active
                                             ? 'bg-brand-500 text-white border-brand-500 shadow-sm'
-                                            : 'bg-white text-ink-700 border-gray-200 hover:border-brand-300'
+                                            : 'bg-white text-ink-800 border-gray-200 hover:border-brand-300'
                                         }`}
                                       >
                                         {opt}
@@ -1541,53 +1556,54 @@ export default function MiaHomePage() {
                           type="button"
                           onClick={runManualRecheck}
                           disabled={recheckLoading || Object.values(selectedAnswers).filter(Boolean).length === 0}
-                          className="w-full rounded-xl mia-btn-primary text-white px-3 py-2 text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-50"
+                          className="w-full min-h-[44px] rounded-2xl mia-btn-primary text-white px-4 py-2.5 text-[13px] font-extrabold flex items-center justify-center gap-2 disabled:opacity-50"
                         >
                           {recheckLoading ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <Loader2 className="w-4 h-4 animate-spin" />
                           ) : (
-                            <Sparkles className="w-3.5 h-3.5" />
+                            <Sparkles className="w-4 h-4" />
                           )}
                           {recheckLoading ? 'AI sedang menganalisa...' : 'Analisa Semua Jawaban'}
                         </button>
 
                         {recheckError && (
-                          <p className="text-[11px] text-red-700 bg-red-50 border border-red-200 rounded-xl px-2.5 py-2">
+                          <p className="text-[12px] text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2.5 leading-relaxed">
                             {recheckError}
                           </p>
                         )}
 
+                        {/* Kesimpulan Terkini AI */}
                         {(recheckLoading || liveRecheck) && (
-                          <div className="rounded-2xl bg-orange-50 border border-brand-200 p-3 space-y-1.5">
+                          <div className="rounded-2xl bg-orange-50/90 border border-brand-200 border-l-4 border-l-brand-500 p-4 space-y-2">
                             {recheckLoading ? (
-                              <div className="flex items-center gap-2 text-xs font-semibold text-brand-700">
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              <div className="flex items-center gap-2.5 text-[13px] font-semibold text-brand-700">
+                                <Loader2 className="w-4 h-4 animate-spin" />
                                 AI sedang menggabungkan semua jawabanmu...
                               </div>
                             ) : liveRecheck ? (
                               <>
-                                <div className="flex items-start justify-between gap-2">
-                                  <div>
-                                    <p className="text-[10px] font-bold uppercase tracking-wider text-brand-600">
-                                      Respon Langsung AI
+                                <div className="flex items-start justify-between gap-2.5">
+                                  <div className="min-w-0 space-y-0.5">
+                                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-brand-600">
+                                      Kesimpulan Terkini AI
                                     </p>
-                                    <p className="text-xs font-extrabold text-ink-900">
+                                    <p className="text-[14px] font-extrabold text-ink-900 leading-snug">
                                       {liveRecheck.focus_cause}
                                     </p>
                                   </div>
                                   <span
-                                    className={`shrink-0 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${actionMeta(liveRecheck.action).cls}`}
+                                    className={`shrink-0 text-[11px] font-extrabold px-2.5 py-1 rounded-full border ${actionMeta(liveRecheck.action).cls}`}
                                   >
                                     {actionMeta(liveRecheck.action).label}
                                   </span>
                                 </div>
                                 {liveRecheck.reason && (
-                                  <p className="text-[11px] text-ink-700 leading-relaxed">
+                                  <p className="text-[13px] text-ink-800 leading-[1.6]">
                                     {liveRecheck.reason}
                                   </p>
                                 )}
                                 {liveRecheck.immediate_step && (
-                                  <p className="text-[11px] font-semibold text-brand-700">
+                                  <p className="text-[12px] font-bold text-brand-700 bg-white/70 rounded-xl px-3 py-2 border border-brand-100 leading-relaxed">
                                     Langkah cepat: {liveRecheck.immediate_step}
                                   </p>
                                 )}
@@ -1598,144 +1614,159 @@ export default function MiaHomePage() {
                       </div>
                     )}
 
-                    {/* Live Measurement Table with clickable "Cocokkan Nilai Standar" explanation */}
+                    {/* 3. Hasil Pemeriksaan & Nilai Standar */}
                     {(result.spec_parameters?.length ?? 0) > 0 && (
-                      <div className="rounded-3xl mia-card p-4 space-y-2.5">
-                        <div>
-                          <h3 className="text-sm font-extrabold text-ink-900">
+                      <div className="rounded-3xl mia-card p-5 space-y-3.5">
+                        <div className="space-y-0.5">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-brand-600">
+                            Hasil Pemeriksaan
+                          </p>
+                          <h3 className="text-[15px] font-extrabold text-ink-900">
                             Nilai Standar vs Hasil Ukur
                           </h3>
-                          <p className="text-[11px] text-ink-500">
-                            Isi angka hasil ukur, lalu ketuk tombol statusnya untuk melihat penjelasan lengkap.
+                          <p className="text-[12px] text-ink-500 leading-relaxed">
+                            Isi angka hasil ukur, lalu ketuk tombol status untuk melihat penjelasan dan saran.
                           </p>
                         </div>
-                        {result.spec_parameters!.map((spec, idx) => {
-                          const raw = measurements[idx] ?? '';
-                          const verdict = evaluateSpec(spec, raw);
-                          const isOpen = Boolean(openVerdictIdx[idx]);
-                          return (
-                            <div
-                              key={idx}
-                              className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-3 space-y-2"
-                            >
-                              <div className="flex items-start justify-between gap-2">
-                                <span className="text-xs font-extrabold text-ink-900">
-                                  {spec.parameter_name}
-                                </span>
-                                <span
-                                  className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border ${statusBadgeStyle(
-                                    spec.verification_status
-                                  )}`}
-                                >
-                                  {statusLabel(spec.verification_status)}
-                                </span>
-                              </div>
-                              <div className="space-y-0.5">
-                                <p className="text-[11px] text-emerald-700 font-semibold">
-                                  Standar:{' '}
-                                  {spec.nominal != null && spec.tolerance != null
-                                    ? `${spec.nominal} ± ${spec.tolerance}${spec.unit ? ` ${spec.unit}` : ''}`
-                                    : `${spec.std_label}${spec.unit ? ` (${spec.unit})` : ''}`}
-                                </p>
-                                {spec.nominal != null && spec.tolerance != null && (
-                                  <p className="text-[10px] text-ink-500">
-                                    Rentang layak: {(spec.nominal - spec.tolerance).toFixed(2).replace(/\.00$/, '')} –{' '}
-                                    {(spec.nominal + spec.tolerance).toFixed(2).replace(/\.00$/, '')}
-                                    {spec.unit ? ` ${spec.unit}` : ''}
+
+                        <div className="space-y-3">
+                          {result.spec_parameters!.map((spec, idx) => {
+                            const raw = measurements[idx] ?? '';
+                            const verdict = evaluateSpec(spec, raw);
+                            const isOpen = Boolean(openVerdictIdx[idx]);
+                            return (
+                              <div
+                                key={idx}
+                                className="rounded-2xl bg-[#FAFAFC] border border-gray-200/80 p-3.5 space-y-2.5"
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <span className="text-[13px] font-extrabold text-ink-900 leading-snug">
+                                    {spec.parameter_name}
+                                  </span>
+                                  <span
+                                    className={`shrink-0 text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${statusBadgeStyle(
+                                      spec.verification_status
+                                    )}`}
+                                  >
+                                    {statusLabel(spec.verification_status)}
+                                  </span>
+                                </div>
+
+                                <div className="space-y-0.5">
+                                  <p className="text-[12px] text-emerald-700 font-bold">
+                                    Standar:{' '}
+                                    {spec.nominal != null && spec.tolerance != null
+                                      ? `${spec.nominal} ± ${spec.tolerance}${spec.unit ? ` ${spec.unit}` : ''}`
+                                      : `${spec.std_label}${spec.unit ? ` (${spec.unit})` : ''}`}
                                   </p>
+                                  {spec.nominal != null && spec.tolerance != null && (
+                                    <p className="text-[11px] text-ink-500">
+                                      Rentang layak: {(spec.nominal - spec.tolerance).toFixed(2).replace(/\.00$/, '')} –{' '}
+                                      {(spec.nominal + spec.tolerance).toFixed(2).replace(/\.00$/, '')}
+                                      {spec.unit ? ` ${spec.unit}` : ''}
+                                    </p>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    type="text"
+                                    inputMode="decimal"
+                                    value={raw}
+                                    onChange={(e) =>
+                                      setMeasurements((prev) => ({
+                                        ...prev,
+                                        [idx]: e.target.value
+                                      }))
+                                    }
+                                    placeholder={`Hasil ukur (${spec.unit || 'nilai'})`}
+                                    className="flex-1 min-w-0 min-h-[40px] rounded-xl border border-gray-200 bg-white px-3 py-2 text-[13px] text-ink-900 outline-none focus:border-brand-400"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setOpenVerdictIdx((prev) => ({
+                                        ...prev,
+                                        [idx]: !prev[idx]
+                                      }))
+                                    }
+                                    className={`shrink-0 min-h-[40px] flex items-center gap-1 text-[11px] font-bold px-3 py-2 rounded-xl border whitespace-nowrap ${verdict.cls}`}
+                                  >
+                                    <Info className="w-3.5 h-3.5" />
+                                    {verdict.label}
+                                  </button>
+                                </div>
+
+                                {isOpen && (
+                                  <div className="rounded-xl bg-white border border-gray-200 p-3 text-[12px] space-y-2">
+                                    <p className="font-extrabold text-ink-900">
+                                      Penjelasan Hasil Ukur
+                                    </p>
+                                    <p className="text-ink-700 leading-relaxed">{verdict.detail}</p>
+                                    {(spec.low_meaning || spec.high_meaning) && (
+                                      <div className="rounded-lg bg-[#FAFAFC] border border-gray-100 p-2.5 space-y-1 text-[11px] text-ink-700 leading-relaxed">
+                                        {spec.low_meaning && (
+                                          <p>
+                                            <span className="font-bold text-blue-700">Jika terlalu rendah:</span>{' '}
+                                            {spec.low_meaning}
+                                          </p>
+                                        )}
+                                        {spec.high_meaning && (
+                                          <p>
+                                            <span className="font-bold text-red-700">Jika terlalu tinggi:</span>{' '}
+                                            {spec.high_meaning}
+                                          </p>
+                                        )}
+                                      </div>
+                                    )}
+                                    <div className="flex items-start justify-between gap-2 pt-0.5">
+                                      <p className="text-brand-700 font-semibold leading-relaxed">
+                                        Saran: {verdict.action}
+                                      </p>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleSaveSpec(spec, idx)}
+                                        disabled={Boolean(savedSpecIdx[idx])}
+                                        className="shrink-0 inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 disabled:opacity-60"
+                                      >
+                                        <BookmarkPlus className="w-3.5 h-3.5" />
+                                        {savedSpecIdx[idx] ? 'Tersimpan' : 'Simpan'}
+                                      </button>
+                                    </div>
+                                  </div>
                                 )}
                               </div>
-                              <div className="flex items-center gap-2">
-                                <input
-                                  type="text"
-                                  inputMode="decimal"
-                                  value={raw}
-                                  onChange={(e) =>
-                                    setMeasurements((prev) => ({
-                                      ...prev,
-                                      [idx]: e.target.value
-                                    }))
-                                  }
-                                  placeholder={`Hasil ukur (${spec.unit || 'nilai'})`}
-                                  className="flex-1 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-brand-400"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setOpenVerdictIdx((prev) => ({
-                                      ...prev,
-                                      [idx]: !prev[idx]
-                                    }))
-                                  }
-                                  className={`flex items-center gap-1 text-[10px] font-bold px-2.5 py-1.5 rounded-xl border whitespace-nowrap ${verdict.cls}`}
-                                >
-                                  <Info className="w-3 h-3" />
-                                  {verdict.label}
-                                </button>
-                              </div>
-
-                              {isOpen && (
-                                <div className="rounded-xl bg-white border border-gray-200 p-2.5 text-[11px] space-y-1.5">
-                                  <p className="font-bold text-ink-900">Penjelasan Hasil Ukur:</p>
-                                  <p className="text-ink-700 leading-relaxed">{verdict.detail}</p>
-                                  {(spec.low_meaning || spec.high_meaning) && (
-                                    <div className="rounded-lg bg-[#FAFAFC] border border-gray-100 p-2 space-y-1 text-[10px] text-ink-600">
-                                      {spec.low_meaning && (
-                                        <p>
-                                          <span className="font-bold text-blue-700">Jika terlalu rendah:</span>{' '}
-                                          {spec.low_meaning}
-                                        </p>
-                                      )}
-                                      {spec.high_meaning && (
-                                        <p>
-                                          <span className="font-bold text-red-700">Jika terlalu tinggi:</span>{' '}
-                                          {spec.high_meaning}
-                                        </p>
-                                      )}
-                                    </div>
-                                  )}
-                                  <div className="flex items-start justify-between gap-2 pt-0.5">
-                                    <p className="text-brand-700 font-semibold leading-relaxed">
-                                      Saran: {verdict.action}
-                                    </p>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleSaveSpec(spec, idx)}
-                                      disabled={Boolean(savedSpecIdx[idx])}
-                                      className="shrink-0 inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 disabled:opacity-60"
-                                    >
-                                      <BookmarkPlus className="w-3 h-3" />
-                                      {savedSpecIdx[idx] ? 'Tersimpan' : 'Simpan'}
-                                    </button>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
 
+                    {/* 4. Referensi Teknis */}
                     {result.references?.title && (
-                      <div className="rounded-3xl mia-card p-4 space-y-1.5">
+                      <div className="rounded-3xl mia-card p-5 space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold text-ink-900">
-                            Referensi Teknis
-                          </span>
+                          <div className="space-y-0.5">
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-brand-600">
+                              Acuan Teknis
+                            </p>
+                            <span className="text-[14px] font-extrabold text-ink-900">
+                              Referensi Teknis
+                            </span>
+                          </div>
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${statusBadgeStyle(
+                            className={`shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full border ${statusBadgeStyle(
                               result.references.tier
                             )}`}
                           >
                             {statusLabel(result.references.tier)}
                           </span>
                         </div>
-                        <p className="text-xs font-bold text-ink-700">
+                        <p className="text-[13px] font-bold text-ink-800 leading-snug">
                           {result.references.title}
                         </p>
                         {result.references.summary && (
-                          <p className="text-xs text-ink-500 leading-relaxed">
+                          <p className="text-[13px] text-ink-600 leading-[1.6]">
                             {result.references.summary}
                           </p>
                         )}
@@ -1743,20 +1774,24 @@ export default function MiaHomePage() {
                     )}
 
                     {sources.length > 0 && (
-                      <div className="rounded-3xl mia-card p-4 space-y-2">
-                        <h3 className="text-xs font-extrabold text-ink-900">Sumber Web</h3>
-                        {sources.map((s, idx) => (
-                          <a
-                            key={idx}
-                            href={s.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="flex items-center justify-between gap-2 text-xs text-brand-700 font-semibold"
-                          >
-                            <span className="truncate">{s.title}</span>
-                            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                          </a>
-                        ))}
+                      <div className="rounded-3xl mia-card p-5 space-y-2.5">
+                        <h3 className="text-[13px] font-extrabold text-ink-900">
+                          Sumber Web
+                        </h3>
+                        <div className="space-y-2">
+                          {sources.map((s, idx) => (
+                            <a
+                              key={idx}
+                              href={s.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="flex items-center justify-between gap-2 text-[12px] text-brand-700 font-semibold py-1"
+                            >
+                              <span className="truncate">{s.title}</span>
+                              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                            </a>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>

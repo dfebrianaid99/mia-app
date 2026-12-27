@@ -86,10 +86,28 @@ export async function POST(req: NextRequest) {
         .insert({
           category: payload.category,
           name: payload.name,
-          model_code: payload.model_code,
+          model_code: payload.model_code || '-',
           notes: payload.notes || null,
           nameplate_url: payload.nameplate_url || null
         })
+        .select()
+        .single();
+      if (dbErr) throw dbErr;
+      return NextResponse.json({ data });
+    }
+
+    if (action === 'update_asset') {
+      const updates: Record<string, unknown> = {};
+      if (payload.category !== undefined) updates.category = payload.category;
+      if (payload.name !== undefined) updates.name = payload.name;
+      if (payload.model_code !== undefined) updates.model_code = payload.model_code;
+      if (payload.notes !== undefined) updates.notes = payload.notes;
+      if (payload.nameplate_url !== undefined) updates.nameplate_url = payload.nameplate_url;
+
+      const { data, error: dbErr } = await client
+        .from('assets')
+        .update(updates)
+        .eq('id', payload.id)
         .select()
         .single();
       if (dbErr) throw dbErr;
@@ -108,11 +126,10 @@ export async function POST(req: NextRequest) {
     if (action === 'add_tool') {
       const baseRow = {
         name: payload.name,
-        category: payload.category || 'Umum',
+        category: payload.category || 'Alat Kerja > Alat Tangan',
         owned: Boolean(payload.owned)
       };
 
-      // Coba simpan dengan image_url dulu jika ada; jika kolom belum dibuat di DB, fallback tanpa image_url
       if (payload.image_url) {
         const withImg = await client
           .from('toolbox')
@@ -144,9 +161,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'toggle_tool') {
+      const updates: Record<string, unknown> = {
+        owned: Boolean(payload.owned),
+        updated_at: new Date().toISOString()
+      };
+      if (payload.category !== undefined) updates.category = payload.category;
       const { data, error: dbErr } = await client
         .from('toolbox')
-        .update({ owned: Boolean(payload.owned), updated_at: new Date().toISOString() })
+        .update(updates)
         .eq('id', payload.id)
         .select()
         .single();
@@ -203,6 +225,43 @@ export async function POST(req: NextRequest) {
         .single();
       if (dbErr) throw dbErr;
       return NextResponse.json({ data });
+    }
+
+    if (action === 'update_history') {
+      const { data, error: dbErr } = await client
+        .from('service_history')
+        .update({
+          asset_id: payload.asset_id || null,
+          action_taken: payload.action_taken,
+          part_used: payload.part_used || null,
+          brand_used: payload.brand_used || null,
+          total_cost: Number(payload.total_cost) || 0,
+          personal_tip: payload.personal_tip || null,
+          receipt_photo_url: payload.receipt_photo_url || null
+        })
+        .eq('id', payload.id)
+        .select('*, assets(name, category)')
+        .single();
+      if (dbErr) throw dbErr;
+      return NextResponse.json({ data });
+    }
+
+    if (action === 'save_spec') {
+      const { error: dbErr } = await client.from('spec_references').insert({
+        category: payload?.category || 'Kendaraan',
+        model_code: payload?.model_code || 'UMUM',
+        parameter_name: payload?.parameter_name || '',
+        unit: payload?.unit || '',
+        std_label: payload?.std_label || '',
+        min_ok: payload?.min_ok ?? null,
+        max_ok: payload?.max_ok ?? null,
+        verification_status: payload?.verification_status || 'SUMBER_TEKNISI',
+        source_url: payload?.source_url || null
+      });
+      if (dbErr) {
+        return NextResponse.json({ error: dbErr.message }, { status: 400 });
+      }
+      return NextResponse.json({ ok: true });
     }
 
     if (action === 'delete_history') {

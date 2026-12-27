@@ -29,7 +29,10 @@ import {
   ShoppingCart,
   Database,
   RefreshCw,
-  Info
+  Info,
+  MessageSquare,
+  Send,
+  CalendarClock
 } from 'lucide-react';
 
 type Category = 'Kendaraan' | 'Elektronik' | 'Rumah';
@@ -46,6 +49,8 @@ interface SpecParam {
   max_ok?: number | null;
   warn_low?: number | null;
   direction?: 'range' | 'min';
+  low_meaning?: string;
+  high_meaning?: string;
   verification_status: string;
   source_url?: string;
 }
@@ -165,10 +170,50 @@ function statusBadgeStyle(status?: string): string {
     case 'DATASHEET':
       return 'bg-blue-50 text-blue-700 border-blue-200';
     case 'SUMBER_TEKNISI':
-      return 'bg-amber-50 text-amber-700 border-amber-200';
+      return 'bg-teal-50 text-teal-700 border-teal-200';
+    case 'ESTIMASI_UMUM':
+      return 'bg-sky-50 text-sky-700 border-sky-200';
     default:
-      return 'bg-orange-50 text-orange-700 border-orange-200';
+      return 'bg-amber-50 text-amber-700 border-amber-200';
   }
+}
+
+function statusLabel(status?: string) {
+  switch ((status || '').toUpperCase()) {
+    case 'RESMI_MANUAL':
+      return 'Manual Resmi';
+    case 'DATASHEET':
+      return 'Datasheet';
+    case 'SUMBER_TEKNISI':
+      return 'Sumber Teknisi';
+    case 'ESTIMASI_UMUM':
+      return 'Estimasi Umum';
+    default:
+      return 'Belum Terverifikasi';
+  }
+}
+
+function probabilityMeta(prob?: string) {
+  const p = (prob || '').toLowerCase();
+  if (p.includes('tinggi')) {
+    return {
+      label: 'Peluang Tinggi',
+      hint: 'Cek pertama',
+      cls: 'bg-orange-50 text-brand-700 border-brand-200'
+    };
+  }
+  if (p.includes('sedang')) {
+    return {
+      label: 'Peluang Sedang',
+      hint: 'Cek kedua',
+      cls: 'bg-amber-50 text-amber-700 border-amber-200'
+    };
+  }
+  return {
+    label: 'Peluang Rendah',
+    hint: 'Cek terakhir',
+    cls: 'bg-gray-100 text-gray-600 border-gray-200'
+  };
 }
 
 function evaluateSpec(
@@ -224,9 +269,11 @@ function evaluateSpec(
       };
     }
     return {
-      label: 'Perlu Ganti / Servis',
+      label: 'Di Bawah Standar',
       cls: 'text-red-700 bg-red-50 border-red-200',
-      detail: `Hasil ukur ${val}${unitTxt} berada di bawah batas minimum aman (${spec.min_ok}${unitTxt}).`,
+      detail:
+        `Hasil ukur ${val}${unitTxt} berada di bawah batas minimum aman (${spec.min_ok}${unitTxt}).` +
+        (spec.low_meaning ? ` Artinya: ${spec.low_meaning}` : ''),
       action: 'Disarankan melakukan servis atau mengganti komponen ini.'
     };
   }
@@ -240,11 +287,17 @@ function evaluateSpec(
         action: 'Komponen bekerja sesuai standar pabrikan.'
       };
     }
+    const isLow = val < spec.min_ok;
+    const meaning = isLow ? spec.low_meaning : spec.high_meaning;
     return {
-      label: 'Di Luar Standar',
+      label: isLow ? 'Terlalu Rendah' : 'Terlalu Tinggi',
       cls: 'text-red-700 bg-red-50 border-red-200',
-      detail: `Hasil ukur ${val}${unitTxt} berada di luar rentang standar (${spec.min_ok}–${spec.max_ok}${unitTxt}).`,
-      action: 'Ulangi pengukuran sekali lagi untuk memastikan; jika tetap sama, komponen perlu diservis/diganti.'
+      detail:
+        `Hasil ukur ${val}${unitTxt} berada ${isLow ? 'di bawah' : 'di atas'} rentang standar (${spec.min_ok}–${spec.max_ok}${unitTxt}).` +
+        (meaning ? ` Artinya: ${meaning}` : ''),
+      action: isLow
+        ? 'Cek kondisi/setelan yang menyebabkan nilai terlalu rendah (mis. kurang tekanan, aus, atau melemah).'
+        : 'Cek kondisi/setelan yang menyebabkan nilai terlalu tinggi (mis. terlalu kencang, tekanan berlebih, atau macet).'
     };
   }
 
@@ -283,6 +336,27 @@ async function uploadImageToServer(file: File, folder: string): Promise<string> 
   return json.url as string;
 }
 
+interface ChatMessage {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+interface MaintenanceItem {
+  task: string;
+  interval: string;
+  last_done?: string;
+  next_action: string;
+  priority: string;
+  notes?: string;
+}
+
+interface MaintenanceSchedule {
+  summary?: string;
+  safety_note?: string;
+  items?: MaintenanceItem[];
+  historyUsedCount?: number;
+}
+
 export default function MiaHomePage() {
   const [mainTab, setMainTab] = useState<MainTab>('beranda');
   const [diagTab, setDiagTab] = useState<DiagTab>('analisa');
@@ -294,6 +368,18 @@ export default function MiaHomePage() {
   const [imageMime, setImageMime] = useState<string | null>(null);
   const [fileName, setFileName] = useState('');
   const [loading, setLoading] = useState(false);
+  const [historyUsedCount, setHistoryUsedCount] = useState(0);
+
+  // Follow-up AI chat state (Kendaraan, Elektronik, Rumah)
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState('');
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatError, setChatError] = useState('');
+
+  // AI Maintenance Schedule state (ONLY for Kendaraan)
+  const [maintSchedules, setMaintSchedules] = useState<Record<string, MaintenanceSchedule>>({});
+  const [maintLoadingId, setMaintLoadingId] = useState<string | null>(null);
+  const [maintError, setMaintError] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [result, setResult] = useState<DiagnosisResult | null>(null);
   const [modelUsed, setModelUsed] = useState('');
@@ -440,8 +526,82 @@ export default function MiaHomePage() {
     return json;
   }
 
+  async function handleSendChat(customQuestion?: string) {
+    const q = (customQuestion ?? chatInput).trim();
+    if (!q || !result || chatLoading) return;
+    setChatError('');
+    const nextHistory: ChatMessage[] = [...chatMessages, { role: 'user', text: q }];
+    setChatMessages(nextHistory);
+    setChatInput('');
+    setChatLoading(true);
+    try {
+      const diagSummary = [
+        result.summary?.title ? `Judul: ${result.summary.title}` : '',
+        result.summary?.decision_label ? `Keputusan awal: ${result.summary.decision_label}` : '',
+        result.summary?.overview ? `Ringkasan: ${result.summary.overview}` : ''
+      ]
+        .filter(Boolean)
+        .join(' | ');
+
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category,
+          assetId: selectedAssetId || undefined,
+          complaint: `[${category}] ${complaint}`.trim(),
+          diagnosisSummary: diagSummary,
+          chatHistory: chatMessages,
+          question: q
+        })
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Gagal menghubungi AI');
+      setChatMessages((prev) => [...prev, { role: 'assistant', text: json.answer }]);
+      if (json.historyUsedCount && json.historyUsedCount > historyUsedCount) {
+        setHistoryUsedCount(Number(json.historyUsedCount));
+      }
+    } catch (err) {
+      setChatError(err instanceof Error ? err.message : 'Gagal memproses chat lanjutan');
+    } finally {
+      setChatLoading(false);
+    }
+  }
+
+  async function handleGenerateMaintenance(assetId: string) {
+    setMaintLoadingId(assetId);
+    setMaintError((prev) => ({ ...prev, [assetId]: '' }));
+    try {
+      const res = await fetch('/api/maintenance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ assetId })
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Gagal membuat jadwal perawatan AI');
+      setMaintSchedules((prev) => ({
+        ...prev,
+        [assetId]: {
+          ...(json.schedule || {}),
+          historyUsedCount: Number(json.historyUsedCount || 0)
+        }
+      }));
+    } catch (err) {
+      setMaintError((prev) => ({
+        ...prev,
+        [assetId]: err instanceof Error ? err.message : 'Gagal membuat jadwal perawatan AI'
+      }));
+    } finally {
+      setMaintLoadingId(null);
+    }
+  }
+
   async function handleAnalyze() {
     setError('');
+    setChatMessages([]);
+    setChatInput('');
+    setChatError('');
+    setHistoryUsedCount(0);
     setLoading(true);
     try {
       const res = await fetch('/api/diagnose', {
@@ -457,6 +617,7 @@ export default function MiaHomePage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Gagal menghubungi API MIA');
       setResult(data.diagnosis || {});
+      setHistoryUsedCount(Number(data.historyUsedCount || 0));
       setModelUsed(data.modelUsed || '');
       setSources(data.verifiedSources || []);
       setCheckedSymptoms({});
@@ -944,27 +1105,35 @@ export default function MiaHomePage() {
 
                     {(result.likely_causes?.length ?? 0) > 0 && (
                       <div className="rounded-3xl mia-card p-4 space-y-2.5">
-                        <h3 className="text-sm font-extrabold text-ink-900">
-                          Kemungkinan Penyebab
-                        </h3>
-                        {result.likely_causes!.map((cause, idx) => (
-                          <div
-                            key={idx}
-                            className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-3 space-y-1"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-extrabold text-ink-900">
-                                {cause.name}
-                              </span>
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-50 text-brand-700 border border-brand-200">
-                                {cause.probability}
-                              </span>
+                        <div>
+                          <h3 className="text-sm font-extrabold text-ink-900">
+                            Kemungkinan Penyebab
+                          </h3>
+                          <p className="text-[11px] text-ink-500 mt-0.5">
+                            Label <span className="font-semibold">Tinggi / Sedang / Rendah</span> menunjukkan seberapa besar peluang bagian tersebut menjadi penyebab utama (urutan cek).
+                          </p>
+                        </div>
+                        {result.likely_causes!.map((cause, idx) => {
+                          const meta = probabilityMeta(cause.probability);
+                          return (
+                            <div
+                              key={idx}
+                              className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-3 space-y-1"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <span className="text-xs font-extrabold text-ink-900">
+                                  {cause.name}
+                                </span>
+                                <span className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border ${meta.cls}`}>
+                                  {meta.label} · {meta.hint}
+                                </span>
+                              </div>
+                              <p className="text-xs text-ink-700 leading-relaxed">
+                                {cause.detail}
+                              </p>
                             </div>
-                            <p className="text-xs text-ink-700 leading-relaxed">
-                              {cause.detail}
-                            </p>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
 
@@ -997,7 +1166,7 @@ export default function MiaHomePage() {
                                     spec.verification_status
                                   )}`}
                                 >
-                                  {spec.verification_status}
+                                  {statusLabel(spec.verification_status)}
                                 </span>
                               </div>
                               <p className="text-[11px] text-emerald-700 font-semibold">
@@ -1033,9 +1202,25 @@ export default function MiaHomePage() {
                               </div>
 
                               {isOpen && (
-                                <div className="rounded-xl bg-white border border-gray-200 p-2.5 text-[11px] space-y-1">
+                                <div className="rounded-xl bg-white border border-gray-200 p-2.5 text-[11px] space-y-1.5">
                                   <p className="font-bold text-ink-900">Penjelasan Hasil Ukur:</p>
                                   <p className="text-ink-700 leading-relaxed">{verdict.detail}</p>
+                                  {(spec.low_meaning || spec.high_meaning) && (
+                                    <div className="rounded-lg bg-[#FAFAFC] border border-gray-100 p-2 space-y-1 text-[10px] text-ink-600">
+                                      {spec.low_meaning && (
+                                        <p>
+                                          <span className="font-bold text-blue-700">Jika terlalu rendah:</span>{' '}
+                                          {spec.low_meaning}
+                                        </p>
+                                      )}
+                                      {spec.high_meaning && (
+                                        <p>
+                                          <span className="font-bold text-red-700">Jika terlalu tinggi:</span>{' '}
+                                          {spec.high_meaning}
+                                        </p>
+                                      )}
+                                    </div>
+                                  )}
                                   <p className="text-brand-700 font-semibold leading-relaxed">
                                     Saran: {verdict.action}
                                   </p>
@@ -1061,7 +1246,7 @@ export default function MiaHomePage() {
                               result.references.tier
                             )}`}
                           >
-                            {result.references.tier || 'BELUM_TERVERIFIKASI'}
+                            {statusLabel(result.references.tier)}
                           </span>
                         </div>
                         <p className="text-xs font-bold text-ink-700">
@@ -1396,6 +1581,104 @@ export default function MiaHomePage() {
                     </div>
                   </div>
                 )}
+
+                {/* Chat Tanya-Jawab Lanjutan AI (Kendaraan, Elektronik, Rumah) */}
+                <div className="rounded-3xl mia-card p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-extrabold text-ink-900 flex items-center gap-1.5">
+                        <MessageSquare className="w-4 h-4 text-brand-500" />
+                        Tanya-Jawab Lanjutan AI
+                      </h3>
+                      <p className="text-[11px] text-ink-500 mt-0.5">
+                        Ceritakan hasil pengecekan atau tanyakan kendala lanjutan untuk {category.toLowerCase()}.
+                      </p>
+                    </div>
+                    {historyUsedCount > 0 && (
+                      <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        +{historyUsedCount} riwayat
+                      </span>
+                    )}
+                  </div>
+
+                  {chatMessages.length === 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        'Sudah saya cek, hasilnya tetap sama',
+                        'Bisa dikerjakan sendiri atau ke teknisi?',
+                        'Apa alat yang paling wajib disiapkan?'
+                      ].map((chip) => (
+                        <button
+                          key={chip}
+                          type="button"
+                          onClick={() => handleSendChat(chip)}
+                          disabled={chatLoading}
+                          className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-orange-50 text-brand-700 border border-brand-200 hover:bg-orange-100 disabled:opacity-50"
+                        >
+                          {chip}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {chatMessages.length > 0 && (
+                    <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                      {chatMessages.map((msg, i) => (
+                        <div
+                          key={i}
+                          className={`rounded-2xl px-3 py-2 text-xs leading-relaxed whitespace-pre-line ${
+                            msg.role === 'user'
+                              ? 'bg-brand-500 text-white ml-6 font-medium'
+                              : 'bg-[#FAFAFC] text-ink-800 border border-gray-100 mr-4'
+                          }`}
+                        >
+                          {msg.text}
+                        </div>
+                      ))}
+                      {chatLoading && (
+                        <div className="rounded-2xl px-3 py-2 text-xs bg-[#FAFAFC] border border-gray-100 mr-4 flex items-center gap-2 text-ink-500">
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-brand-500" />
+                          MIA sedang memikirkan jawaban lanjutan...
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {chatError && (
+                    <p className="text-[11px] text-red-600 bg-red-50 border border-red-200 rounded-xl px-2.5 py-1.5">
+                      {chatError}
+                    </p>
+                  )}
+
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={chatInput}
+                      onChange={(e) => setChatInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleSendChat();
+                        }
+                      }}
+                      placeholder="Ketik hasil cek atau pertanyaan lanjutan..."
+                      className="flex-1 rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs outline-none focus:border-brand-400"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleSendChat()}
+                      disabled={chatLoading || !chatInput.trim()}
+                      className="rounded-xl mia-btn-primary text-white px-3 py-2 flex items-center justify-center disabled:opacity-50"
+                      aria-label="Kirim pertanyaan lanjutan"
+                    >
+                      {chatLoading ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Send className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
               </div>
             )}
           </>
@@ -1503,6 +1786,97 @@ export default function MiaHomePage() {
                       />
                     )}
                     {a.notes && <p className="text-[11px] text-ink-500">{a.notes}</p>}
+
+                    {/* Jadwal Perawatan AI — KHUSUS KENDARAAN */}
+                    {a.category === 'Kendaraan' && (
+                      <div className="pt-1 space-y-2">
+                        <button
+                          type="button"
+                          onClick={() => handleGenerateMaintenance(a.id)}
+                          disabled={maintLoadingId === a.id}
+                          className="w-full rounded-xl bg-orange-50 hover:bg-orange-100 border border-brand-200 text-brand-700 px-3 py-2 text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-60"
+                        >
+                          {maintLoadingId === a.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <CalendarClock className="w-3.5 h-3.5" />
+                          )}
+                          {maintSchedules[a.id]
+                            ? 'Perbarui Jadwal Perawatan AI'
+                            : 'Buat Jadwal Perawatan AI'}
+                        </button>
+
+                        {maintError[a.id] && (
+                          <p className="text-[11px] text-red-600 bg-red-50 border border-red-200 rounded-xl px-2.5 py-1.5">
+                            {maintError[a.id]}
+                          </p>
+                        )}
+
+                        {maintSchedules[a.id] && (
+                          <div className="rounded-2xl bg-[#FAFAFC] border border-brand-100 p-3 space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-extrabold text-ink-900">
+                                Jadwal Perawatan AI · Kendaraan
+                              </span>
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                {(maintSchedules[a.id].historyUsedCount || 0) > 0
+                                  ? `${maintSchedules[a.id].historyUsedCount} riwayat dibaca`
+                                  : 'Jadwal standar awal'}
+                              </span>
+                            </div>
+                            {maintSchedules[a.id].summary && (
+                              <p className="text-[11px] text-ink-700 leading-relaxed">
+                                {maintSchedules[a.id].summary}
+                              </p>
+                            )}
+                            {maintSchedules[a.id].safety_note && (
+                              <p className="text-[10px] text-red-700 bg-red-50 border border-red-100 rounded-lg px-2 py-1.5">
+                                Keselamatan: {maintSchedules[a.id].safety_note}
+                              </p>
+                            )}
+                            <div className="space-y-1.5">
+                              {(maintSchedules[a.id].items || []).map((item, idx) => {
+                                const pCls =
+                                  item.priority === 'Wajib'
+                                    ? 'bg-red-50 text-red-700 border-red-200'
+                                    : item.priority === 'Disarankan'
+                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                    : 'bg-sky-50 text-sky-700 border-sky-200';
+                                return (
+                                  <div
+                                    key={idx}
+                                    className="rounded-xl bg-white border border-gray-100 p-2.5 space-y-1"
+                                  >
+                                    <div className="flex items-start justify-between gap-2">
+                                      <span className="text-xs font-extrabold text-ink-900">
+                                        {item.task}
+                                      </span>
+                                      <span className={`shrink-0 text-[9px] font-bold px-2 py-0.5 rounded-full border ${pCls}`}>
+                                        {item.priority}
+                                      </span>
+                                    </div>
+                                    <p className="text-[10px] text-brand-700 font-semibold">
+                                      Interval: {item.interval}
+                                    </p>
+                                    {item.last_done && (
+                                      <p className="text-[10px] text-ink-500">
+                                        Terakhir: {item.last_done}
+                                      </p>
+                                    )}
+                                    <p className="text-[11px] text-ink-700">
+                                      Tindakan: {item.next_action}
+                                    </p>
+                                    {item.notes && (
+                                      <p className="text-[10px] text-ink-500">{item.notes}</p>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))
               )}

@@ -35,7 +35,7 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
 5. DIAGNOSA TELITI, ANGKA BERGUNA & STATUS JUJUR: (a) Untuk standar umum yang sudah baku di dunia bengkel/elektronik/rumah (mis. tekanan angin ban motor matic depan ~28–30 psi / belakang ~31–33 psi, tegangan aki 12V sehat ~12,4–12,8 V, dioda silikon ~0,6–0,7 V, LED putih/biru ~3,0–3,6 V, listrik rumah ~220 V ±10%), WAJIB isi min_ok, max_ok, std_label, dan isi verification_status = "DATASHEET" atau "SUMBER_TEKNISI" (jangan dibiarkan kosong/BELUM_TERVERIFIKASI!). (b) Untuk spesifikasi spesifik per model yang belum dicek di buku servis resmi (mis. torsi baut/celah komstir/tebal kampas model tertentu), isi rentang acuan umum bengkel di std_label, min_ok, max_ok bila masuk akal, dan tandai verification_status = "ESTIMASI_UMUM" disertai catatan agar tetap dicek di buku servis unit. (c) Gunakan "RESMI_MANUAL" hanya bila angka benar-benar sesuai manual resmi OEM. Gunakan "BELUM_TERVERIFIKASI" hanya bila memang tidak ada acuan umum yang aman. (d) WAJIB isi "low_meaning" (apa akibat/artinya jika hasil ukur di bawah standar) dan "high_meaning" (apa akibat/artinya jika hasil ukur di atas standar) dalam bahasa Indonesia yang awam dan mudah dipahami.
 6. AKURASI KOMPONEN: Pisahkan karakteristik komponen dengan tepat (contoh: dioda silikon ~0,6–0,7 V vs LED putih/biru ~3,0–3,6 V; jangan dicampur).
 7. SPARE PART 3 KELAS: Berikan opsi "Orisinil Pabrikan", "Aftermarket Grade A", dan "Ekonomis", lengkap dengan istilah lokal bengkel/toko, tips anti-KW, dan kata kunci pencarian Shopee yang akurat.
-8. CEPAT & LANGSUNG KE INTI: Tulis setiap kalimat ringkas, jelas, dan fokus langsung ke masalah tanpa basa-basi. Pada likely_causes, WAJIB pilih action_type dari tepat 4 kata ini: "Bersihkan", "Perbaikan", "Penggantian", atau "Pengecekan" (JANGAN pakai kata Tinggi/Sedang/Rendah). 9. BAHASA: Gunakan Bahasa Indonesia yang jelas, teliti, praktis, dan ramah untuk pengguna DIY.
+8. CEPAT & LANGSUNG KE INTI: Tulis setiap kalimat ringkas, jelas, dan fokus langsung ke masalah tanpa basa-basi. Pada likely_causes, WAJIB pilih action_type dari tepat 4 kata ini: "Bersihkan", "Perbaikan", "Penggantian", atau "Pengecekan" (JANGAN pakai kata Tinggi/Sedang/Rendah). 9. DIAGRAM & VIDEO DINAMIS: Isi diagram.nodes sebanyak 4–6 node yang BENAR-BENAR sesuai kasus saat ini (jangan generik!), lengkap dengan action_type (Bersihkan/Perbaikan/Penggantian/Pengecekan) dan check_point. Isi video_search_query dan diagram_search_query yang spesifik sesuai model/unit. 10. BAHASA: Gunakan Bahasa Indonesia yang jelas, teliti, praktis, dan ramah untuk pengguna DIY.
 
 Kembalikan HANYA JSON valid dengan struktur persis berikut:
 {
@@ -70,7 +70,29 @@ Kembalikan HANYA JSON valid dengan struktur persis berikut:
     "source_url": ""
   }],
   "tools_needed": { "disassembly": [], "measuring": [] },
-  "work_steps": [{ "title": "", "detail": "", "tip": "" }],
+  "video_search_query": "Kata kunci tutorial perbaikan spesifik Indonesia (nama komponen + model + gejala)",
+  "diagram_search_query": "exploded view / diagram skematik spesifik (nama komponen + model)",
+  "diagram": {
+    "title": "Judul diagram alur/komponen sesuai kasus ini",
+    "nodes": [
+      {
+        "label": "Nama komponen (pendek)",
+        "sublabel": "Fungsi/posisi singkat",
+        "action_type": "Bersihkan | Perbaikan | Penggantian | Pengecekan",
+        "check_point": "Apa yang dicek/diukur di komponen ini (1 kalimat praktis)"
+      }
+    ]
+  },
+  "work_steps": [{
+    "title": "",
+    "detail": "",
+    "time_estimate": "Mis. 5–10 mnt",
+    "tools": "Alat utama langkah ini",
+    "safety_warning": "Peringatan risiko di langkah ini (kosongkan bila aman)",
+    "common_mistake": "Kesalahan umum pemula yang perlu dihindari",
+    "success_indicator": "Tanda langkah ini berhasil",
+    "tip": ""
+  }],
   "post_repair_checks": [],
   "spare_parts": [{
     "name": "",
@@ -122,7 +144,7 @@ async function generateWithBestModel(parts: Array<Record<string, unknown>>) {
       const config: Record<string, unknown> = {
         systemInstruction: MIA_SYSTEM_PROMPT,
         temperature: 0.15,
-        maxOutputTokens: 2048
+        maxOutputTokens: 2800
       };
 
       if (USE_GOOGLE_SEARCH) {

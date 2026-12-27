@@ -93,8 +93,7 @@ Keluhan awal: ${complaint || '-'}
 Ringkasan diagnosa: ${diagnosisSummary || '-'}
 Daftar kemungkinan penyebab: ${(likelyCauses || []).join(', ') || '-'}
 Gejala tambahan yang BARU DICENTANG pengguna:
-${checkedList.map((s) => `- ${s}`).join('
-')}
+${checkedList.map((s) => `- ${s}`).join('\n')}
 
 Tentukan penyebab yang PALING MENGARAH saat ini dan tindakan langsungnya.
 WAJIB pilih "action" dari tepat 4 kata ini: "Bersihkan", "Perbaikan", "Penggantian", atau "Pengecekan" (JANGAN pakai kata Tinggi/Sedang/Rendah).

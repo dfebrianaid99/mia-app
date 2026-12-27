@@ -126,7 +126,7 @@ Jangan pernah menyebut garansi. Kembalikan HANYA JSON valid:
             config: {
               responseMimeType: 'application/json',
               temperature: 0.15,
-              maxOutputTokens: 320
+              maxOutputTokens: 900
             }
           });
           const raw = (response.text ?? '{}')
@@ -136,7 +136,28 @@ Jangan pernah menyebut garansi. Kembalikan HANYA JSON valid:
             .trim();
           const s = raw.indexOf('{');
           const e = raw.lastIndexOf('}');
-          const parsed = s !== -1 && e !== -1 ? JSON.parse(raw.slice(s, e + 1)) : {};
+          let parsed: Record<string, string> = {};
+          if (s !== -1 && e !== -1) {
+            try {
+              parsed = JSON.parse(raw.slice(s, e + 1));
+            } catch {
+              parsed = {
+                focus_cause: 'Hasil Analisa Lanjutan',
+                action: 'Pengecekan',
+                reason: raw.replace(/[{}"`]/g, '').trim().slice(0, 320),
+                immediate_step: 'Lanjutkan pemeriksaan sesuai catatan di atas.'
+              };
+            }
+          } else {
+            parsed = {
+              focus_cause: 'Hasil Analisa Lanjutan',
+              action: 'Pengecekan',
+              reason: raw.slice(0, 320),
+              immediate_step: 'Lanjutkan pemeriksaan sesuai catatan di atas.'
+            };
+          }
+          if (!parsed.focus_cause) parsed.focus_cause = 'Fokus Pemeriksaan Utama';
+          if (!parsed.action) parsed.action = 'Pengecekan';
           return NextResponse.json({ recheck: parsed, modelUsed: model });
         } catch (err) {
           lastErr = err;

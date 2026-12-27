@@ -36,7 +36,10 @@ import {
   Youtube,
   BookmarkPlus,
   Clock,
-  Video
+  Video,
+  Mic,
+  MicOff,
+  RotateCcw
 } from 'lucide-react';
 
 type Category = 'Kendaraan' | 'Elektronik' | 'Rumah';
@@ -49,6 +52,8 @@ interface SpecParam {
   parameter_name: string;
   unit: string;
   std_label: string;
+  nominal?: number | null;
+  tolerance?: number | null;
   min_ok?: number | null;
   max_ok?: number | null;
   warn_low?: number | null;
@@ -83,8 +88,9 @@ interface DiagnosisResult {
     base_confidence?: number;
     decision_label?: string;
     decision_reason?: string;
+    detailed_answer?: string;
   };
-  quick_checks?: Array<{ question: string; weight: number }>;
+  quick_checks?: Array<{ question: string; options?: string[]; weight: number }>;
   likely_causes?: Array<{ name: string; detail: string; action_type?: string; probability?: string }>;
   references?: {
     tier?: string;
@@ -159,6 +165,24 @@ interface HistoryItem {
   receipt_photo_url?: string | null;
   assets?: { name?: string; category?: string } | null;
 }
+
+const EXAMPLE_COMPLAINTS: Record<Category, string[]> = {
+  Kendaraan: [
+    'Honda Beat eSP 2019 tarikan awal gredek',
+    'Stang motor terasa berat saat belok',
+    'Rem depan bunyi decit dan kurang pakem'
+  ],
+  Elektronik: [
+    'TV LED ada suara tapi layar gelap',
+    'Mesin cuci tidak mau buang air',
+    'Kipas angin berputar pelan dan panas'
+  ],
+  Rumah: [
+    'Pompa air hidup tapi air tidak naik',
+    'Keran air menetes terus saat ditutup',
+    'Stopkontak longgar dan agak hangat'
+  ]
+};
 
 const DIAGRAM_BY_CATEGORY: Record<Category, { src: string; title: string; desc: string }> = {
   Kendaraan: {
@@ -278,6 +302,42 @@ function evaluateSpec(
     };
   }
 
+  const effMin =
+    spec.min_ok != null
+      ? spec.min_ok
+      : spec.nominal != null && spec.tolerance != null
+      ? Number((spec.nominal - spec.tolerance).toFixed(2))
+      : null;
+  const effMax =
+    spec.max_ok != null
+      ? spec.max_ok
+      : spec.nominal != null && spec.tolerance != null
+      ? Number((spec.nominal + spec.tolerance).toFixed(2))
+      : null;
+
+  if (spec.nominal != null && spec.tolerance != null && effMin != null && effMax != null) {
+    if (val >= effMin && val <= effMax) {
+      return {
+        label: 'OK / Normal',
+        cls: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+        detail: `Hasil ukur ${val}${unitTxt} masih di dalam batas toleransi ${spec.nominal} ± ${spec.tolerance}${unitTxt} (rentang layak: ${effMin} – ${effMax}${unitTxt}).`,
+        action: 'Masih aman dan layak digunakan sesuai standar toleransi.'
+      };
+    }
+    const isLow = val < effMin;
+    const meaning = isLow ? spec.low_meaning : spec.high_meaning;
+    return {
+      label: isLow ? 'Terlalu Rendah' : 'Terlalu Tinggi',
+      cls: 'text-red-700 bg-red-50 border-red-200',
+      detail:
+        `Hasil ukur ${val}${unitTxt} di luar toleransi ${spec.nominal} ± ${spec.tolerance}${unitTxt} (rentang layak: ${effMin} – ${effMax}${unitTxt}).` +
+        (meaning ? ` Artinya: ${meaning}` : ''),
+      action: isLow
+        ? 'Nilai di bawah batas bawah toleransi — lakukan pengecekan, penyetelan ulang, atau penggantian.'
+        : 'Nilai melewati batas atas toleransi — kendurkan/kurangi atau periksa komponen yang menyebabkan nilai berlebih.'
+    };
+  }
+
   if (spec.min_ok == null && spec.max_ok == null) {
     return {
       label: 'Cocokkan Nilai Standar',
@@ -377,6 +437,7 @@ async function uploadImageToServer(file: File, folder: string): Promise<string> 
 interface ChatMessage {
   role: 'user' | 'assistant';
   text: string;
+  hasImage?: boolean;
 }
 
 interface MaintenanceItem {
@@ -413,6 +474,11 @@ export default function MiaHomePage() {
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
   const [chatError, setChatError] = useState('');
+  const [chatImgBase64, setChatImgBase64] = useState<string | null>(null);
+  const [chatImgMime, setChatImgMime] = useState<string | null>(null);
+  const [chatImgName, setChatImgName] = useState('');
+  const [isListening, setIsListening] = useState(false);
+  const [savingQuickHist, setSavingQuickHist] = useState(false);
 
   // AI Maintenance Schedule state (ONLY for Kendaraan)
   const [maintSchedules, setMaintSchedules] = useState<Record<string, MaintenanceSchedule>>({});
@@ -424,7 +490,7 @@ export default function MiaHomePage() {
   const [sources, setSources] = useState<Array<{ title: string; url: string }>>([]);
 
   // Interactive diagnosis state
-  const [checkedSymptoms, setCheckedSymptoms] = useState<Record<number, boolean>>({});
+  const [selectedAnswers, setSelectedAnswers] = useState<Record<number, string>>({});
   const [measurements, setMeasurements] = useState<Record<number, string>>({});
   const [openVerdictIdx, setOpenVerdictIdx] = useState<Record<number, boolean>>({});
   const [liveRecheck, setLiveRecheck] = useState<{
@@ -514,7 +580,7 @@ export default function MiaHomePage() {
   useEffect(() => {
     if (!result?.quick_checks?.length) return;
     const picked = result.quick_checks
-      .map((q, idx) => (checkedSymptoms[idx] ? q.question : ''))
+      .map((q, idx) => (selectedAnswers[idx] ? `${q.question} → Jawaban: ${selectedAnswers[idx]}` : ''))
       .filter(Boolean);
 
     if (picked.length === 0) {
@@ -537,7 +603,7 @@ export default function MiaHomePage() {
             assetId: selectedAssetId || undefined,
             complaint: `[${category}] ${complaint}`.trim(),
             diagnosisSummary: result.summary?.issue_title || '',
-            checkedSymptoms: picked,
+            selectedAnswers: picked,
             likelyCauses: (result.likely_causes || []).map((c) => c.name)
           })
         });
@@ -553,7 +619,7 @@ export default function MiaHomePage() {
     }, 450);
 
     return () => clearTimeout(timer);
-  }, [checkedSymptoms, result, category, complaint, selectedAssetId]);
+  }, [selectedAnswers, result, category, complaint, selectedAssetId]);
 
   const baseConfidence = useMemo(() => {
     const raw = Number(result?.summary?.base_confidence);
@@ -564,15 +630,15 @@ export default function MiaHomePage() {
   const confidenceScore = useMemo(() => {
     const checks = result?.quick_checks ?? [];
     const bonus = checks.reduce(
-      (acc, q, idx) => (checkedSymptoms[idx] ? acc + (Number(q.weight) || 12) : acc),
+      (acc, q, idx) => (selectedAnswers[idx] ? acc + (Number(q.weight) || 12) : acc),
       0
     );
     return Math.min(96, baseConfidence + bonus);
-  }, [result, checkedSymptoms, baseConfidence]);
+  }, [result, selectedAnswers, baseConfidence]);
 
   const checkedCount = useMemo(
-    () => Object.values(checkedSymptoms).filter(Boolean).length,
-    [checkedSymptoms]
+    () => Object.values(selectedAnswers).filter(Boolean).length,
+    [selectedAnswers]
   );
 
   const totalShopping = useMemo(
@@ -620,9 +686,10 @@ export default function MiaHomePage() {
 
   async function handleSendChat(customQuestion?: string) {
     const q = (customQuestion ?? chatInput).trim();
-    if (!q || !result || chatLoading) return;
+    if ((!q && !chatImgBase64) || !result || chatLoading) return;
     setChatError('');
-    const nextHistory: ChatMessage[] = [...chatMessages, { role: 'user', text: q }];
+    const msgText = q || 'Tolong analisa foto komponen ini.';
+    const nextHistory: ChatMessage[] = [...chatMessages, { role: 'user', text: msgText, hasImage: Boolean(chatImgBase64) }];
     setChatMessages(nextHistory);
     setChatInput('');
     setChatLoading(true);
@@ -644,12 +711,17 @@ export default function MiaHomePage() {
           complaint: `[${category}] ${complaint}`.trim(),
           diagnosisSummary: diagSummary,
           chatHistory: chatMessages,
-          question: q
+          question: msgText,
+          imageBase64: chatImgBase64,
+          imageMimeType: chatImgMime
         })
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Gagal menghubungi AI');
       setChatMessages((prev) => [...prev, { role: 'assistant', text: json.answer }]);
+      setChatImgBase64(null);
+      setChatImgMime(null);
+      setChatImgName('');
       if (json.historyUsedCount && json.historyUsedCount > historyUsedCount) {
         setHistoryUsedCount(Number(json.historyUsedCount));
       }
@@ -709,6 +781,123 @@ export default function MiaHomePage() {
     }
   }
 
+  function handleNewCase() {
+    setComplaint('');
+    setImageBase64(null);
+    setImageMime(null);
+    setFileName('');
+    setResult(null);
+    setError('');
+    setSelectedAnswers({});
+    setMeasurements({});
+    setOpenVerdictIdx({});
+    setLiveRecheck(null);
+    setChatMessages([]);
+    setChatInput('');
+    setChatError('');
+    setChatImgBase64(null);
+    setChatImgMime(null);
+    setChatImgName('');
+    setHistoryUsedCount(0);
+    setDiagTab('analisa');
+  }
+
+  function handleVoiceInput() {
+    if (typeof window === 'undefined') return;
+    type RecType = {
+      lang: string;
+      interimResults: boolean;
+      maxAlternatives: number;
+      onstart: (() => void) | null;
+      onend: (() => void) | null;
+      onerror: (() => void) | null;
+      onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+      start: () => void;
+    };
+    const win = window as unknown as {
+      SpeechRecognition?: new () => RecType;
+      webkitSpeechRecognition?: new () => RecType;
+    };
+    const SR = win.SpeechRecognition || win.webkitSpeechRecognition;
+
+    if (!SR) {
+      showToast('Browser ini belum mendukung dikte suara. Gunakan Chrome Android.');
+      return;
+    }
+
+    try {
+      const rec = new SR();
+      rec.lang = 'id-ID';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      rec.onstart = () => setIsListening(true);
+      rec.onend = () => setIsListening(false);
+      rec.onerror = () => {
+        setIsListening(false);
+        showToast('Tidak dapat menangkap suara. Pastikan izin mikrofon aktif.');
+      };
+      rec.onresult = (e) => {
+        const spoken = e.results?.[0]?.[0]?.transcript || '';
+        if (spoken) {
+          setComplaint((prev) => (prev ? `${prev} ${spoken}` : spoken));
+        }
+      };
+      rec.start();
+    } catch {
+      setIsListening(false);
+      showToast('Gagal memulai mikrofon.');
+    }
+  }
+
+  function handleChatImageSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      showToast('Gunakan foto JPG, PNG, atau WEBP.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const raw = String(reader.result || '');
+      const base64 = raw.includes(',') ? raw.split(',')[1] : raw;
+      setChatImgBase64(base64);
+      setChatImgMime(file.type);
+      setChatImgName(file.name);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function handleQuickSaveHistory() {
+    if (!result || savingQuickHist) return;
+    setSavingQuickHist(true);
+    try {
+      const summaryText =
+        result.summary?.issue_title ||
+        complaint.slice(0, 80) ||
+        `Analisa ${category}`;
+      const notesParts = [
+        result.summary?.detailed_answer || result.summary?.decision_reason || '',
+        liveRecheck?.focus_cause
+          ? `Fokus akhir: ${liveRecheck.focus_cause} (${actionMeta(liveRecheck.action).label})`
+          : ''
+      ].filter(Boolean);
+
+      await postDataAction('create_history', {
+        asset_id: selectedAssetId || null,
+        service_date: new Date().toISOString().slice(0, 10),
+        summary: summaryText,
+        cost_total: 0,
+        notes: notesParts.join(' · ')
+      });
+      await loadSupabaseData();
+      showToast('Analisa berhasil disimpan ke Riwayat!');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal menyimpan ke Riwayat');
+    } finally {
+      setSavingQuickHist(false);
+    }
+  }
+
   async function handleAnalyze() {
     setError('');
     setChatMessages([]);
@@ -733,7 +922,7 @@ export default function MiaHomePage() {
       setHistoryUsedCount(Number(data.historyUsedCount || 0));
       setModelUsed(data.modelUsed || '');
       setSources(data.verifiedSources || []);
-      setCheckedSymptoms({});
+      setSelectedAnswers({});
       setMeasurements({});
       setOpenVerdictIdx({});
       setLiveRecheck(null);
@@ -1066,6 +1255,23 @@ export default function MiaHomePage() {
 
                 <button
                   type="button"
+                  onClick={handleVoiceInput}
+                  title="Dikte suara keluhan"
+                  className={`rounded-2xl border px-3 py-2.5 flex items-center justify-center transition ${
+                    isListening
+                      ? 'bg-red-50 border-red-300 text-red-600 animate-pulse'
+                      : 'bg-white border-gray-200 text-ink-700 hover:border-brand-300'
+                  }`}
+                >
+                  {isListening ? (
+                    <MicOff className="w-4 h-4" />
+                  ) : (
+                    <Mic className="w-4 h-4 text-brand-500" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
                   onClick={handleAnalyze}
                   disabled={loading || (!complaint.trim() && !imageBase64)}
                   className="flex-1 rounded-2xl mia-btn-primary text-white px-4 py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-60"
@@ -1078,6 +1284,26 @@ export default function MiaHomePage() {
                   {loading ? 'Menganalisa...' : 'Analisa AI'}
                 </button>
               </div>
+
+              {!result && (
+                <div className="space-y-1.5 pt-0.5">
+                  <p className="text-[10px] font-bold text-ink-500">
+                    Contoh cepat {category}:
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {EXAMPLE_COMPLAINTS[category].map((ex) => (
+                      <button
+                        key={ex}
+                        type="button"
+                        onClick={() => setComplaint(ex)}
+                        className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-[#FAFAFC] border border-gray-200 text-ink-700 hover:border-brand-300"
+                      >
+                        {ex}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {error && (
                 <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-700 font-semibold break-words">
@@ -1147,6 +1373,17 @@ export default function MiaHomePage() {
                         )}
                       </div>
 
+                      {result.summary?.detailed_answer && (
+                        <div className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-3 space-y-1">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-brand-600">
+                            Jawaban Langsung AI
+                          </p>
+                          <p className="text-xs text-ink-800 leading-relaxed">
+                            {result.summary.detailed_answer}
+                          </p>
+                        </div>
+                      )}
+
                       {result.summary?.decision_reason && (
                         <p className="text-xs text-ink-700 leading-relaxed">
                           {result.summary.decision_reason}
@@ -1156,7 +1393,7 @@ export default function MiaHomePage() {
                       <div className="bg-[#FAFAFC] rounded-2xl p-3 border border-gray-100 space-y-1.5">
                         <div className="flex items-center justify-between text-xs font-bold">
                           <span className="text-ink-700">
-                            Tingkat Keyakinan ({checkedCount}/{result.quick_checks?.length ?? 0} gejala cocok)
+                            Tingkat Keyakinan ({checkedCount}/{result.quick_checks?.length ?? 0} pertanyaan dijawab)
                           </span>
                           <span className="text-brand-600">{confidenceScore}%</span>
                         </div>
@@ -1167,50 +1404,90 @@ export default function MiaHomePage() {
                           />
                         </div>
                         <p className="text-[10px] text-ink-500">
-                          Keyakinan awal sengaja konservatif ({baseConfidence}%). Centang gejala tambahan di bawah agar diagnosa makin tajam.
+                          Keyakinan awal sengaja konservatif ({baseConfidence}%). Jawab 5 pertanyaan interaktif di bawah agar AI langsung mengerucutkan analisa.
                         </p>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={handleQuickSaveHistory}
+                          disabled={savingQuickHist}
+                          className="rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 px-3 py-2 text-[11px] font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-60"
+                        >
+                          {savingQuickHist ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <BookmarkPlus className="w-3.5 h-3.5" />
+                          )}
+                          Simpan ke Riwayat
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleNewCase}
+                          className="rounded-xl bg-white hover:bg-gray-50 border border-gray-200 text-ink-700 px-3 py-2 text-[11px] font-extrabold flex items-center justify-center gap-1.5"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          Kasus Baru
+                        </button>
                       </div>
                     </div>
 
                     {(result.quick_checks?.length ?? 0) > 0 && (
-                      <div className="rounded-3xl mia-card p-4 space-y-2.5">
-                        <h3 className="text-sm font-extrabold text-ink-900">
-                          Cek Gejala Tambahan (Interaktif)
-                        </h3>
-                        <p className="text-[11px] text-ink-500">
-                          Centang kondisi yang benar-benar terjadi — setiap jawaban menaikkan akurasi:
-                        </p>
-                        <div className="space-y-2">
+                      <div className="rounded-3xl mia-card p-4 space-y-3">
+                        <div>
+                          <h3 className="text-sm font-extrabold text-ink-900">
+                            Tanya-Jawab Cepat (Sesuai Keluhan)
+                          </h3>
+                          <p className="text-[11px] text-ink-500 mt-0.5">
+                            Pilih jawaban yang paling sesuai — AI langsung menggabungkan semua jawabanmu:
+                          </p>
+                        </div>
+                        <div className="space-y-2.5">
                           {result.quick_checks!.map((q, idx) => {
-                            const active = Boolean(checkedSymptoms[idx]);
+                            const opts =
+                              q.options && q.options.length > 0
+                                ? q.options
+                                : ['Ya, terjadi', 'Kadang-kadang', 'Tidak terjadi'];
+                            const chosen = selectedAnswers[idx] || '';
                             return (
-                              <button
+                              <div
                                 key={idx}
-                                type="button"
-                                onClick={() =>
-                                  setCheckedSymptoms((prev) => ({
-                                    ...prev,
-                                    [idx]: !prev[idx]
-                                  }))
-                                }
-                                className={`w-full text-left flex items-start justify-between gap-2 p-2.5 rounded-xl border text-xs transition ${
-                                  active
-                                    ? 'bg-brand-50 border-brand-200 text-ink-900 font-semibold'
-                                    : 'bg-white border-gray-200 text-ink-700'
-                                }`}
+                                className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-3 space-y-2"
                               >
-                                <span className="flex items-start gap-2">
-                                  {active ? (
-                                    <CheckSquare className="w-4 h-4 text-brand-500 shrink-0 mt-0.5" />
-                                  ) : (
-                                    <Square className="w-4 h-4 text-gray-300 shrink-0 mt-0.5" />
-                                  )}
-                                  <span>{q.question}</span>
-                                </span>
-                                <span className="shrink-0 text-[10px] font-bold text-brand-600">
-                                  +{q.weight || 12}%
-                                </span>
-                              </button>
+                                <div className="flex items-start justify-between gap-2">
+                                  <p className="text-xs font-bold text-ink-900 leading-snug">
+                                    {idx + 1}. {q.question}
+                                  </p>
+                                  <span className="shrink-0 text-[10px] font-bold text-brand-600">
+                                    +{q.weight || 12}%
+                                  </span>
+                                </div>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {opts.map((opt) => {
+                                    const active = chosen === opt;
+                                    return (
+                                      <button
+                                        key={opt}
+                                        type="button"
+                                        onClick={() =>
+                                          setSelectedAnswers((prev) => ({
+                                            ...prev,
+                                            [idx]: prev[idx] === opt ? '' : opt
+                                          }))
+                                        }
+                                        className={`text-[11px] font-semibold px-2.5 py-1.5 rounded-xl border transition ${
+                                          active
+                                            ? 'bg-brand-500 text-white border-brand-500 shadow-sm'
+                                            : 'bg-white text-ink-700 border-gray-200 hover:border-brand-300'
+                                        }`}
+                                      >
+                                        {opt}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
                             );
                           })}
                         </div>
@@ -1220,7 +1497,7 @@ export default function MiaHomePage() {
                             {recheckLoading ? (
                               <div className="flex items-center gap-2 text-xs font-semibold text-brand-700">
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                AI sedang menganalisa gejala yang kamu centang...
+                                AI sedang menggabungkan semua jawabanmu...
                               </div>
                             ) : liveRecheck ? (
                               <>
@@ -1256,40 +1533,6 @@ export default function MiaHomePage() {
                       </div>
                     )}
 
-                    {(result.likely_causes?.length ?? 0) > 0 && (
-                      <div className="rounded-3xl mia-card p-4 space-y-2.5">
-                        <div>
-                          <h3 className="text-sm font-extrabold text-ink-900">
-                            Kemungkinan Penyebab
-                          </h3>
-                          <p className="text-[11px] text-ink-500 mt-0.5">
-                            Setiap penyebab langsung ditandai tindakan utamanya: <span className="font-semibold">Bersihkan</span>, <span className="font-semibold">Perbaikan</span>, <span className="font-semibold">Penggantian</span>, atau <span className="font-semibold">Pengecekan</span>.
-                          </p>
-                        </div>
-                        {result.likely_causes!.map((cause, idx) => {
-                          const meta = actionMeta(cause.action_type || cause.probability);
-                          return (
-                            <div
-                              key={idx}
-                              className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-3 space-y-1"
-                            >
-                              <div className="flex items-start justify-between gap-2">
-                                <span className="text-xs font-extrabold text-ink-900">
-                                  {cause.name}
-                                </span>
-                                <span className={`shrink-0 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${meta.cls}`}>
-                                  {meta.label}
-                                </span>
-                              </div>
-                              <p className="text-xs text-ink-700 leading-relaxed">
-                                {cause.detail}
-                              </p>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
                     {/* Live Measurement Table with clickable "Cocokkan Nilai Standar" explanation */}
                     {(result.spec_parameters?.length ?? 0) > 0 && (
                       <div className="rounded-3xl mia-card p-4 space-y-2.5">
@@ -1322,9 +1565,21 @@ export default function MiaHomePage() {
                                   {statusLabel(spec.verification_status)}
                                 </span>
                               </div>
-                              <p className="text-[11px] text-emerald-700 font-semibold">
-                                Standar: {spec.std_label} {spec.unit ? `(${spec.unit})` : ''}
-                              </p>
+                              <div className="space-y-0.5">
+                                <p className="text-[11px] text-emerald-700 font-semibold">
+                                  Standar:{' '}
+                                  {spec.nominal != null && spec.tolerance != null
+                                    ? `${spec.nominal} ± ${spec.tolerance}${spec.unit ? ` ${spec.unit}` : ''}`
+                                    : `${spec.std_label}${spec.unit ? ` (${spec.unit})` : ''}`}
+                                </p>
+                                {spec.nominal != null && spec.tolerance != null && (
+                                  <p className="text-[10px] text-ink-500">
+                                    Rentang layak: {(spec.nominal - spec.tolerance).toFixed(2).replace(/\.00$/, '')} –{' '}
+                                    {(spec.nominal + spec.tolerance).toFixed(2).replace(/\.00$/, '')}
+                                    {spec.unit ? ` ${spec.unit}` : ''}
+                                  </p>
+                                )}
+                              </div>
                               <div className="flex items-center gap-2">
                                 <input
                                   type="text"
@@ -1393,9 +1648,7 @@ export default function MiaHomePage() {
                             </div>
                           );
                         })}
-                        <p className="text-[10px] text-ink-500 pt-1">
-                          Catatan komponen elektronik: bedakan Dioda Silikon (~0,6–0,7 V) dengan LED Putih/Biru (~3,0–3,6 V).
-                        </p>
+
                       </div>
                     )}
 
@@ -1980,7 +2233,36 @@ export default function MiaHomePage() {
                     </p>
                   )}
 
+                  {chatImgName && (
+                    <div className="flex items-center justify-between gap-2 rounded-xl bg-orange-50 border border-brand-200 px-2.5 py-1.5 text-[10px] font-semibold text-brand-700">
+                      <span className="truncate">Foto terlampir: {chatImgName}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setChatImgBase64(null);
+                          setChatImgMime(null);
+                          setChatImgName('');
+                        }}
+                        className="text-red-600 font-bold"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  )}
+
                   <div className="flex items-center gap-2">
+                    <label
+                      title="Lampirkan foto komponen/hasil ukur"
+                      className="rounded-xl border border-gray-200 bg-white px-2.5 py-2 flex items-center justify-center cursor-pointer hover:border-brand-300"
+                    >
+                      <Camera className="w-4 h-4 text-brand-500" />
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleChatImageSelect}
+                        className="hidden"
+                      />
+                    </label>
                     <input
                       type="text"
                       value={chatInput}
@@ -1997,7 +2279,7 @@ export default function MiaHomePage() {
                     <button
                       type="button"
                       onClick={() => handleSendChat()}
-                      disabled={chatLoading || !chatInput.trim()}
+                      disabled={chatLoading || (!chatInput.trim() && !chatImgBase64)}
                       className="rounded-xl mia-btn-primary text-white px-3 py-2 flex items-center justify-center disabled:opacity-50"
                       aria-label="Kirim pertanyaan lanjutan"
                     >

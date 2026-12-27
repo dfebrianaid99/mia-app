@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Wrench,
   Sparkles,
@@ -26,21 +26,14 @@ import {
   HelpCircle,
   CheckSquare,
   Square,
-  ShoppingCart
+  ShoppingCart,
+  Database,
+  RefreshCw,
+  Info
 } from 'lucide-react';
-import {
-  fetchAssets,
-  createAsset,
-  fetchToolbox,
-  toggleToolboxItem,
-  fetchShoppingList,
-  addShoppingItem,
-  deleteShoppingItem,
-  fetchHistory,
-  createHistoryLog
-} from '@/lib/miaDataService';
 
 type Category = 'Kendaraan' | 'Elektronik' | 'Rumah';
+type ToolCategory = 'Umum' | 'Kendaraan' | 'Elektronik' | 'Rumah' | 'Alat Ukur';
 type MainTab = 'beranda' | 'aset' | 'katalog' | 'riwayat';
 type DiagTab = 'analisa' | 'panduan' | 'part';
 
@@ -106,6 +99,7 @@ interface AssetItem {
   name: string;
   model_code: string;
   notes?: string | null;
+  nameplate_url?: string | null;
 }
 
 interface ToolboxItem {
@@ -113,6 +107,7 @@ interface ToolboxItem {
   name: string;
   category: string;
   owned: boolean;
+  image_url?: string | null;
 }
 
 interface ShoppingItem {
@@ -132,6 +127,7 @@ interface HistoryItem {
   brand_used?: string | null;
   total_cost: number;
   personal_tip?: string | null;
+  receipt_photo_url?: string | null;
   assets?: { name?: string; category?: string } | null;
 }
 
@@ -175,29 +171,116 @@ function statusBadgeStyle(status?: string): string {
   }
 }
 
-function evaluateSpec(spec: SpecParam, rawInput: string): { label: string; cls: string } {
+function evaluateSpec(
+  spec: SpecParam,
+  rawInput: string
+): { label: string; cls: string; detail: string; action: string } {
+  const unitTxt = spec.unit ? ` ${spec.unit}` : '';
   if (!rawInput.trim()) {
-    return { label: 'Belum diukur', cls: 'text-gray-400 bg-gray-50 border-gray-200' };
+    return {
+      label: 'Belum diukur',
+      cls: 'text-gray-500 bg-gray-50 border-gray-200',
+      detail: 'Masukkan angka hasil pengukuran terlebih dahulu, lalu tekan "Cocokkan Nilai Standar".',
+      action: 'Gunakan alat ukur yang sesuai (mis. multimeter digital atau jangka sorong).'
+    };
   }
+
   const val = parseFloat(rawInput.replace(',', '.'));
   if (!Number.isFinite(val)) {
-    return { label: 'Angka tidak valid', cls: 'text-orange-700 bg-orange-50 border-orange-200' };
+    return {
+      label: 'Angka tidak valid',
+      cls: 'text-orange-700 bg-orange-50 border-orange-200',
+      detail: `Input "${rawInput}" bukan angka yang valid.`,
+      action: 'Tulis angka saja (contoh: 12.6 atau 18,5).'
+    };
   }
+
   if (spec.min_ok == null && spec.max_ok == null) {
-    return { label: 'Cocokkan buku servis', cls: 'text-amber-700 bg-amber-50 border-amber-200' };
+    return {
+      label: 'Cocokkan Nilai Standar',
+      cls: 'text-amber-800 bg-amber-50 border-amber-200',
+      detail: `Hasil ukur kamu tercatat ${val}${unitTxt}. Parameter "${spec.parameter_name}" saat ini berstatus ${spec.verification_status} sehingga batas angka pastinya belum tersimpan di referensi terverifikasi.`,
+      action:
+        'Buka buku servis resmi, stiker nameplate unit, atau datasheet pabrikan untuk mencocokkan angka ' +
+        `${val}${unitTxt} sebelum memutuskan mengganti komponen.`
+    };
   }
+
   if (spec.direction === 'min' && spec.min_ok != null) {
-    if (val >= spec.min_ok) return { label: 'OK / Normal', cls: 'text-emerald-700 bg-emerald-50 border-emerald-200' };
-    if (spec.warn_low != null && val >= spec.warn_low) return { label: 'Mendekati Batas', cls: 'text-amber-700 bg-amber-50 border-amber-200' };
-    return { label: 'Perlu Ganti / Servis', cls: 'text-red-700 bg-red-50 border-red-200' };
+    if (val >= spec.min_ok) {
+      return {
+        label: 'OK / Normal',
+        cls: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+        detail: `Hasil ukur ${val}${unitTxt} memenuhi batas minimum (${spec.min_ok}${unitTxt}).`,
+        action: 'Kondisi masih normal dan aman digunakan. Lanjutkan pengecekan komponen lain.'
+      };
+    }
+    if (spec.warn_low != null && val >= spec.warn_low) {
+      return {
+        label: 'Mendekati Batas',
+        cls: 'text-amber-700 bg-amber-50 border-amber-200',
+        detail: `Hasil ukur ${val}${unitTxt} sudah di bawah standar normal (${spec.min_ok}${unitTxt}), mendekati batas peringatan (${spec.warn_low}${unitTxt}).`,
+        action: 'Mulai jadwalkan servis atau siapkan spare part pengganti sebelum rusak total.'
+      };
+    }
+    return {
+      label: 'Perlu Ganti / Servis',
+      cls: 'text-red-700 bg-red-50 border-red-200',
+      detail: `Hasil ukur ${val}${unitTxt} berada di bawah batas minimum aman (${spec.min_ok}${unitTxt}).`,
+      action: 'Disarankan melakukan servis atau mengganti komponen ini.'
+    };
   }
+
   if (spec.min_ok != null && spec.max_ok != null) {
-    if (val >= spec.min_ok && val <= spec.max_ok) return { label: 'OK / Normal', cls: 'text-emerald-700 bg-emerald-50 border-emerald-200' };
-    return { label: 'Di Luar Standar', cls: 'text-red-700 bg-red-50 border-red-200' };
+    if (val >= spec.min_ok && val <= spec.max_ok) {
+      return {
+        label: 'OK / Normal',
+        cls: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+        detail: `Hasil ukur ${val}${unitTxt} berada di dalam rentang standar (${spec.min_ok}–${spec.max_ok}${unitTxt}).`,
+        action: 'Komponen bekerja sesuai standar pabrikan.'
+      };
+    }
+    return {
+      label: 'Di Luar Standar',
+      cls: 'text-red-700 bg-red-50 border-red-200',
+      detail: `Hasil ukur ${val}${unitTxt} berada di luar rentang standar (${spec.min_ok}–${spec.max_ok}${unitTxt}).`,
+      action: 'Ulangi pengukuran sekali lagi untuk memastikan; jika tetap sama, komponen perlu diservis/diganti.'
+    };
   }
-  if (spec.min_ok != null && val < spec.min_ok) return { label: 'Di Bawah Batas', cls: 'text-red-700 bg-red-50 border-red-200' };
-  if (spec.max_ok != null && val > spec.max_ok) return { label: 'Di Atas Batas', cls: 'text-red-700 bg-red-50 border-red-200' };
-  return { label: 'OK / Normal', cls: 'text-emerald-700 bg-emerald-50 border-emerald-200' };
+
+  if (spec.min_ok != null && val < spec.min_ok) {
+    return {
+      label: 'Di Bawah Batas',
+      cls: 'text-red-700 bg-red-50 border-red-200',
+      detail: `Hasil ukur ${val}${unitTxt} lebih rendah dari batas minimum (${spec.min_ok}${unitTxt}).`,
+      action: 'Periksa kemungkinan aus, korsleting, atau penurunan performa komponen.'
+    };
+  }
+  if (spec.max_ok != null && val > spec.max_ok) {
+    return {
+      label: 'Di Atas Batas',
+      cls: 'text-red-700 bg-red-50 border-red-200',
+      detail: `Hasil ukur ${val}${unitTxt} melebihi batas maksimum (${spec.max_ok}${unitTxt}).`,
+      action: 'Matikan daya/mesin jika berhubungan dengan tegangan/tekanan berlebih dan cek penyebabnya.'
+    };
+  }
+
+  return {
+    label: 'OK / Normal',
+    cls: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+    detail: `Hasil ukur ${val}${unitTxt} tercatat dalam kondisi wajar.`,
+    action: 'Tetap pantau secara berkala.'
+  };
+}
+
+async function uploadImageToServer(file: File, folder: string): Promise<string> {
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('folder', folder);
+  const res = await fetch('/api/upload', { method: 'POST', body: fd });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || 'Gagal mengunggah gambar');
+  return json.url as string;
 }
 
 export default function MiaHomePage() {
@@ -219,66 +302,100 @@ export default function MiaHomePage() {
   // Interactive diagnosis state
   const [checkedSymptoms, setCheckedSymptoms] = useState<Record<number, boolean>>({});
   const [measurements, setMeasurements] = useState<Record<number, string>>({});
+  const [openVerdictIdx, setOpenVerdictIdx] = useState<Record<number, boolean>>({});
   const [postChecks, setPostChecks] = useState<Record<number, boolean>>({});
 
-  // Work mode ("Mode Kerja / Tangan Kotor")
+  // Work mode
   const [workModeOpen, setWorkModeOpen] = useState(false);
   const [workStepIndex, setWorkStepIndex] = useState(0);
   const [voiceOn, setVoiceOn] = useState(false);
   const [stuckNoteOpen, setStuckNoteOpen] = useState(false);
 
-  // Supabase-backed data
+  // Supabase data & status
+  const [dbConnected, setDbConnected] = useState<boolean | null>(null);
+  const [dbError, setDbError] = useState<string>('');
+  const [dbLoading, setDbLoading] = useState(false);
   const [assets, setAssets] = useState<AssetItem[]>([]);
   const [toolbox, setToolbox] = useState<ToolboxItem[]>([]);
   const [shoppingList, setShoppingList] = useState<ShoppingItem[]>([]);
   const [historyList, setHistoryList] = useState<HistoryItem[]>([]);
   const [toast, setToast] = useState('');
 
-  // Quick add asset form
+  // Asset form
   const [newAssetCat, setNewAssetCat] = useState<Category>('Kendaraan');
   const [newAssetName, setNewAssetName] = useState('');
   const [newAssetModel, setNewAssetModel] = useState('');
   const [newAssetNotes, setNewAssetNotes] = useState('');
+  const [newAssetPhoto, setNewAssetPhoto] = useState<File | null>(null);
+  const [savingAsset, setSavingAsset] = useState(false);
 
-  // Quick add history form
+  // Tool form (Katalog / My Toolbox)
+  const [newToolName, setNewToolName] = useState('');
+  const [newToolCat, setNewToolCat] = useState<ToolCategory>('Umum');
+  const [newToolOwned, setNewToolOwned] = useState(true);
+  const [newToolPhoto, setNewToolPhoto] = useState<File | null>(null);
+  const [savingTool, setSavingTool] = useState(false);
+
+  // History form
+  const [histAssetId, setHistAssetId] = useState('');
   const [histAction, setHistAction] = useState('');
   const [histPart, setHistPart] = useState('');
   const [histBrand, setHistBrand] = useState('');
   const [histCost, setHistCost] = useState('');
   const [histTip, setHistTip] = useState('');
+  const [histPhoto, setHistPhoto] = useState<File | null>(null);
+  const [savingHistory, setSavingHistory] = useState(false);
 
   function showToast(msg: string) {
     setToast(msg);
-    setTimeout(() => setToast(''), 2600);
+    setTimeout(() => setToast(''), 3000);
   }
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const [a, t, s, h] = await Promise.all([
-          fetchAssets(),
-          fetchToolbox(),
-          fetchShoppingList(),
-          fetchHistory()
-        ]);
-        setAssets(a as AssetItem[]);
-        setToolbox(t as ToolboxItem[]);
-        setShoppingList(s as ShoppingItem[]);
-        setHistoryList(h as HistoryItem[]);
-      } catch {
-        // Ignore offline/initial load error
+  const loadAllData = useCallback(async () => {
+    setDbLoading(true);
+    try {
+      const res = await fetch('/api/data', { cache: 'no-store' });
+      const json = await res.json();
+      setDbConnected(Boolean(json.connected));
+      setDbError(json.error || '');
+      if (json.connected) {
+        setAssets(json.assets ?? []);
+        setToolbox(json.toolbox ?? []);
+        setShoppingList(json.shopping_list ?? []);
+        setHistoryList(json.service_history ?? []);
       }
-    })();
+    } catch (err) {
+      setDbConnected(false);
+      setDbError(err instanceof Error ? err.message : 'Gagal menghubungi server database.');
+    } finally {
+      setDbLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    loadAllData();
+  }, [loadAllData]);
+
+  // Conservative base confidence (20–40%), rising smoothly as symptoms are confirmed
+  const baseConfidence = useMemo(() => {
+    const raw = Number(result?.summary?.base_confidence);
+    if (!Number.isFinite(raw)) return 30;
+    return Math.min(40, Math.max(20, Math.round(raw)));
+  }, [result]);
+
   const confidenceScore = useMemo(() => {
-    const base = result?.summary?.base_confidence ?? 55;
-    const bonus = (result?.quick_checks ?? []).reduce(
-      (acc, q, idx) => (checkedSymptoms[idx] ? acc + (q.weight || 10) : acc),
+    const checks = result?.quick_checks ?? [];
+    const bonus = checks.reduce(
+      (acc, q, idx) => (checkedSymptoms[idx] ? acc + (Number(q.weight) || 12) : acc),
       0
     );
-    return Math.min(98, Math.max(15, base + bonus));
-  }, [result, checkedSymptoms]);
+    return Math.min(96, baseConfidence + bonus);
+  }, [result, checkedSymptoms, baseConfidence]);
+
+  const checkedCount = useMemo(
+    () => Object.values(checkedSymptoms).filter(Boolean).length,
+    [checkedSymptoms]
+  );
 
   const totalShopping = useMemo(
     () => shoppingList.reduce((acc, item) => acc + (item.estimated_price || 0), 0),
@@ -312,6 +429,17 @@ export default function MiaHomePage() {
     reader.readAsDataURL(file);
   }
 
+  async function postDataAction(action: string, payload: Record<string, unknown>) {
+    const res = await fetch('/api/data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, payload })
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Gagal menyimpan ke Supabase');
+    return json;
+  }
+
   async function handleAnalyze() {
     setError('');
     setLoading(true);
@@ -333,9 +461,10 @@ export default function MiaHomePage() {
       setSources(data.verifiedSources || []);
       setCheckedSymptoms({});
       setMeasurements({});
+      setOpenVerdictIdx({});
       setPostChecks({});
       setDiagTab('analisa');
-      showToast('Analisa AI selesai!');
+      showToast('Analisa awal siap! Centang gejala tambahan.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Terjadi kesalahan');
     } finally {
@@ -350,27 +479,20 @@ export default function MiaHomePage() {
     shopee_query: string;
   }) {
     try {
-      const created = await addShoppingItem(item);
-      if (created) {
-        setShoppingList((prev) => [created as ShoppingItem, ...prev]);
-      } else {
-        setShoppingList((prev) => [{ id: `local-${Date.now()}`, ...item }, ...prev]);
-      }
-      showToast(`"${item.name}" ditambah ke Daftar Belanja`);
-    } catch {
-      setShoppingList((prev) => [{ id: `local-${Date.now()}`, ...item }, ...prev]);
-      showToast('Ditambahkan secara lokal');
+      const json = await postDataAction('add_shopping', item);
+      setShoppingList((prev) => [json.data as ShoppingItem, ...prev]);
+      showToast(`"${item.name}" disimpan ke Daftar Belanja`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal menambah belanja');
     }
   }
 
   async function handleDeleteShopping(id: string) {
     setShoppingList((prev) => prev.filter((item) => item.id !== id));
-    if (!id.startsWith('local-')) {
-      try {
-        await deleteShoppingItem(id);
-      } catch {
-        // Ignore
-      }
+    try {
+      await postDataAction('delete_shopping', { id });
+    } catch {
+      loadAllData();
     }
   }
 
@@ -378,61 +500,140 @@ export default function MiaHomePage() {
     const next = !tool.owned;
     setToolbox((prev) => prev.map((t) => (t.id === tool.id ? { ...t, owned: next } : t)));
     try {
-      await toggleToolboxItem(tool.id, next);
+      await postDataAction('toggle_tool', { id: tool.id, owned: next });
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal memperbarui alat');
+      loadAllData();
+    }
+  }
+
+  async function handleAddTool(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newToolName.trim()) return;
+    setSavingTool(true);
+    try {
+      let imageUrl: string | null = null;
+      if (newToolPhoto) {
+        imageUrl = await uploadImageToServer(newToolPhoto, 'tools');
+      }
+      const json = await postDataAction('add_tool', {
+        name: newToolName.trim(),
+        category: newToolCat,
+        owned: newToolOwned,
+        image_url: imageUrl
+      });
+      const saved = json.data as ToolboxItem;
+      setToolbox((prev) => {
+        const exists = prev.some((t) => t.id === saved.id);
+        return exists ? prev.map((t) => (t.id === saved.id ? saved : t)) : [saved, ...prev];
+      });
+      setNewToolName('');
+      setNewToolPhoto(null);
+      if (json.imageColumnMissing) {
+        showToast('Alat tersimpan! Jalankan SQL tambah kolom image_url agar foto permanen.');
+      } else {
+        showToast('Alat & foto berhasil disimpan!');
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal menyimpan alat');
+    } finally {
+      setSavingTool(false);
+    }
+  }
+
+  async function handleDeleteTool(id: string) {
+    setToolbox((prev) => prev.filter((t) => t.id !== id));
+    try {
+      await postDataAction('delete_tool', { id });
+      showToast('Alat dihapus');
     } catch {
-      // Ignore
+      loadAllData();
     }
   }
 
   async function handleCreateAsset(e: React.FormEvent) {
     e.preventDefault();
     if (!newAssetName.trim() || !newAssetModel.trim()) return;
+    setSavingAsset(true);
     try {
-      const created = await createAsset({
+      let nameplateUrl: string | null = null;
+      if (newAssetPhoto) {
+        nameplateUrl = await uploadImageToServer(newAssetPhoto, 'nameplates');
+      }
+      const json = await postDataAction('create_asset', {
         category: newAssetCat,
         name: newAssetName.trim(),
         model_code: newAssetModel.trim(),
-        notes: newAssetNotes.trim() || undefined
+        notes: newAssetNotes.trim() || null,
+        nameplate_url: nameplateUrl
       });
-      if (created) {
-        setAssets((prev) => [created as AssetItem, ...prev]);
-        setNewAssetName('');
-        setNewAssetModel('');
-        setNewAssetNotes('');
-        showToast('Aset berhasil disimpan!');
-      } else {
-        showToast('Supabase belum terhubung.');
-      }
+      setAssets((prev) => [json.data as AssetItem, ...prev]);
+      setNewAssetName('');
+      setNewAssetModel('');
+      setNewAssetNotes('');
+      setNewAssetPhoto(null);
+      setDbConnected(true);
+      setDbError('');
+      showToast('Aset berhasil disimpan ke Supabase!');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal menyimpan aset');
+    } finally {
+      setSavingAsset(false);
+    }
+  }
+
+  async function handleDeleteAsset(id: string) {
+    setAssets((prev) => prev.filter((a) => a.id !== id));
+    try {
+      await postDataAction('delete_asset', { id });
+      showToast('Aset dihapus');
     } catch {
-      showToast('Gagal menyimpan aset.');
+      loadAllData();
     }
   }
 
   async function handleCreateHistory(e: React.FormEvent) {
     e.preventDefault();
     if (!histAction.trim()) return;
+    setSavingHistory(true);
     try {
-      const created = await createHistoryLog({
-        asset_id: selectedAssetId || null,
-        action_taken: histAction.trim(),
-        part_used: histPart.trim() || undefined,
-        brand_used: histBrand.trim() || undefined,
-        total_cost: Number(histCost) || 0,
-        personal_tip: histTip.trim() || undefined
-      });
-      if (created) {
-        setHistoryList((prev) => [created as HistoryItem, ...prev]);
-        setHistAction('');
-        setHistPart('');
-        setHistBrand('');
-        setHistCost('');
-        setHistTip('');
-        showToast('Riwayat servis tersimpan!');
-      } else {
-        showToast('Supabase belum terhubung.');
+      let receiptUrl: string | null = null;
+      if (histPhoto) {
+        receiptUrl = await uploadImageToServer(histPhoto, 'receipts');
       }
+      const json = await postDataAction('create_history', {
+        asset_id: histAssetId || null,
+        action_taken: histAction.trim(),
+        part_used: histPart.trim() || null,
+        brand_used: histBrand.trim() || null,
+        total_cost: Number(histCost) || 0,
+        personal_tip: histTip.trim() || null,
+        receipt_photo_url: receiptUrl
+      });
+      setHistoryList((prev) => [json.data as HistoryItem, ...prev]);
+      setHistAction('');
+      setHistPart('');
+      setHistBrand('');
+      setHistCost('');
+      setHistTip('');
+      setHistPhoto(null);
+      setDbConnected(true);
+      setDbError('');
+      showToast('Riwayat servis tersimpan ke Supabase!');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal menyimpan riwayat');
+    } finally {
+      setSavingHistory(false);
+    }
+  }
+
+  async function handleDeleteHistory(id: string) {
+    setHistoryList((prev) => prev.filter((h) => h.id !== id));
+    try {
+      await postDataAction('delete_history', { id });
+      showToast('Riwayat dihapus');
     } catch {
-      showToast('Gagal menyimpan riwayat.');
+      loadAllData();
     }
   }
 
@@ -466,29 +667,63 @@ export default function MiaHomePage() {
             className="h-9 w-auto object-contain"
           />
         </div>
-        {shoppingList.length > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              setMainTab('beranda');
-              setDiagTab('part');
-            }}
-            className="flex items-center gap-1.5 bg-brand-50 text-brand-700 border border-brand-200 px-2.5 py-1.5 rounded-full text-[11px] font-bold"
-          >
-            <ShoppingCart className="w-3.5 h-3.5" />
-            {shoppingList.length}
-          </button>
-        )}
+        <div className="flex items-center gap-1.5">
+          {dbConnected !== null && (
+            <button
+              type="button"
+              onClick={loadAllData}
+              title={dbConnected ? 'Supabase terhubung' : dbError}
+              className={`flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold border ${
+                dbConnected
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-red-50 text-red-700 border-red-200'
+              }`}
+            >
+              <Database className="w-3 h-3" />
+              {dbLoading ? '...' : dbConnected ? 'Online' : 'Offline'}
+            </button>
+          )}
+          {shoppingList.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setMainTab('beranda');
+                setDiagTab('part');
+              }}
+              className="flex items-center gap-1 bg-brand-50 text-brand-700 border border-brand-200 px-2.5 py-1 rounded-full text-[10px] font-bold"
+            >
+              <ShoppingCart className="w-3 h-3" />
+              {shoppingList.length}
+            </button>
+          )}
+        </div>
       </header>
 
       {/* Toast */}
       {toast && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-ink-900 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg">
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-ink-900 text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-lg max-w-[90vw] text-center">
           {toast}
         </div>
       )}
 
       <main className="flex-1 p-4 space-y-4">
+        {/* Global Supabase error banner if disconnected */}
+        {dbConnected === false && dbError && (
+          <div className="rounded-2xl bg-red-50 border border-red-200 p-3 flex items-start justify-between gap-2">
+            <div className="text-[11px] text-red-800 space-y-0.5">
+              <p className="font-extrabold">Koneksi Database Supabase Bermasalah</p>
+              <p className="break-words">{dbError}</p>
+            </div>
+            <button
+              type="button"
+              onClick={loadAllData}
+              className="shrink-0 p-1.5 rounded-lg bg-white border border-red-200 text-red-700"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${dbLoading ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+        )}
+
         {/* ==================== TAB: BERANDA ==================== */}
         {mainTab === 'beranda' && (
           <>
@@ -501,7 +736,6 @@ export default function MiaHomePage() {
               </h1>
             </div>
 
-            {/* Category selector */}
             <div className="flex gap-2">
               {(['Kendaraan', 'Elektronik', 'Rumah'] as const).map((cat) => (
                 <button
@@ -519,7 +753,6 @@ export default function MiaHomePage() {
               ))}
             </div>
 
-            {/* Input card */}
             <div className="rounded-3xl mia-card p-4 space-y-3">
               {assets.length > 0 && (
                 <select
@@ -578,10 +811,8 @@ export default function MiaHomePage() {
               )}
             </div>
 
-            {/* Results Section */}
             {result && (
               <div className="space-y-4">
-                {/* 3 Sub-tabs */}
                 <div className="grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-2xl border border-gray-100 shadow-sm">
                   {(
                     [
@@ -622,7 +853,6 @@ export default function MiaHomePage() {
                       </div>
                     )}
 
-                    {/* Summary & Confidence */}
                     <div className="rounded-3xl mia-card p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <div>
@@ -650,7 +880,9 @@ export default function MiaHomePage() {
 
                       <div className="bg-[#FAFAFC] rounded-2xl p-3 border border-gray-100 space-y-1.5">
                         <div className="flex items-center justify-between text-xs font-bold">
-                          <span className="text-ink-700">Tingkat Keyakinan Diagnosa</span>
+                          <span className="text-ink-700">
+                            Tingkat Keyakinan ({checkedCount}/{result.quick_checks?.length ?? 0} gejala cocok)
+                          </span>
                           <span className="text-brand-600">{confidenceScore}%</span>
                         </div>
                         <div className="w-full h-2.5 bg-gray-200 rounded-full overflow-hidden">
@@ -659,17 +891,19 @@ export default function MiaHomePage() {
                             style={{ width: `${confidenceScore}%` }}
                           />
                         </div>
+                        <p className="text-[10px] text-ink-500">
+                          Keyakinan awal sengaja konservatif ({baseConfidence}%). Centang gejala tambahan di bawah agar diagnosa makin tajam.
+                        </p>
                       </div>
                     </div>
 
-                    {/* Interactive Quick Checks */}
                     {(result.quick_checks?.length ?? 0) > 0 && (
                       <div className="rounded-3xl mia-card p-4 space-y-2.5">
                         <h3 className="text-sm font-extrabold text-ink-900">
                           Cek Gejala Tambahan (Interaktif)
                         </h3>
                         <p className="text-[11px] text-ink-500">
-                          Centang kondisi yang sesuai untuk menaikkan akurasi diagnosa:
+                          Centang kondisi yang benar-benar terjadi — setiap jawaban menaikkan akurasi:
                         </p>
                         <div className="space-y-2">
                           {result.quick_checks!.map((q, idx) => {
@@ -684,18 +918,23 @@ export default function MiaHomePage() {
                                     [idx]: !prev[idx]
                                   }))
                                 }
-                                className={`w-full text-left flex items-start gap-2.5 p-2.5 rounded-xl border text-xs transition ${
+                                className={`w-full text-left flex items-start justify-between gap-2 p-2.5 rounded-xl border text-xs transition ${
                                   active
                                     ? 'bg-brand-50 border-brand-200 text-ink-900 font-semibold'
                                     : 'bg-white border-gray-200 text-ink-700'
                                 }`}
                               >
-                                {active ? (
-                                  <CheckSquare className="w-4 h-4 text-brand-500 shrink-0 mt-0.5" />
-                                ) : (
-                                  <Square className="w-4 h-4 text-gray-300 shrink-0 mt-0.5" />
-                                )}
-                                <span>{q.question}</span>
+                                <span className="flex items-start gap-2">
+                                  {active ? (
+                                    <CheckSquare className="w-4 h-4 text-brand-500 shrink-0 mt-0.5" />
+                                  ) : (
+                                    <Square className="w-4 h-4 text-gray-300 shrink-0 mt-0.5" />
+                                  )}
+                                  <span>{q.question}</span>
+                                </span>
+                                <span className="shrink-0 text-[10px] font-bold text-brand-600">
+                                  +{q.weight || 12}%
+                                </span>
                               </button>
                             );
                           })}
@@ -703,7 +942,6 @@ export default function MiaHomePage() {
                       </div>
                     )}
 
-                    {/* Likely Causes */}
                     {(result.likely_causes?.length ?? 0) > 0 && (
                       <div className="rounded-3xl mia-card p-4 space-y-2.5">
                         <h3 className="text-sm font-extrabold text-ink-900">
@@ -730,7 +968,7 @@ export default function MiaHomePage() {
                       </div>
                     )}
 
-                    {/* Live Measurement Table */}
+                    {/* Live Measurement Table with clickable "Cocokkan Nilai Standar" explanation */}
                     {(result.spec_parameters?.length ?? 0) > 0 && (
                       <div className="rounded-3xl mia-card p-4 space-y-2.5">
                         <div>
@@ -738,12 +976,13 @@ export default function MiaHomePage() {
                             Nilai Standar vs Hasil Ukur
                           </h3>
                           <p className="text-[11px] text-ink-500">
-                            Masukkan angka hasil ukur kamu untuk verdict otomatis.
+                            Isi angka hasil ukur, lalu ketuk tombol statusnya untuk melihat penjelasan lengkap.
                           </p>
                         </div>
                         {result.spec_parameters!.map((spec, idx) => {
                           const raw = measurements[idx] ?? '';
                           const verdict = evaluateSpec(spec, raw);
+                          const isOpen = Boolean(openVerdictIdx[idx]);
                           return (
                             <div
                               key={idx}
@@ -778,12 +1017,30 @@ export default function MiaHomePage() {
                                   placeholder={`Hasil ukur (${spec.unit || 'nilai'})`}
                                   className="flex-1 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-brand-400"
                                 />
-                                <span
-                                  className={`text-[10px] font-bold px-2.5 py-1.5 rounded-xl border whitespace-nowrap ${verdict.cls}`}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setOpenVerdictIdx((prev) => ({
+                                      ...prev,
+                                      [idx]: !prev[idx]
+                                    }))
+                                  }
+                                  className={`flex items-center gap-1 text-[10px] font-bold px-2.5 py-1.5 rounded-xl border whitespace-nowrap ${verdict.cls}`}
                                 >
+                                  <Info className="w-3 h-3" />
                                   {verdict.label}
-                                </span>
+                                </button>
                               </div>
+
+                              {isOpen && (
+                                <div className="rounded-xl bg-white border border-gray-200 p-2.5 text-[11px] space-y-1">
+                                  <p className="font-bold text-ink-900">Penjelasan Hasil Ukur:</p>
+                                  <p className="text-ink-700 leading-relaxed">{verdict.detail}</p>
+                                  <p className="text-brand-700 font-semibold leading-relaxed">
+                                    Saran: {verdict.action}
+                                  </p>
+                                </div>
+                              )}
                             </div>
                           );
                         })}
@@ -793,7 +1050,6 @@ export default function MiaHomePage() {
                       </div>
                     )}
 
-                    {/* Reference Tier */}
                     {result.references?.title && (
                       <div className="rounded-3xl mia-card p-4 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
@@ -842,7 +1098,6 @@ export default function MiaHomePage() {
                 {/* -------- Sub-tab 2: Panduan -------- */}
                 {diagTab === 'panduan' && (
                   <div className="space-y-3">
-                    {/* Exploded-view diagram */}
                     <div className="rounded-3xl mia-card p-4 space-y-2.5">
                       <h3 className="text-sm font-extrabold text-ink-900">
                         {diagram.title}
@@ -857,7 +1112,6 @@ export default function MiaHomePage() {
                       <p className="text-[11px] text-ink-500">{diagram.desc}</p>
                     </div>
 
-                    {/* Tools needed cross-checked with My Toolbox */}
                     <div className="rounded-3xl mia-card p-4 space-y-2.5">
                       <h3 className="text-sm font-extrabold text-ink-900">
                         Alat yang Dibutuhkan
@@ -926,7 +1180,6 @@ export default function MiaHomePage() {
                       )}
                     </div>
 
-                    {/* Work Steps + Mode Kerja */}
                     <div className="rounded-3xl mia-card p-4 space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <h3 className="text-sm font-extrabold text-ink-900">
@@ -975,7 +1228,6 @@ export default function MiaHomePage() {
                       )}
                     </div>
 
-                    {/* Post-repair checklist */}
                     {(result.post_repair_checks?.length ?? 0) > 0 && (
                       <div className="rounded-3xl mia-card p-4 space-y-2.5">
                         <h3 className="text-sm font-extrabold text-ink-900">
@@ -1089,7 +1341,6 @@ export default function MiaHomePage() {
                       </div>
                     )}
 
-                    {/* Combined Shopping List */}
                     <div className="rounded-3xl mia-card p-4 space-y-2.5">
                       <div className="flex items-center justify-between">
                         <h3 className="text-sm font-extrabold text-ink-900">
@@ -1192,12 +1443,29 @@ export default function MiaHomePage() {
                 placeholder="Catatan tambahan (opsional)"
                 className="w-full rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs"
               />
+              <label className="cursor-pointer rounded-xl border border-dashed border-gray-300 bg-[#FAFAFC] px-3 py-2 text-xs font-semibold text-ink-700 flex items-center gap-2">
+                <Camera className="w-4 h-4 text-brand-500" />
+                <span className="truncate">
+                  {newAssetPhoto ? newAssetPhoto.name : 'Upload foto nameplate (opsional)'}
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => setNewAssetPhoto(e.target.files?.[0] || null)}
+                  className="hidden"
+                />
+              </label>
               <button
                 type="submit"
-                className="w-full rounded-xl mia-btn-primary text-white py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5"
+                disabled={savingAsset || !newAssetName.trim() || !newAssetModel.trim()}
+                className="w-full rounded-xl mia-btn-primary text-white py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-60"
               >
-                <Plus className="w-4 h-4" />
-                Simpan Aset
+                {savingAsset ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Plus className="w-4 h-4" />
+                )}
+                {savingAsset ? 'Menyimpan...' : 'Simpan Aset'}
               </button>
             </form>
 
@@ -1208,14 +1476,32 @@ export default function MiaHomePage() {
                 </div>
               ) : (
                 assets.map((a) => (
-                  <div key={a.id} className="rounded-2xl mia-card p-3.5 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-extrabold text-ink-900">{a.name}</span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200">
-                        {a.category}
-                      </span>
+                  <div key={a.id} className="rounded-2xl mia-card p-3.5 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="text-sm font-extrabold text-ink-900">{a.name}</span>
+                        <p className="text-xs text-ink-500">Model/Seri: {a.model_code}</p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200">
+                          {a.category}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAsset(a.id)}
+                          className="p-1 text-gray-400 hover:text-red-500"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <p className="text-xs text-ink-500">Model/Seri: {a.model_code}</p>
+                    {a.nameplate_url && (
+                      <img
+                        src={a.nameplate_url}
+                        alt={`Nameplate ${a.name}`}
+                        className="w-full h-36 object-cover rounded-xl border border-gray-100"
+                      />
+                    )}
                     {a.notes && <p className="text-[11px] text-ink-500">{a.notes}</p>}
                   </div>
                 ))
@@ -1236,6 +1522,69 @@ export default function MiaHomePage() {
               </h1>
             </div>
 
+            {/* Form Tambah Alat + Foto */}
+            <form onSubmit={handleAddTool} className="rounded-3xl mia-card p-4 space-y-2.5">
+              <p className="text-xs font-extrabold text-ink-900">
+                Tambah Alat & Gambarnya
+              </p>
+              <input
+                type="text"
+                value={newToolName}
+                onChange={(e) => setNewToolName(e.target.value)}
+                placeholder="Nama alat (contoh: Kunci T 8mm / Obeng Tespen)"
+                className="w-full rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={newToolCat}
+                  onChange={(e) => setNewToolCat(e.target.value as ToolCategory)}
+                  className="rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs"
+                >
+                  <option value="Umum">Umum</option>
+                  <option value="Kendaraan">Kendaraan</option>
+                  <option value="Elektronik">Elektronik</option>
+                  <option value="Rumah">Rumah</option>
+                  <option value="Alat Ukur">Alat Ukur</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setNewToolOwned((v) => !v)}
+                  className={`rounded-xl border px-3 py-2 text-xs font-bold ${
+                    newToolOwned
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-gray-50 text-ink-500 border-gray-200'
+                  }`}
+                >
+                  {newToolOwned ? 'Sudah Punya' : 'Belum Punya'}
+                </button>
+              </div>
+              <label className="cursor-pointer rounded-xl border border-dashed border-gray-300 bg-[#FAFAFC] px-3 py-2 text-xs font-semibold text-ink-700 flex items-center gap-2">
+                <Camera className="w-4 h-4 text-brand-500" />
+                <span className="truncate">
+                  {newToolPhoto ? newToolPhoto.name : 'Upload foto alat (JPG/PNG)'}
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => setNewToolPhoto(e.target.files?.[0] || null)}
+                  className="hidden"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={savingTool || !newToolName.trim()}
+                className="w-full rounded-xl mia-btn-primary text-white py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-60"
+              >
+                {savingTool ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Plus className="w-4 h-4" />
+                )}
+                {savingTool ? 'Menyimpan...' : 'Simpan Alat'}
+              </button>
+            </form>
+
+            {/* Daftar My Toolbox */}
             <div className="rounded-3xl mia-card p-4 space-y-2.5">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-extrabold text-ink-900 flex items-center gap-1.5">
@@ -1253,26 +1602,54 @@ export default function MiaHomePage() {
               ) : (
                 <div className="space-y-2">
                   {toolbox.map((tool) => (
-                    <button
+                    <div
                       key={tool.id}
-                      type="button"
-                      onClick={() => handleToggleTool(tool)}
-                      className={`w-full flex items-center justify-between gap-2 p-2.5 rounded-xl border text-left transition ${
+                      className={`flex items-center justify-between gap-2 p-2.5 rounded-xl border transition ${
                         tool.owned
                           ? 'bg-emerald-50/70 border-emerald-200'
                           : 'bg-[#FAFAFC] border-gray-200'
                       }`}
                     >
-                      <div>
-                        <p className="text-xs font-bold text-ink-900">{tool.name}</p>
-                        <p className="text-[10px] text-ink-500">{tool.category}</p>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleTool(tool)}
+                        className="flex items-center gap-2.5 flex-1 min-w-0 text-left"
+                      >
+                        {tool.image_url ? (
+                          <img
+                            src={tool.image_url}
+                            alt={tool.name}
+                            className="w-11 h-11 rounded-lg object-cover border border-gray-200 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-11 h-11 rounded-lg bg-white border border-gray-200 flex items-center justify-center shrink-0">
+                            <Wrench className="w-4 h-4 text-brand-400" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-ink-900 truncate">
+                            {tool.name}
+                          </p>
+                          <p className="text-[10px] text-ink-500">{tool.category}</p>
+                        </div>
+                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onClick={() => handleToggleTool(tool)}>
+                          {tool.owned ? (
+                            <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                          ) : (
+                            <Square className="w-5 h-5 text-gray-300" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteTool(tool.id)}
+                          className="p-1 text-gray-400 hover:text-red-500"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
-                      {tool.owned ? (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                      ) : (
-                        <Square className="w-5 h-5 text-gray-300 shrink-0" />
-                      )}
-                    </button>
+                    </div>
                   ))}
                 </div>
               )}
@@ -1325,6 +1702,20 @@ export default function MiaHomePage() {
 
             <form onSubmit={handleCreateHistory} className="rounded-3xl mia-card p-4 space-y-2.5">
               <p className="text-xs font-extrabold text-ink-900">Catat Servis Baru</p>
+              {assets.length > 0 && (
+                <select
+                  value={histAssetId}
+                  onChange={(e) => setHistAssetId(e.target.value)}
+                  className="w-full rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs"
+                >
+                  <option value="">Pilih aset (opsional)</option>
+                  {assets.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      [{a.category}] {a.name}
+                    </option>
+                  ))}
+                </select>
+              )}
               <input
                 type="text"
                 value={histAction}
@@ -1362,12 +1753,29 @@ export default function MiaHomePage() {
                 placeholder="Catatan/tips pribadi (opsional)"
                 className="w-full rounded-xl border border-gray-200 bg-[#FAFAFC] px-3 py-2 text-xs"
               />
+              <label className="cursor-pointer rounded-xl border border-dashed border-gray-300 bg-[#FAFAFC] px-3 py-2 text-xs font-semibold text-ink-700 flex items-center gap-2">
+                <Camera className="w-4 h-4 text-brand-500" />
+                <span className="truncate">
+                  {histPhoto ? histPhoto.name : 'Upload foto nota / before-after (opsional)'}
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => setHistPhoto(e.target.files?.[0] || null)}
+                  className="hidden"
+                />
+              </label>
               <button
                 type="submit"
-                className="w-full rounded-xl mia-btn-primary text-white py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5"
+                disabled={savingHistory || !histAction.trim()}
+                className="w-full rounded-xl mia-btn-primary text-white py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-60"
               >
-                <Plus className="w-4 h-4" />
-                Simpan Riwayat
+                {savingHistory ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Plus className="w-4 h-4" />
+                )}
+                {savingHistory ? 'Menyimpan...' : 'Simpan Riwayat'}
               </button>
             </form>
 
@@ -1378,20 +1786,39 @@ export default function MiaHomePage() {
                 </div>
               ) : (
                 historyList.map((h) => (
-                  <div key={h.id} className="rounded-2xl mia-card p-3.5 space-y-1">
+                  <div key={h.id} className="rounded-2xl mia-card p-3.5 space-y-2">
                     <div className="flex items-start justify-between gap-2">
-                      <span className="text-xs font-extrabold text-ink-900">
-                        {h.action_taken}
-                      </span>
-                      <span className="text-xs font-extrabold text-brand-600 shrink-0">
-                        {formatRupiah(h.total_cost)}
-                      </span>
+                      <div>
+                        <span className="text-xs font-extrabold text-ink-900">
+                          {h.action_taken}
+                        </span>
+                        <p className="text-[11px] text-ink-500">
+                          {h.service_date}
+                          {h.assets?.name ? ` · ${h.assets.name}` : ''}
+                          {h.part_used ? ` · ${h.part_used}` : ''}
+                          {h.brand_used ? ` (${h.brand_used})` : ''}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="text-xs font-extrabold text-brand-600">
+                          {formatRupiah(h.total_cost)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteHistory(h.id)}
+                          className="p-1 text-gray-400 hover:text-red-500"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <p className="text-[11px] text-ink-500">
-                      {h.service_date}
-                      {h.part_used ? ` · ${h.part_used}` : ''}
-                      {h.brand_used ? ` (${h.brand_used})` : ''}
-                    </p>
+                    {h.receipt_photo_url && (
+                      <img
+                        src={h.receipt_photo_url}
+                        alt="Foto nota / perbaikan"
+                        className="w-full h-36 object-cover rounded-xl border border-gray-100"
+                      />
+                    )}
                     {h.personal_tip && (
                       <p className="text-[11px] text-ink-700">Tip: {h.personal_tip}</p>
                     )}

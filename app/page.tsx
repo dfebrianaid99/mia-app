@@ -690,7 +690,7 @@ export default function MiaHomePage() {
 
   async function handleSaveSpec(spec: SpecParam, idx: number) {
     try {
-      await postData('save_spec', {
+      await postDataAction('save_spec', {
         category,
         model_code:
           assets.find((a) => a.id === selectedAssetId)?.model_code || 'UMUM',

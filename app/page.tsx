@@ -857,7 +857,9 @@ export default function MiaHomePage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Gagal menjalankan analisa AI.');
-      setResult(data.result || null);
+      const parsedDiag = data.diagnosis || data.result || null;
+      if (!parsedDiag) throw new Error('Respons AI kosong atau tidak lengkap. Silakan coba lagi.');
+      setResult(parsedDiag);
       setModelUsed(data.modelUsed || '');
       setHistoryUsedCount(Number(data.historyUsedCount || 0));
       setDiagTab('analisa');
@@ -877,10 +879,9 @@ export default function MiaHomePage() {
       setRecheckLoading(true);
       setRecheckError('');
       try {
-        const qaSummary = (result.quick_checks || [])
-          .map((qc, i) => (answersMap[i] ? `- ${qc.question}: ${answersMap[i]}` : null))
-          .filter(Boolean)
-          .join('\n');
+        const qaList = (result.quick_checks || [])
+          .map((qc, i) => (answersMap[i] ? `${qc.question}: ${answersMap[i]}` : null))
+          .filter((x): x is string => Boolean(x));
         const res = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -889,8 +890,8 @@ export default function MiaHomePage() {
             category,
             complaint,
             assetId: selectedAssetId || undefined,
-            message: qaSummary,
-            contextSummary: result.summary?.issue_title || ''
+            checkedSymptoms: qaList,
+            diagnosisSummary: result.summary?.issue_title || ''
           })
         });
         const json = await res.json();
@@ -932,14 +933,18 @@ export default function MiaHomePage() {
         body: JSON.stringify({
           category,
           complaint: `${complaint} (${scope === 'part' ? 'Fokus Part, Oli & Bahan Belanja' : 'Fokus Panduan Bongkar & Kendala'})`,
+          diagnosisSummary: result?.summary?.issue_title || '',
           assetId: selectedAssetId || undefined,
-          message: text,
-          history: currentMsgs.slice(-6)
+          question: text,
+          chatHistory: currentMsgs.slice(-6).map((m) => ({
+            role: m.role === 'ai' ? 'assistant' : 'user',
+            text: m.text
+          }))
         })
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Gagal membalas.');
-      setMsgs((prev) => [...prev, { role: 'ai', text: String(json.reply || 'Coba ulangi pertanyaan.') }]);
+      setMsgs((prev) => [...prev, { role: 'ai', text: String(json.answer || json.reply || 'Coba ulangi pertanyaan.') }]);
     } catch (err) {
       setMsgs((prev) => [
         ...prev,

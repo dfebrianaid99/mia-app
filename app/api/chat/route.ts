@@ -1,240 +1,213 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { GoogleGenAI } from '@google/genai';
 import { createClient } from '@supabase/supabase-js';
 
-function getServerSupabase() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+const ai = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY || ''
+});
+
+const MODEL_CANDIDATES = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+  'gemini-3.5-flash'
+];
+
+const SYSTEM_INSTRUCTION = `Kamu adalah MIA (My Intelligent Assistant), asisten teknis pribadi yang ahli di 3 bidang: Kendaraan, Elektronik, dan Rumah.
+Kamu sedang melanjutkan obrolan tanya-jawab setelah analisa diagnosa awal diberikan kepada pengguna.
+
+ATURAN WAJIB:
+1. KESELAMATAN UTAMA: Selalu ingatkan bahaya yang relevan (AC 220V, kapasitor tegangan tinggi, gas/freon, sistem rem/kemudi, bagian berputar, mesin panas).
+2. TANPA GARANSI: Jangan pernah menyebut atau menyarankan fitur maupun klaim garansi.
+3. JAWAB SPESIFIK & PRAKTIS: Langsung hubungkan jawabanmu dengan kondisi terbaru yang diceritakan pengguna, hasil diagnosa awal, dan riwayat servis unit (bila ada).
+4. JUJUR SOAL ANGKA: Hanya sebut angka pasti jika standar umum baku atau diketahui pasti (contoh: dioda silikon ~0,6–0,7 V vs LED putih/biru ~3,0–3,6 V; tegangan aki 12V sehat ~12,4–12,8 V). Jika spesifik per model dan tidak pasti, sebut sebagai estimasi umum dan sarankan cek buku servis/nameplate.
+5. BAHASA: Bahasa Indonesia yang ramah, ringkas, dan mudah dipahami pemula DIY. Jawab dalam format teks biasa rapi (maksimal ~2–4 paragraf atau poin singkat).`;
+
+function getSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key =
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    '';
-  if (!url || !key) {
-    return {
-      client: null,
-      error: `Env Supabase belum lengkap di Vercel (URL: ${url ? 'OK' : 'KOSONG'}, KEY: ${key ? 'OK' : 'KOSONG'}).`
-    };
-  }
-  return { client: createClient(url, key), error: null };
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key);
 }
 
-export async function GET() {
-  const { client, error } = getServerSupabase();
-  if (!client) {
-    return NextResponse.json({
-      connected: false,
-      error,
-      assets: [],
-      toolbox: [],
-      shopping_list: [],
-      service_history: []
-    });
+async function generateWithFallback(promptText: string) {
+  let lastError: unknown = null;
+  for (const model of MODEL_CANDIDATES) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: [{ role: 'user', parts: [{ text: promptText }] }],
+        config: {
+          systemInstruction: SYSTEM_INSTRUCTION,
+          temperature: 0.25
+        }
+      });
+      return { response, modelUsed: model };
+    } catch (err) {
+      lastError = err;
+    }
   }
-
-  try {
-    const [assetsRes, toolboxRes, shopRes, histRes] = await Promise.all([
-      client.from('assets').select('*').order('created_at', { ascending: false }),
-      client.from('toolbox').select('*').order('category'),
-      client.from('shopping_list').select('*').order('created_at', { ascending: false }),
-      client
-        .from('service_history')
-        .select('*, assets(name, category)')
-        .order('service_date', { ascending: false })
-    ]);
-
-    const firstError =
-      assetsRes.error?.message ||
-      toolboxRes.error?.message ||
-      shopRes.error?.message ||
-      histRes.error?.message ||
-      null;
-
-    return NextResponse.json({
-      connected: !firstError,
-      error: firstError,
-      assets: assetsRes.data ?? [],
-      toolbox: toolboxRes.data ?? [],
-      shopping_list: shopRes.data ?? [],
-      service_history: histRes.data ?? []
-    });
-  } catch (err) {
-    return NextResponse.json(
-      {
-        connected: false,
-        error: err instanceof Error ? err.message : String(err),
-        assets: [],
-        toolbox: [],
-        shopping_list: [],
-        service_history: []
-      },
-      { status: 500 }
-    );
-  }
+  throw lastError ?? new Error('Semua model Gemini tidak tersedia saat ini.');
 }
 
 export async function POST(req: NextRequest) {
-  const { client, error } = getServerSupabase();
-  if (!client) {
-    return NextResponse.json({ error }, { status: 500 });
-  }
-
   try {
+    if (!process.env.GEMINI_API_KEY) {
+      return NextResponse.json(
+        { error: 'GEMINI_API_KEY belum diatur di Environment Variables Vercel.' },
+        { status: 500 }
+      );
+    }
+
     const body = await req.json();
-    const { action, payload } = body as { action: string; payload: Record<string, unknown> };
+    const {
+      mode = 'chat',
+      category = 'Kendaraan',
+      assetId,
+      complaint = '',
+      diagnosisSummary = '',
+      chatHistory = [],
+      question = '',
+      checkedSymptoms = [],
+      likelyCauses = []
+    } = body as {
+      mode?: 'chat' | 'symptom_recheck';
+      category?: string;
+      assetId?: string;
+      complaint?: string;
+      diagnosisSummary?: string;
+      chatHistory?: Array<{ role: 'user' | 'assistant'; text: string }>;
+      question?: string;
+      checkedSymptoms?: string[];
+      likelyCauses?: string[];
+    };
 
-    if (action === 'create_asset') {
-      const { data, error: dbErr } = await client
-        .from('assets')
-        .insert({
-          category: payload.category,
-          name: payload.name,
-          model_code: payload.model_code,
-          notes: payload.notes || null,
-          nameplate_url: payload.nameplate_url || null
-        })
-        .select()
-        .single();
-      if (dbErr) throw dbErr;
-      return NextResponse.json({ data });
-    }
+    if (mode === 'symptom_recheck') {
+      const checkedList = (checkedSymptoms || []).filter(Boolean);
+      if (checkedList.length === 0) {
+        return NextResponse.json({ recheck: null });
+      }
+      const recheckPrompt = `Kamu adalah MIA (asisten teknis cepat untuk ${category}).
+Keluhan awal: ${complaint || '-'}
+Ringkasan diagnosa: ${diagnosisSummary || '-'}
+Daftar kemungkinan penyebab: ${(likelyCauses || []).join(', ') || '-'}
+Gejala tambahan yang BARU DICENTANG pengguna:
+${checkedList.map((s) => `- ${s}`).join('\n')}
 
-    if (action === 'delete_asset') {
-      const { error: dbErr } = await client
-        .from('assets')
-        .delete()
-        .eq('id', payload.id);
-      if (dbErr) throw dbErr;
-      return NextResponse.json({ ok: true });
-    }
-
-    if (action === 'add_tool') {
-      const baseRow = {
-        name: payload.name,
-        category: payload.category || 'Umum',
-        owned: Boolean(payload.owned)
-      };
-
-      // Coba simpan dengan image_url dulu jika ada; jika kolom belum dibuat di DB, fallback tanpa image_url
-      if (payload.image_url) {
-        const withImg = await client
-          .from('toolbox')
-          .upsert({ ...baseRow, image_url: payload.image_url }, { onConflict: 'name' })
-          .select()
-          .single();
-        if (!withImg.error) {
-          return NextResponse.json({ data: withImg.data, imageColumnMissing: false });
+Tentukan penyebab yang PALING MENGARAH saat ini dan tindakan langsungnya.
+WAJIB pilih "action" dari tepat 4 kata ini: "Bersihkan", "Perbaikan", "Penggantian", atau "Pengecekan" (JANGAN pakai kata Tinggi/Sedang/Rendah).
+Jangan pernah menyebut garansi. Kembalikan HANYA JSON valid:
+{
+  "focus_cause": "Nama komponen/penyebab paling mengarah (singkat)",
+  "action": "Bersihkan | Perbaikan | Penggantian | Pengecekan",
+  "reason": "Alasan sangat ringkas (1 kalimat langsung ke inti)",
+  "immediate_step": "Langkah praktis yang bisa langsung dilakukan sekarang (1 kalimat)"
+}`;
+      let lastErr: unknown = null;
+      for (const model of MODEL_CANDIDATES) {
+        try {
+          const response = await ai.models.generateContent({
+            model,
+            contents: [{ role: 'user', parts: [{ text: recheckPrompt }] }],
+            config: {
+              responseMimeType: 'application/json',
+              temperature: 0.15,
+              maxOutputTokens: 320
+            }
+          });
+          const raw = (response.text ?? '{}')
+            .replace(/^```json\s*/i, '')
+            .replace(/^```\s*/i, '')
+            .replace(/```\s*$/i, '')
+            .trim();
+          const s = raw.indexOf('{');
+          const e = raw.lastIndexOf('}');
+          const parsed = s !== -1 && e !== -1 ? JSON.parse(raw.slice(s, e + 1)) : {};
+          return NextResponse.json({ recheck: parsed, modelUsed: model });
+        } catch (err) {
+          lastErr = err;
         }
-        const withoutImg = await client
-          .from('toolbox')
-          .upsert(baseRow, { onConflict: 'name' })
-          .select()
-          .single();
-        if (withoutImg.error) throw withoutImg.error;
-        return NextResponse.json({
-          data: { ...withoutImg.data, image_url: payload.image_url },
-          imageColumnMissing: true
-        });
+      }
+      throw lastErr ?? new Error('Gagal menjalankan analisa gejala real-time.');
+    }
+
+    const q = String(question || '').trim();
+    if (!q) {
+      return NextResponse.json(
+        { error: 'Tulis pertanyaan lanjutan terlebih dahulu.' },
+        { status: 400 }
+      );
+    }
+
+    let assetContext = `Kategori: ${category} (unit umum belum tersimpan)`;
+    let historyContext = 'Belum ada riwayat perawatan/perbaikan tersimpan untuk unit ini.';
+    let historyUsedCount = 0;
+
+    const supabase = getSupabase();
+    if (assetId && supabase) {
+      const { data: asset } = await supabase
+        .from('assets')
+        .select('category, name, model_code, notes')
+        .eq('id', assetId)
+        .single();
+      if (asset) {
+        assetContext = `Kategori: ${asset.category} | Unit: ${asset.name} | Model/Seri: ${asset.model_code} | Catatan: ${asset.notes ?? '-'}`;
       }
 
-      const { data, error: dbErr } = await client
-        .from('toolbox')
-        .upsert(baseRow, { onConflict: 'name' })
-        .select()
-        .single();
-      if (dbErr) throw dbErr;
-      return NextResponse.json({ data });
-    }
-
-    if (action === 'toggle_tool') {
-      const { data, error: dbErr } = await client
-        .from('toolbox')
-        .update({ owned: Boolean(payload.owned), updated_at: new Date().toISOString() })
-        .eq('id', payload.id)
-        .select()
-        .single();
-      if (dbErr) throw dbErr;
-      return NextResponse.json({ data });
-    }
-
-    if (action === 'delete_tool') {
-      const { error: dbErr } = await client
-        .from('toolbox')
-        .delete()
-        .eq('id', payload.id);
-      if (dbErr) throw dbErr;
-      return NextResponse.json({ ok: true });
-    }
-
-    if (action === 'add_shopping') {
-      const { data, error: dbErr } = await client
-        .from('shopping_list')
-        .insert({
-          name: payload.name,
-          estimated_price: Number(payload.estimated_price) || 0,
-          tag: payload.tag || null,
-          shopee_query: payload.shopee_query || payload.name
-        })
-        .select()
-        .single();
-      if (dbErr) throw dbErr;
-      return NextResponse.json({ data });
-    }
-
-    if (action === 'delete_shopping') {
-      const { error: dbErr } = await client
-        .from('shopping_list')
-        .delete()
-        .eq('id', payload.id);
-      if (dbErr) throw dbErr;
-      return NextResponse.json({ ok: true });
-    }
-
-    if (action === 'create_history') {
-      const { data, error: dbErr } = await client
+      const { data: histRows } = await supabase
         .from('service_history')
-        .insert({
-          asset_id: payload.asset_id || null,
-          action_taken: payload.action_taken,
-          part_used: payload.part_used || null,
-          brand_used: payload.brand_used || null,
-          total_cost: Number(payload.total_cost) || 0,
-          personal_tip: payload.personal_tip || null,
-          receipt_photo_url: payload.receipt_photo_url || null
-        })
-        .select('*, assets(name, category)')
-        .single();
-      if (dbErr) throw dbErr;
-      return NextResponse.json({ data });
-    }
+        .select('service_date, summary, cost_total, notes')
+        .eq('asset_id', assetId)
+        .order('service_date', { ascending: false })
+        .limit(10);
 
-    if (action === 'save_spec') {
-      const { error } = await supabase.from('spec_references').insert({
-        category: payload?.category || 'Kendaraan',
-        model_code: payload?.model_code || 'UMUM',
-        parameter_name: payload?.parameter_name || '',
-        unit: payload?.unit || '',
-        std_label: payload?.std_label || '',
-        min_ok: payload?.min_ok ?? null,
-        max_ok: payload?.max_ok ?? null,
-        verification_status: payload?.verification_status || 'SUMBER_TEKNISI',
-        source_url: payload?.source_url || null
-      });
-      if (error) {
-        return NextResponse.json({ error: error.message }, { status: 400 });
+      if (histRows && histRows.length > 0) {
+        historyUsedCount = histRows.length;
+        historyContext = histRows
+          .map(
+            (h) =>
+              `- [${h.service_date ?? 'Tanggal ?'}] ${h.summary ?? '-'}` +
+              (h.notes ? ` (Catatan: ${h.notes})` : '') +
+              (h.cost_total != null ? ` · Biaya Rp${h.cost_total}` : '')
+          )
+          .join('\n');
       }
-      return NextResponse.json({ ok: true });
     }
 
-    if (action === 'delete_history') {
-      const { error: dbErr } = await client
-        .from('service_history')
-        .delete()
-        .eq('id', payload.id);
-      if (dbErr) throw dbErr;
-      return NextResponse.json({ ok: true });
+    const transcript = (Array.isArray(chatHistory) ? chatHistory.slice(-8) : [])
+      .map((m) => `${m.role === 'user' ? 'Pengguna' : 'MIA'}: ${m.text}`)
+      .join('\n');
+
+    const promptText = [
+      `IDENTITAS UNIT:\n${assetContext}`,
+      `RIWAYAT PERAWATAN/PERBAIKAN TERAKHIR:\n${historyContext}`,
+      `KELUHAN AWAL:\n${complaint || '-'}`,
+      `RINGKASAN DIAGNOSA AWAL:\n${diagnosisSummary || '-'}`,
+      transcript ? `PERCAKAPAN SEBELUMNYA:\n${transcript}` : '',
+      `PERTANYAAN LANJUTAN PENGGUNA:\n${q}`
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    const { response, modelUsed } = await generateWithFallback(promptText);
+    const answer = (response.text ?? '').trim();
+
+    if (!answer) {
+      throw new Error('Respons AI kosong, coba ulangi pertanyaan.');
     }
 
-    return NextResponse.json({ error: `Action tidak dikenal: ${action}` }, { status: 400 });
+    return NextResponse.json({
+      answer,
+      modelUsed,
+      historyUsedCount
+    });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ error: msg }, { status: 500 });
+    console.error('MIA follow-up chat error:', err);
+    const detail = err instanceof Error ? err.message : String(err);
+    return NextResponse.json(
+      { error: `Gagal memproses tanya-jawab lanjutan: ${detail}` },
+      { status: 500 }
+    );
   }
 }

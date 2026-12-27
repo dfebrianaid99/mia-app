@@ -4,37 +4,38 @@ import { createClient } from '@supabase/supabase-js';
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
 
+const supabaseKey =
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+  '';
+
 const supabase =
-  process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
-    ? createClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL,
-        process.env.SUPABASE_SERVICE_ROLE_KEY
-      )
+  process.env.NEXT_PUBLIC_SUPABASE_URL && supabaseKey
+    ? createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, supabaseKey)
     : null;
 
 const SUPPORTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-// Urutan engine AI dari paling cerdas ke paling ringan (auto-fallback)
 const MODEL_CANDIDATES = [
   'gemini-3.5-flash',
   'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite'
 ];
 
-// Aktifkan Search Grounding hanya jika ENABLE_GOOGLE_SEARCH="true" di env Vercel
 const USE_GOOGLE_SEARCH = process.env.ENABLE_GOOGLE_SEARCH === 'true';
 
 const MIA_SYSTEM_PROMPT = `
 Kamu adalah MIA (My Intelligent Assistant), asisten teknis pribadi ahli untuk perbaikan, perawatan, dan penggantian spare part di 3 kategori: Kendaraan, Elektronik, dan Rumah.
 
 ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
-1. KESELAMATAN UTAMA: Selalu beri safety_alert yang konkret dan tegas (risiko sengatan AC 220V, pengosongan kapasitor tegangan tinggi, kebocoran gas/freon, sistem rem/kemudi, atau mesin panas).
+1. KESELAMATAN UTAMA: Selalu beri safety_alert yang konkret dan tegas (risiko sengatan AC 220V, pengosongan kapasitor tegangan tinggi, kebocoran gas/freon, sistem rem/kemudi, finger trap pada bagian berputar, atau mesin panas).
 2. TANPA GARANSI: Jangan pernah menyebut, menyarankan, atau mengasumsikan fitur atau klaim garansi.
-3. DIAGNOSA SPESIFIK: Jangan beri jawaban generik. Sebutkan kemungkinan penyebab berurutan dari yang paling sering terjadi sampai lanjutan, lengkap dengan gejala pembeda dan langkah uji terukur.
-4. ANTI-HALUSINASI: DILARANG mengarang angka torsi, resistansi, tegangan, atau kode part OEM. Jika tidak benar-benar yakin sesuai standar pabrikan/datasheet, wajib isi verification_status = "BELUM_TERVERIFIKASI" dan std_label = "Belum terverifikasi — cek buku servis / nameplate".
-5. AKURASI KOMPONEN: Pisahkan karakteristik komponen dengan tepat (contoh: dioda silikon ~0,6–0,7 V vs LED putih/biru ~3,0–3,6 V; jangan dicampur).
-6. SPARE PART 3 KELAS: Berikan opsi "Orisinil Pabrikan", "Aftermarket Grade A", dan "Ekonomis", lengkap dengan istilah lokal bengkel/toko, tips anti-KW, dan kata kunci pencarian Shopee yang akurat.
-7. BAHASA: Gunakan Bahasa Indonesia yang jelas, praktis, dan ramah untuk pengguna DIY.
+3. KEYAKINAN AWAL KONSERVATIF: Isi summary.base_confidence antara 25 sampai 40 (jangan langsung tinggi di awal!) karena gejala masih perlu dikonfirmasi lewat quick_checks.
+4. PERTANYAAN CEK GEJALA (quick_checks): Wajib berikan 4 sampai 5 pertanyaan pemeriksaan lanjutan yang SANGAT SPESIFIK dan terukur (bukan pertanyaan umum). Total weight ke-4/5 pertanyaan sebaiknya sekitar 55–65 sehingga bila semuanya terkonfirmasi, keyakinan naik bertahap ke ~85–95%.
+5. DIAGNOSA TELITI & ANGKA PASTI: Hanya cantumkan angka spesifikasi (torsi, tegangan, resistansi, tebal/lebar minimum, kode part OEM) yang benar-benar pasti dan sesuai model. DILARANG mengarang angka. Jika tidak yakin 100%, isi verification_status = "BELUM_TERVERIFIKASI", std_label = "Belum terverifikasi — cek buku servis / nameplate", dan biarkan min_ok / max_ok / warn_low = null.
+6. AKURASI KOMPONEN: Pisahkan karakteristik komponen dengan tepat (contoh: dioda silikon ~0,6–0,7 V vs LED putih/biru ~3,0–3,6 V; jangan dicampur).
+7. SPARE PART 3 KELAS: Berikan opsi "Orisinil Pabrikan", "Aftermarket Grade A", dan "Ekonomis", lengkap dengan istilah lokal bengkel/toko, tips anti-KW, dan kata kunci pencarian Shopee yang akurat.
+8. BAHASA: Gunakan Bahasa Indonesia yang jelas, teliti, praktis, dan ramah untuk pengguna DIY.
 
 Kembalikan HANYA JSON valid dengan struktur persis berikut:
 {
@@ -42,11 +43,11 @@ Kembalikan HANYA JSON valid dengan struktur persis berikut:
     "issue_title": "",
     "severity": "Rendah | Sedang | Tinggi",
     "safety_alert": "",
-    "base_confidence": 60,
+    "base_confidence": 30,
     "decision_label": "DIY | Teknisi | Ganti Baru",
     "decision_reason": ""
   },
-  "quick_checks": [{ "question": "", "weight": 15 }],
+  "quick_checks": [{ "question": "", "weight": 14 }],
   "likely_causes": [{ "name": "", "detail": "", "probability": "Tinggi | Sedang | Rendah" }],
   "references": {
     "tier": "RESMI_MANUAL | DATASHEET | SUMBER_TEKNISI | BELUM_TERVERIFIKASI",
@@ -118,7 +119,7 @@ async function generateWithBestModel(parts: Array<Record<string, unknown>>) {
     try {
       const config: Record<string, unknown> = {
         systemInstruction: MIA_SYSTEM_PROMPT,
-        temperature: 0.2
+        temperature: 0.15
       };
 
       if (USE_GOOGLE_SEARCH) {
@@ -194,7 +195,7 @@ export async function POST(req: NextRequest) {
       {
         text: `Identitas Aset:\n${assetContext}\n\nKeluhan Pengguna:\n${
           complaint || 'Analisis kerusakan dari foto yang dilampirkan.'
-        }\n\nBerikan analisa teknis lengkap dan kembalikan HANYA JSON valid.`
+        }\n\nBerikan analisa teknis yang teliti dengan base_confidence awal konservatif (25–40%) dan 4–5 pertanyaan cek gejala spesifik. Kembalikan HANYA JSON valid.`
       }
     ];
 
@@ -205,6 +206,14 @@ export async function POST(req: NextRequest) {
     const { response, modelUsed } = await generateWithBestModel(parts);
 
     const aiJson = extractJson(response.text ?? '{}');
+    // Jaga agar keyakinan awal selalu konservatif (20–40%) sebelum cek gejala dicentang
+    if (aiJson?.summary) {
+      const rawBase = Number(aiJson.summary.base_confidence);
+      aiJson.summary.base_confidence = Number.isFinite(rawBase)
+        ? Math.min(40, Math.max(20, Math.round(rawBase)))
+        : 30;
+    }
+
     const groundingChunks =
       response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
     const verifiedSources = groundingChunks
@@ -222,7 +231,7 @@ export async function POST(req: NextRequest) {
           asset_id: assetId,
           complaint: complaint || 'Analisis foto gejala',
           ai_result_json: aiJson,
-          confidence_score: aiJson?.summary?.base_confidence ?? 60
+          confidence_score: aiJson?.summary?.base_confidence ?? 30
         })
         .select('id')
         .single();

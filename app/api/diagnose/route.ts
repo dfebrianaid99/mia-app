@@ -32,7 +32,7 @@ ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
 2. TANPA GARANSI: Jangan pernah menyebut, menyarankan, atau mengasumsikan fitur atau klaim garansi.
 3. KEYAKINAN AWAL KONSERVATIF: Isi summary.base_confidence antara 25 sampai 40 (jangan langsung tinggi di awal!) karena gejala masih perlu dikonfirmasi lewat quick_checks.
 4. PERTANYAAN CEK GEJALA (quick_checks): Wajib berikan 4 sampai 5 pertanyaan pemeriksaan lanjutan yang SANGAT SPESIFIK dan terukur (bukan pertanyaan umum). Total weight ke-4/5 pertanyaan sebaiknya sekitar 55–65 sehingga bila semuanya terkonfirmasi, keyakinan naik bertahap ke ~85–95%.
-5. DIAGNOSA TELITI & ANGKA PASTI: Hanya cantumkan angka spesifikasi (torsi, tegangan, resistansi, tebal/lebar minimum, kode part OEM) yang benar-benar pasti dan sesuai model. DILARANG mengarang angka. Jika tidak yakin 100%, isi verification_status = "BELUM_TERVERIFIKASI", std_label = "Belum terverifikasi — cek buku servis / nameplate", dan biarkan min_ok / max_ok / warn_low = null.
+5. DIAGNOSA TELITI, ANGKA BERGUNA & STATUS JUJUR: (a) Untuk standar umum yang sudah baku di dunia bengkel/elektronik/rumah (mis. tekanan angin ban motor matic depan ~28–30 psi / belakang ~31–33 psi, tegangan aki 12V sehat ~12,4–12,8 V, dioda silikon ~0,6–0,7 V, LED putih/biru ~3,0–3,6 V, listrik rumah ~220 V ±10%), WAJIB isi min_ok, max_ok, std_label, dan isi verification_status = "DATASHEET" atau "SUMBER_TEKNISI" (jangan dibiarkan kosong/BELUM_TERVERIFIKASI!). (b) Untuk spesifikasi spesifik per model yang belum dicek di buku servis resmi (mis. torsi baut/celah komstir/tebal kampas model tertentu), isi rentang acuan umum bengkel di std_label, min_ok, max_ok bila masuk akal, dan tandai verification_status = "ESTIMASI_UMUM" disertai catatan agar tetap dicek di buku servis unit. (c) Gunakan "RESMI_MANUAL" hanya bila angka benar-benar sesuai manual resmi OEM. Gunakan "BELUM_TERVERIFIKASI" hanya bila memang tidak ada acuan umum yang aman. (d) WAJIB isi "low_meaning" (apa akibat/artinya jika hasil ukur di bawah standar) dan "high_meaning" (apa akibat/artinya jika hasil ukur di atas standar) dalam bahasa Indonesia yang awam dan mudah dipahami.
 6. AKURASI KOMPONEN: Pisahkan karakteristik komponen dengan tepat (contoh: dioda silikon ~0,6–0,7 V vs LED putih/biru ~3,0–3,6 V; jangan dicampur).
 7. SPARE PART 3 KELAS: Berikan opsi "Orisinil Pabrikan", "Aftermarket Grade A", dan "Ekonomis", lengkap dengan istilah lokal bengkel/toko, tips anti-KW, dan kata kunci pencarian Shopee yang akurat.
 8. BAHASA: Gunakan Bahasa Indonesia yang jelas, teliti, praktis, dan ramah untuk pengguna DIY.
@@ -50,7 +50,7 @@ Kembalikan HANYA JSON valid dengan struktur persis berikut:
   "quick_checks": [{ "question": "", "weight": 14 }],
   "likely_causes": [{ "name": "", "detail": "", "probability": "Tinggi | Sedang | Rendah" }],
   "references": {
-    "tier": "RESMI_MANUAL | DATASHEET | SUMBER_TEKNISI | BELUM_TERVERIFIKASI",
+    "tier": "RESMI_MANUAL | DATASHEET | SUMBER_TEKNISI | ESTIMASI_UMUM | BELUM_TERVERIFIKASI",
     "title": "",
     "summary": "",
     "url": ""
@@ -64,7 +64,9 @@ Kembalikan HANYA JSON valid dengan struktur persis berikut:
     "max_ok": null,
     "warn_low": null,
     "direction": "range",
-    "verification_status": "BELUM_TERVERIFIKASI",
+    "low_meaning": "Arti singkat bila angka di bawah standar (bahasa awam)",
+    "high_meaning": "Arti singkat bila angka di atas standar (bahasa awam)",
+    "verification_status": "SUMBER_TEKNISI",
     "source_url": ""
   }],
   "tools_needed": { "disassembly": [], "measuring": [] },
@@ -180,6 +182,8 @@ export async function POST(req: NextRequest) {
     }
 
     let assetContext = 'Aset umum (belum ada kode model tersimpan)';
+    let historyContext = 'Belum ada riwayat perawatan/perbaikan tersimpan untuk unit ini.';
+    let historyUsedCount = 0;
     if (assetId && supabase) {
       const { data: asset } = await supabase
         .from('assets')
@@ -189,13 +193,32 @@ export async function POST(req: NextRequest) {
       if (asset) {
         assetContext = `Kategori: ${asset.category} | Unit: ${asset.name} | Model/Seri: ${asset.model_code} | Catatan: ${asset.notes ?? '-'}`;
       }
+
+      const { data: histRows } = await supabase
+        .from('service_history')
+        .select('service_date, summary, cost_total, notes')
+        .eq('asset_id', assetId)
+        .order('service_date', { ascending: false })
+        .limit(10);
+
+      if (histRows && histRows.length > 0) {
+        historyUsedCount = histRows.length;
+        historyContext = histRows
+          .map(
+            (h) =>
+              `- [${h.service_date ?? 'Tanggal ?'}] ${h.summary ?? '-'}` +
+              (h.notes ? ` (Catatan: ${h.notes})` : '') +
+              (h.cost_total != null ? ` · Biaya Rp${h.cost_total}` : '')
+          )
+          .join('\n');
+      }
     }
 
     const parts: Array<Record<string, unknown>> = [
       {
-        text: `Identitas Aset:\n${assetContext}\n\nKeluhan Pengguna:\n${
+        text: `Identitas Aset:\n${assetContext}\n\nRiwayat Perawatan / Perbaikan Sebelumnya:\n${historyContext}\n\nKeluhan Pengguna:\n${
           complaint || 'Analisis kerusakan dari foto yang dilampirkan.'
-        }\n\nBerikan analisa teknis yang teliti dengan base_confidence awal konservatif (25–40%) dan 4–5 pertanyaan cek gejala spesifik. Kembalikan HANYA JSON valid.`
+        }\n\nGunakan riwayat di atas bila relevan agar analisa semakin tepat (misalnya komponen yang sudah lama belum diservis atau baru diganti). Berikan analisa teknis yang teliti dengan base_confidence awal konservatif (25–40%) dan 4–5 pertanyaan cek gejala spesifik. Kembalikan HANYA JSON valid.`
       }
     ];
 
@@ -243,6 +266,7 @@ export async function POST(req: NextRequest) {
       modelUsed,
       searchEnabled: USE_GOOGLE_SEARCH,
       diagnosis: aiJson,
+      historyUsedCount,
       verifiedSources
     });
   } catch (err) {

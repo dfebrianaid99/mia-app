@@ -7,9 +7,9 @@ const ai = new GoogleGenAI({
 });
 
 const MODEL_CANDIDATES = [
-  'gemini-3.5-flash',
   'gemini-3.5-flash-lite',
-  'gemini-3.1-flash-lite'
+  'gemini-3.1-flash-lite',
+  'gemini-3.5-flash'
 ];
 
 const SYSTEM_INSTRUCTION = `Kamu adalah MIA (My Intelligent Assistant), asisten teknis pribadi yang ahli di 3 bidang: Kendaraan, Elektronik, dan Rumah.
@@ -62,20 +62,76 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const {
+      mode = 'chat',
       category = 'Kendaraan',
       assetId,
       complaint = '',
       diagnosisSummary = '',
       chatHistory = [],
-      question = ''
+      question = '',
+      checkedSymptoms = [],
+      likelyCauses = []
     } = body as {
+      mode?: 'chat' | 'symptom_recheck';
       category?: string;
       assetId?: string;
       complaint?: string;
       diagnosisSummary?: string;
       chatHistory?: Array<{ role: 'user' | 'assistant'; text: string }>;
       question?: string;
+      checkedSymptoms?: string[];
+      likelyCauses?: string[];
     };
+
+    if (mode === 'symptom_recheck') {
+      const checkedList = (checkedSymptoms || []).filter(Boolean);
+      if (checkedList.length === 0) {
+        return NextResponse.json({ recheck: null });
+      }
+      const recheckPrompt = `Kamu adalah MIA (asisten teknis cepat untuk ${category}).
+Keluhan awal: ${complaint || '-'}
+Ringkasan diagnosa: ${diagnosisSummary || '-'}
+Daftar kemungkinan penyebab: ${(likelyCauses || []).join(', ') || '-'}
+Gejala tambahan yang BARU DICENTANG pengguna:
+${checkedList.map((s) => `- ${s}`).join('
+')}
+
+Tentukan penyebab yang PALING MENGARAH saat ini dan tindakan langsungnya.
+WAJIB pilih "action" dari tepat 4 kata ini: "Bersihkan", "Perbaikan", "Penggantian", atau "Pengecekan" (JANGAN pakai kata Tinggi/Sedang/Rendah).
+Jangan pernah menyebut garansi. Kembalikan HANYA JSON valid:
+{
+  "focus_cause": "Nama komponen/penyebab paling mengarah (singkat)",
+  "action": "Bersihkan | Perbaikan | Penggantian | Pengecekan",
+  "reason": "Alasan sangat ringkas (1 kalimat langsung ke inti)",
+  "immediate_step": "Langkah praktis yang bisa langsung dilakukan sekarang (1 kalimat)"
+}`;
+      let lastErr: unknown = null;
+      for (const model of MODEL_CANDIDATES) {
+        try {
+          const response = await ai.models.generateContent({
+            model,
+            contents: [{ role: 'user', parts: [{ text: recheckPrompt }] }],
+            config: {
+              responseMimeType: 'application/json',
+              temperature: 0.15,
+              maxOutputTokens: 320
+            }
+          });
+          const raw = (response.text ?? '{}')
+            .replace(/^```json\s*/i, '')
+            .replace(/^```\s*/i, '')
+            .replace(/```\s*$/i, '')
+            .trim();
+          const s = raw.indexOf('{');
+          const e = raw.lastIndexOf('}');
+          const parsed = s !== -1 && e !== -1 ? JSON.parse(raw.slice(s, e + 1)) : {};
+          return NextResponse.json({ recheck: parsed, modelUsed: model });
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr ?? new Error('Gagal menjalankan analisa gejala real-time.');
+    }
 
     const q = String(question || '').trim();
     if (!q) {

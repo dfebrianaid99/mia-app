@@ -536,7 +536,7 @@ export default function MiaHomePage() {
             category,
             assetId: selectedAssetId || undefined,
             complaint: `[${category}] ${complaint}`.trim(),
-            diagnosisSummary: result.summary?.title || '',
+            diagnosisSummary: result.summary?.issue_title || '',
             checkedSymptoms: picked,
             likelyCauses: (result.likely_causes || []).map((c) => c.name)
           })
@@ -628,9 +628,9 @@ export default function MiaHomePage() {
     setChatLoading(true);
     try {
       const diagSummary = [
-        result.summary?.title ? `Judul: ${result.summary.title}` : '',
+        result.summary?.issue_title ? `Judul: ${result.summary.issue_title}` : '',
         result.summary?.decision_label ? `Keputusan awal: ${result.summary.decision_label}` : '',
-        result.summary?.overview ? `Ringkasan: ${result.summary.overview}` : ''
+        result.summary?.decision_reason ? `Ringkasan: ${result.summary.decision_reason}` : ''
       ]
         .filter(Boolean)
         .join(' | ');
@@ -1455,13 +1455,13 @@ export default function MiaHomePage() {
                             Diagram Interaktif · Real-Time
                           </p>
                           <h3 className="text-sm font-extrabold text-ink-900">
-                            {result.diagram?.title || result.summary?.title || diagram.title}
+                            {result.diagram?.title || result.summary?.issue_title || diagram.title}
                           </h3>
                         </div>
                         <a
                           href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(
                             result.diagram_search_query ||
-                              `exploded view diagram ${result.summary?.title || complaint}`
+                              `exploded view diagram ${result.summary?.issue_title || complaint}`
                           )}`}
                           target="_blank"
                           rel="noreferrer"
@@ -1544,7 +1544,7 @@ export default function MiaHomePage() {
                         Cari video terbaru dari teknisi asli untuk{' '}
                         <span className="font-semibold text-ink-700">
                           {result.video_search_query ||
-                            `cara perbaiki ${result.summary?.title || complaint}`}
+                            `cara perbaiki ${result.summary?.issue_title || complaint}`}
                         </span>
                       </p>
                       <div className="grid grid-cols-2 gap-2">
@@ -1554,7 +1554,7 @@ export default function MiaHomePage() {
                             cls: 'bg-[#FF0000]/10 text-[#CC0000] border-[#FF0000]/25',
                             url: `https://www.youtube.com/results?search_query=${encodeURIComponent(
                               result.video_search_query ||
-                                `cara perbaiki ${result.summary?.title || complaint}`
+                                `cara perbaiki ${result.summary?.issue_title || complaint}`
                             )}`
                           },
                           {
@@ -1562,7 +1562,7 @@ export default function MiaHomePage() {
                             cls: 'bg-gray-900/5 text-gray-900 border-gray-300',
                             url: `https://www.tiktok.com/search?q=${encodeURIComponent(
                               result.video_search_query ||
-                                `cara perbaiki ${result.summary?.title || complaint}`
+                                `cara perbaiki ${result.summary?.issue_title || complaint}`
                             )}`
                           },
                           {
@@ -1571,7 +1571,7 @@ export default function MiaHomePage() {
                             url: `https://www.google.com/search?q=${encodeURIComponent(
                               `site:instagram.com/reel ${
                                 result.video_search_query ||
-                                result.summary?.title ||
+                                result.summary?.issue_title ||
                                 complaint
                               }`
                             )}`
@@ -1581,7 +1581,7 @@ export default function MiaHomePage() {
                             cls: 'bg-blue-50 text-blue-700 border-blue-200',
                             url: `https://www.facebook.com/search/videos/?q=${encodeURIComponent(
                               result.video_search_query ||
-                                `cara perbaiki ${result.summary?.title || complaint}`
+                                `cara perbaiki ${result.summary?.issue_title || complaint}`
                             )}`
                           }
                         ].map((vid) => (

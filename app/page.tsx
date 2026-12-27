@@ -500,6 +500,7 @@ export default function MiaHomePage() {
     immediate_step?: string;
   } | null>(null);
   const [recheckLoading, setRecheckLoading] = useState(false);
+  const [recheckError, setRecheckError] = useState('');
   const [activeNodeIdx, setActiveNodeIdx] = useState<number>(0);
   const [savedSpecIdx, setSavedSpecIdx] = useState<Record<number, boolean>>({});
   const [postChecks, setPostChecks] = useState<Record<number, boolean>>({});
@@ -585,6 +586,7 @@ export default function MiaHomePage() {
 
     if (picked.length === 0) {
       setLiveRecheck(null);
+      setRecheckError('');
       setActiveNodeIdx(0);
       setSavedSpecIdx({});
       setRecheckLoading(false);
@@ -608,11 +610,17 @@ export default function MiaHomePage() {
           })
         });
         const json = await res.json();
-        if (res.ok && json.recheck) {
-          setLiveRecheck(json.recheck);
+        if (!res.ok) {
+          throw new Error(json.error || 'Gagal menganalisa jawaban interaktif.');
         }
-      } catch {
-        // Diamkan error jaringan sementara agar pengalaman centang tetap mulus
+        if (json.recheck) {
+          setLiveRecheck(json.recheck);
+          setRecheckError('');
+        }
+      } catch (err) {
+        setRecheckError(
+          err instanceof Error ? err.message : 'Gagal menghubungi AI untuk analisa jawaban.'
+        );
       } finally {
         setRecheckLoading(false);
       }
@@ -895,6 +903,43 @@ export default function MiaHomePage() {
       showToast(err instanceof Error ? err.message : 'Gagal menyimpan ke Riwayat');
     } finally {
       setSavingQuickHist(false);
+    }
+  }
+
+  async function runManualRecheck() {
+    if (!result?.quick_checks?.length) return;
+    const picked = result.quick_checks
+      .map((q, idx) => (selectedAnswers[idx] ? `${q.question} → Jawaban: ${selectedAnswers[idx]}` : ''))
+      .filter(Boolean);
+    if (picked.length === 0) {
+      showToast('Pilih minimal 1 jawaban terlebih dahulu.');
+      return;
+    }
+    setRecheckLoading(true);
+    setRecheckError('');
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'symptom_recheck',
+          category,
+          assetId: selectedAssetId || undefined,
+          complaint: `[${category}] ${complaint}`.trim(),
+          diagnosisSummary: result.summary?.issue_title || '',
+          checkedSymptoms: picked,
+          likelyCauses: (result.likely_causes || []).map((c) => c.name)
+        })
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Gagal menganalisa jawaban.');
+      if (json.recheck) setLiveRecheck(json.recheck);
+    } catch (err) {
+      setRecheckError(
+        err instanceof Error ? err.message : 'Gagal menghubungi AI untuk analisa jawaban.'
+      );
+    } finally {
+      setRecheckLoading(false);
     }
   }
 
@@ -1491,6 +1536,26 @@ export default function MiaHomePage() {
                             );
                           })}
                         </div>
+
+                        <button
+                          type="button"
+                          onClick={runManualRecheck}
+                          disabled={recheckLoading || Object.values(selectedAnswers).filter(Boolean).length === 0}
+                          className="w-full rounded-xl mia-btn-primary text-white px-3 py-2 text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-50"
+                        >
+                          {recheckLoading ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Sparkles className="w-3.5 h-3.5" />
+                          )}
+                          {recheckLoading ? 'AI sedang menganalisa...' : 'Analisa Semua Jawaban'}
+                        </button>
+
+                        {recheckError && (
+                          <p className="text-[11px] text-red-700 bg-red-50 border border-red-200 rounded-xl px-2.5 py-2">
+                            {recheckError}
+                          </p>
+                        )}
 
                         {(recheckLoading || liveRecheck) && (
                           <div className="rounded-2xl bg-orange-50 border border-brand-200 p-3 space-y-1.5">

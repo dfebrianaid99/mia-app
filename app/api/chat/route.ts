@@ -1,0 +1,158 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { GoogleGenAI } from '@google/genai';
+import { createClient } from '@supabase/supabase-js';
+
+const ai = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY || ''
+});
+
+const MODEL_CANDIDATES = [
+  'gemini-3.5-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite'
+];
+
+const SYSTEM_INSTRUCTION = `Kamu adalah MIA (My Intelligent Assistant), asisten teknis pribadi yang ahli di 3 bidang: Kendaraan, Elektronik, dan Rumah.
+Kamu sedang melanjutkan obrolan tanya-jawab setelah analisa diagnosa awal diberikan kepada pengguna.
+
+ATURAN WAJIB:
+1. KESELAMATAN UTAMA: Selalu ingatkan bahaya yang relevan (AC 220V, kapasitor tegangan tinggi, gas/freon, sistem rem/kemudi, bagian berputar, mesin panas).
+2. TANPA GARANSI: Jangan pernah menyebut atau menyarankan fitur maupun klaim garansi.
+3. JAWAB SPESIFIK & PRAKTIS: Langsung hubungkan jawabanmu dengan kondisi terbaru yang diceritakan pengguna, hasil diagnosa awal, dan riwayat servis unit (bila ada).
+4. JUJUR SOAL ANGKA: Hanya sebut angka pasti jika standar umum baku atau diketahui pasti (contoh: dioda silikon ~0,6–0,7 V vs LED putih/biru ~3,0–3,6 V; tegangan aki 12V sehat ~12,4–12,8 V). Jika spesifik per model dan tidak pasti, sebut sebagai estimasi umum dan sarankan cek buku servis/nameplate.
+5. BAHASA: Bahasa Indonesia yang ramah, ringkas, dan mudah dipahami pemula DIY. Jawab dalam format teks biasa rapi (maksimal ~2–4 paragraf atau poin singkat).`;
+
+function getSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key);
+}
+
+async function generateWithFallback(promptText: string) {
+  let lastError: unknown = null;
+  for (const model of MODEL_CANDIDATES) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: [{ role: 'user', parts: [{ text: promptText }] }],
+        config: {
+          systemInstruction: SYSTEM_INSTRUCTION,
+          temperature: 0.25
+        }
+      });
+      return { response, modelUsed: model };
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError ?? new Error('Semua model Gemini tidak tersedia saat ini.');
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    if (!process.env.GEMINI_API_KEY) {
+      return NextResponse.json(
+        { error: 'GEMINI_API_KEY belum diatur di Environment Variables Vercel.' },
+        { status: 500 }
+      );
+    }
+
+    const body = await req.json();
+    const {
+      category = 'Kendaraan',
+      assetId,
+      complaint = '',
+      diagnosisSummary = '',
+      chatHistory = [],
+      question = ''
+    } = body as {
+      category?: string;
+      assetId?: string;
+      complaint?: string;
+      diagnosisSummary?: string;
+      chatHistory?: Array<{ role: 'user' | 'assistant'; text: string }>;
+      question?: string;
+    };
+
+    const q = String(question || '').trim();
+    if (!q) {
+      return NextResponse.json(
+        { error: 'Tulis pertanyaan lanjutan terlebih dahulu.' },
+        { status: 400 }
+      );
+    }
+
+    let assetContext = `Kategori: ${category} (unit umum belum tersimpan)`;
+    let historyContext = 'Belum ada riwayat perawatan/perbaikan tersimpan untuk unit ini.';
+    let historyUsedCount = 0;
+
+    const supabase = getSupabase();
+    if (assetId && supabase) {
+      const { data: asset } = await supabase
+        .from('assets')
+        .select('category, name, model_code, notes')
+        .eq('id', assetId)
+        .single();
+      if (asset) {
+        assetContext = `Kategori: ${asset.category} | Unit: ${asset.name} | Model/Seri: ${asset.model_code} | Catatan: ${asset.notes ?? '-'}`;
+      }
+
+      const { data: histRows } = await supabase
+        .from('service_history')
+        .select('service_date, summary, cost_total, notes')
+        .eq('asset_id', assetId)
+        .order('service_date', { ascending: false })
+        .limit(10);
+
+      if (histRows && histRows.length > 0) {
+        historyUsedCount = histRows.length;
+        historyContext = histRows
+          .map(
+            (h) =>
+              `- [${h.service_date ?? 'Tanggal ?'}] ${h.summary ?? '-'}` +
+              (h.notes ? ` (Catatan: ${h.notes})` : '') +
+              (h.cost_total != null ? ` · Biaya Rp${h.cost_total}` : '')
+          )
+          .join('\n');
+      }
+    }
+
+    const transcript = (Array.isArray(chatHistory) ? chatHistory.slice(-8) : [])
+      .map((m) => `${m.role === 'user' ? 'Pengguna' : 'MIA'}: ${m.text}`)
+      .join('\n');
+
+    const promptText = [
+      `IDENTITAS UNIT:\n${assetContext}`,
+      `RIWAYAT PERAWATAN/PERBAIKAN TERAKHIR:\n${historyContext}`,
+      `KELUHAN AWAL:\n${complaint || '-'}`,
+      `RINGKASAN DIAGNOSA AWAL:\n${diagnosisSummary || '-'}`,
+      transcript ? `PERCAKAPAN SEBELUMNYA:\n${transcript}` : '',
+      `PERTANYAAN LANJUTAN PENGGUNA:\n${q}`
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    const { response, modelUsed } = await generateWithFallback(promptText);
+    const answer = (response.text ?? '').trim();
+
+    if (!answer) {
+      throw new Error('Respons AI kosong, coba ulangi pertanyaan.');
+    }
+
+    return NextResponse.json({
+      answer,
+      modelUsed,
+      historyUsedCount
+    });
+  } catch (err) {
+    console.error('MIA follow-up chat error:', err);
+    const detail = err instanceof Error ? err.message : String(err);
+    return NextResponse.json(
+      { error: `Gagal memproses tanya-jawab lanjutan: ${detail}` },
+      { status: 500 }
+    );
+  }
+}

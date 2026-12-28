@@ -408,6 +408,12 @@ interface DiagnosisResult {
   tools_needed?: { disassembly?: string[]; measuring?: string[] };
   diagram_search_query?: string;
   video_search_query?: string;
+  wiring_diagram?: {
+    title?: string;
+    subtitle?: string;
+    nodes?: Array<{ label?: string; sub?: string }>;
+    wires?: Array<{ color_hex?: string; name?: string; path?: string; fn?: string; probe?: string }>;
+  };
   diagram?: { title?: string; nodes?: DiagramNode[] };
   work_steps?: WorkStep[];
   post_repair_checks?: string[];
@@ -652,6 +658,24 @@ export default function MiaHomePage() {
   const [partChat, setPartChat] = useState<ChatMsg[]>([]);
   const [partChatInput, setPartChatInput] = useState('');
   const [partChatLoading, setPartChatLoading] = useState(false);
+
+  // MIA v3: AI di semua menu & tab + Wiring Diagram terpisah
+  const [wiringZoom, setWiringZoom] = useState(false);
+  const [wiringPhotoUrl, setWiringPhotoUrl] = useState('');
+  const [wiringAiNote, setWiringAiNote] = useState('');
+  const [wiringAiLoading, setWiringAiLoading] = useState(false);
+  const [analisaAiNote, setAnalisaAiNote] = useState('');
+  const [analisaAiLoading, setAnalisaAiLoading] = useState(false);
+  const [measAiNotes, setMeasAiNotes] = useState<Record<number, string>>({});
+  const [measAiLoadingIdx, setMeasAiLoadingIdx] = useState<number | null>(null);
+  const [partAiCheck, setPartAiCheck] = useState('');
+  const [partAiLoading, setPartAiLoading] = useState(false);
+  const [assetAiNotes, setAssetAiNotes] = useState<Record<string, string>>({});
+  const [assetAiLoadingId, setAssetAiLoadingId] = useState<string | null>(null);
+  const [catalogAiNote, setCatalogAiNote] = useState('');
+  const [catalogAiLoading, setCatalogAiLoading] = useState(false);
+  const [historyAiNote, setHistoryAiNote] = useState('');
+  const [historyAiLoading, setHistoryAiLoading] = useState(false);
 
   // Supabase data
   const [dbConnected, setDbConnected] = useState<boolean | null>(null);
@@ -913,6 +937,36 @@ export default function MiaHomePage() {
       }
     },
     [result, category, complaint, selectedAssetId]
+  );
+
+  const askMiaQuickAI = useCallback(
+    async (opts: {
+      cat?: string;
+      comp?: string;
+      summary?: string;
+      assetId?: string;
+      question: string;
+      imageBase64?: string | null;
+      imageMimeType?: string | null;
+    }) => {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category: opts.cat || category,
+          complaint: opts.comp || complaint,
+          diagnosisSummary: opts.summary || result?.summary?.issue_title || '',
+          assetId: opts.assetId || selectedAssetId || undefined,
+          question: opts.question,
+          imageBase64: opts.imageBase64 || null,
+          imageMimeType: opts.imageMimeType || null
+        })
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Gagal meminta respon AI.');
+      return String(json.answer || json.reply || 'Silakan coba ulangi pertanyaan.');
+    },
+    [category, complaint, result, selectedAssetId]
   );
 
   async function sendFollowUpChat(scope: 'guide' | 'part', text: string) {
@@ -1649,104 +1703,37 @@ export default function MiaHomePage() {
                           </div>
                         </div>
 
-                        {/* Nilai Standar vs Hasil Ukur */}
-                        {(result.spec_parameters?.length ?? 0) > 0 && (
-                          <div className="rounded-3xl mia-card p-5 space-y-3">
-                            <div>
-                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
-                                Hasil Pemeriksaan
-                              </p>
-                              <h3 className="text-[14px] font-extrabold text-ink-900">
-                                Nilai Standar vs Hasil Ukur
-                              </h3>
-                            </div>
-                            {result.spec_parameters!.map((sp, idx) => {
-                              const hasNom = typeof sp.nominal === 'number' && typeof sp.tolerance === 'number';
-                              const min = hasNom ? sp.nominal! - sp.tolerance! : sp.min_ok;
-                              const max = hasNom ? sp.nominal! + sp.tolerance! : sp.max_ok;
-                              const raw = measurements[idx] ?? '';
-                              const num = raw !== '' ? Number(raw) : NaN;
-                              let stLabel = 'Belum diukur';
-                              let note = '';
-                              if (!Number.isNaN(num) && typeof min === 'number' && typeof max === 'number') {
-                                if (num < min) {
-                                  stLabel = 'Terlalu Rendah';
-                                  note = sp.if_low || 'Di bawah rentang standar.';
-                                } else if (num > max) {
-                                  stLabel = 'Terlalu Tinggi';
-                                  note = sp.if_high || 'Di atas rentang standar.';
-                                } else {
-                                  stLabel = 'Layak Pakai';
-                                  note = 'Hasil ukur berada di rentang standar.';
-                                }
+                        <div className="rounded-3xl bg-orange-50/60 border border-brand-200 p-4 space-y-2.5">
+                          <button
+                            type="button"
+                            disabled={analisaAiLoading}
+                            onClick={async () => {
+                              setAnalisaAiLoading(true);
+                              try {
+                                const ans = await askMiaQuickAI({
+                                  question: `Jelaskan secara ringkas dan praktis alasan kesimpulan "${conclAction}" untuk keluhan ini serta hal paling penting yang wajib dicek pertama kali.`
+                                });
+                                setAnalisaAiNote(ans);
+                              } catch (err) {
+                                setAnalisaAiNote(err instanceof Error ? err.message : 'Gagal meminta respon AI.');
+                              } finally {
+                                setAnalisaAiLoading(false);
                               }
-                              return (
-                                <div key={idx} className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-3 space-y-2">
-                                  <div className="flex items-start justify-between gap-2">
-                                    <p className="text-[12px] font-extrabold text-ink-900">{sp.name}</p>
-                                    <span
-                                      className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${statusBadgeCls(
-                                        verifLabel(sp.verification_status)
-                                      )}`}
-                                    >
-                                      {verifLabel(sp.verification_status)}
-                                    </span>
-                                  </div>
-                                  <p className="text-[12px] font-extrabold text-[#15803D]">
-                                    Standar:{' '}
-                                    {hasNom
-                                      ? `${sp.nominal} ± ${sp.tolerance} ${sp.unit || ''}`
-                                      : sp.std_label || `${min ?? '-'} – ${max ?? '-'} ${sp.unit || ''}`}
-                                    {typeof min === 'number' && typeof max === 'number' && (
-                                      <span className="font-semibold text-ink-500">
-                                        {' '}
-                                        ({min.toFixed(2)} – {max.toFixed(2)})
-                                      </span>
-                                    )}
-                                  </p>
-                                  <div className="flex items-center gap-2">
-                                    <input
-                                      type="number"
-                                      step="0.1"
-                                      value={raw}
-                                      onChange={(e) => setMeasurements((prev) => ({ ...prev, [idx]: e.target.value }))}
-                                      placeholder={`Hasil ukur (${sp.unit || ''})`}
-                                      className="min-w-0 flex-1 min-h-[38px] rounded-xl border border-gray-200 bg-white px-3 text-[12px]"
-                                    />
-                                    <span className={`shrink-0 text-[10px] font-extrabold px-2.5 py-2 rounded-xl ${statusBadgeCls(stLabel)}`}>
-                                      {stLabel}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={async () => {
-                                        try {
-                                          await postDataAction('save_spec', {
-                                            category,
-                                            model_code: activeAsset?.model_code || formFields.brandModel || 'UMUM',
-                                            parameter_name: sp.name,
-                                            unit: sp.unit || '',
-                                            std_label: hasNom ? `${sp.nominal} ± ${sp.tolerance}` : sp.std_label || '',
-                                            min_ok: min ?? null,
-                                            max_ok: max ?? null,
-                                            verification_status: sp.verification_status || 'ESTIMASI_UMUM'
-                                          });
-                                          setSavedSpecIdx((prev) => ({ ...prev, [idx]: true }));
-                                          showToast('Standar disimpan!');
-                                        } catch (err) {
-                                          showToast(err instanceof Error ? err.message : 'Gagal simpan.');
-                                        }
-                                      }}
-                                      className="shrink-0 min-h-[38px] px-2.5 rounded-xl mia-btn-primary text-white text-[10px] font-bold"
-                                    >
-                                      {savedSpecIdx[idx] ? '✓' : 'Simpan'}
-                                    </button>
-                                  </div>
-                                  {note && <p className="text-[11px] font-semibold text-ink-700">{note}</p>}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
+                            }}
+                            className="w-full min-h-[38px] rounded-xl mia-btn-primary text-white text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                          >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            {analisaAiLoading ? 'AI sedang menganalisa...' : 'Tanya AI tentang hasil analisa ini'}
+                          </button>
+                          {analisaAiNote && (
+                            <p className="text-[12px] text-ink-800 bg-white rounded-2xl border border-brand-100 p-3 leading-[1.55]">
+                              {analisaAiNote}
+                            </p>
+                          )}
+                          <p className="text-[11px] text-ink-500 font-semibold">
+                            Bagian <span className="text-brand-700 font-bold">Standar vs Pengukuran</span> kini ada di <span className="font-bold">2. Panduan</span> tepat di bawah diagram & jalur kabel.
+                          </p>
+                        </div>
 
                         <div className="rounded-3xl mia-card p-5 space-y-3">
                           <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
@@ -2010,6 +1997,318 @@ export default function MiaHomePage() {
                             </p>
                           )}
                         </div>
+
+                        {/* KARTU B (TERPISAH): WIRING DIAGRAM & PETA WARNA KABEL */}
+                        {(() => {
+                          const defaultWiring =
+                            category === 'Elektronik'
+                              ? {
+                                  title: 'Skema Jalur Kelistrikan (Acuan Umum)',
+                                  subtitle: `${subType} • Cocokkan dengan stiker diagram bodi`,
+                                  nodes: [
+                                    { label: 'AC 220V', sub: 'Timer' },
+                                    { label: 'Kapasitor', sub: 'Start/Run' },
+                                    { label: 'Fuse', sub: 'Thermal' },
+                                    { label: 'Motor', sub: 'Utama' }
+                                  ],
+                                  wires: [
+                                    { color_hex: '#DC2626', name: 'Merah / Cokelat', path: 'Steker → Timer → Motor', fn: 'Arus utama (Fasa / L)', probe: 'Probe (+) ke kaki Timer, (−) ke Netral' },
+                                    { color_hex: '#2563EB', name: 'Biru', path: 'Steker → Fuse → Motor (Common)', fn: 'Arus balik (Netral / N)', probe: 'Cek kontinuitas Ohm (harus nyambung)' },
+                                    { color_hex: '#F97316', name: 'Oranye / Kuning', path: 'Timer → Kapasitor → Kumparan Bantu', fn: 'Penggerak awal putaran', probe: 'Ukur kapasitansi (µF) setelah dilepas' },
+                                    { color_hex: '#16A34A', name: 'Kuning-Hijau', path: 'Steker → Rangka Logam', fn: 'Pembumian (Grounding)', probe: 'Pastikan terhubung ke bodi, bukan fasa' }
+                                  ]
+                                }
+                              : {
+                                  title: 'Skema Jalur Kelistrikan & Pengapian (Acuan Umum)',
+                                  subtitle: `${subType} • Cocokkan warna kabel dengan buku servis`,
+                                  nodes: [
+                                    { label: 'Aki 12V', sub: 'DC' },
+                                    { label: 'Sekring', sub: 'Kontak' },
+                                    { label: 'Relay', sub: 'ECU / Kiprok' },
+                                    { label: 'Beban', sub: 'Starter/Koil' }
+                                  ],
+                                  wires: [
+                                    { color_hex: '#DC2626', name: 'Merah / Merah-Putih', path: 'Aki (+) → Sekring Utama → Kontak', fn: 'Arus utama 12V DC', probe: 'Probe (+) ke terminal, (−) ke massa aki' },
+                                    { color_hex: '#16A34A', name: 'Hijau / Hitam-Garis', path: 'Aki (−) → Rangka & Mesin', fn: 'Massa / Ground (−)', probe: 'Cek hambatan ke rangka (~0 Ω)' },
+                                    { color_hex: '#2563EB', name: 'Biru-Kuning / Kuning', path: 'Spul/Sensor → ECU → Koil/Starter', fn: 'Sinyal pulsa & pemicu', probe: 'Ukur tegangan saat starter ditekan' },
+                                    { color_hex: '#F97316', name: 'Oranye / Hitam', path: 'Kunci Kontak (ON) → Relay → Beban', fn: 'Arus 12V setelah kontak ON', probe: 'Harus terbaca ~12,4–12,8 V saat ON' }
+                                  ]
+                                };
+                          const wd = {
+                            title: result.wiring_diagram?.title || defaultWiring.title,
+                            subtitle: result.wiring_diagram?.subtitle || defaultWiring.subtitle,
+                            nodes: (result.wiring_diagram?.nodes?.length || 0) >= 3 ? result.wiring_diagram!.nodes!.slice(0, 4) : defaultWiring.nodes,
+                            wires: (result.wiring_diagram?.wires?.length || 0) > 0 ? result.wiring_diagram!.wires! : defaultWiring.wires
+                          };
+                          const nodePos = [
+                            { x: 56, y: 88, fill: '#FEF3C7', stroke: '#D97706' },
+                            { x: 180, y: 48, fill: '#FFEDD5', stroke: '#EA580C' },
+                            { x: 180, y: 132, fill: '#FEE2E2', stroke: '#DC2626' },
+                            { x: 304, y: 88, fill: '#DBEAFE', stroke: '#2563EB' }
+                          ];
+                          return (
+                            <div className="rounded-3xl mia-card p-4 space-y-3">
+                              <div className="flex items-start justify-between gap-2">
+                                <div>
+                                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
+                                    Wiring Diagram (Rangkaian Kelistrikan)
+                                  </p>
+                                  <h3 className="text-[14px] font-extrabold text-ink-900">{wd.title}</h3>
+                                  <p className="text-[11px] font-semibold text-ink-500">{wd.subtitle}</p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => setWiringZoom((z) => !z)}
+                                  className="shrink-0 text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-gray-100 text-ink-700"
+                                >
+                                  {wiringZoom ? 'Normal' : 'Perbesar'}
+                                </button>
+                              </div>
+
+                              <div className="overflow-x-auto no-scrollbar rounded-2xl bg-[#F8FAFC] border border-gray-200 p-2">
+                                <svg
+                                  viewBox="0 0 360 180"
+                                  className={`${wiringZoom ? 'w-[540px]' : 'w-full'} h-auto block`}
+                                  role="img"
+                                  aria-label="Wiring Diagram"
+                                >
+                                  <defs>
+                                    <marker id="arrowWireV3" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                                      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB" />
+                                    </marker>
+                                  </defs>
+                                  <path d="M 92 84 L 144 52" fill="none" stroke="#DC2626" strokeWidth="3" markerEnd="url(#arrowWireV3)" />
+                                  <path d="M 216 52 L 268 82" fill="none" stroke="#F97316" strokeWidth="3" markerEnd="url(#arrowWireV3)" />
+                                  <path d="M 92 94 L 144 128" fill="none" stroke="#2563EB" strokeWidth="3" markerEnd="url(#arrowWireV3)" />
+                                  <path d="M 216 128 L 268 96" fill="none" stroke="#16A34A" strokeWidth="2.5" strokeDasharray="5 4" />
+                                  {wd.nodes.map((n, i) => {
+                                    const pos = nodePos[i] || nodePos[0];
+                                    return (
+                                      <g key={i}>
+                                        <rect x={pos.x - 38} y={pos.y - 24} width="76" height="48" rx="12" fill={pos.fill} stroke={pos.stroke} strokeWidth="2" />
+                                        <text x={pos.x} y={pos.y - 2} textAnchor="middle" fill="#16181D" fontSize="9.5" fontWeight="800">{n.label || '-'}</text>
+                                        <text x={pos.x} y={pos.y + 12} textAnchor="middle" fill="#475569" fontSize="8" fontWeight="700">{n.sub || ''}</text>
+                                      </g>
+                                    );
+                                  })}
+                                </svg>
+                              </div>
+
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="text-[11px] font-extrabold text-ink-900">Peta Warna & Jalur Kabel</p>
+                                  <span className="text-[9.5px] font-extrabold px-2 py-0.5 rounded-full bg-[#EAB308]/18 text-[#92400E] border border-[#CA8A04]/35">
+                                    Acuan Umum
+                                  </span>
+                                </div>
+                                {wd.wires.map((w, wi) => (
+                                  <div key={wi} className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-2.5 flex items-start gap-2.5">
+                                    <span
+                                      className="mt-1 w-3.5 h-3.5 rounded-full shrink-0 border border-white shadow-sm"
+                                      style={{ backgroundColor: w.color_hex || '#64748B' }}
+                                    />
+                                    <div className="min-w-0 flex-1 text-[11px] leading-[1.45]">
+                                      <p className="font-extrabold text-ink-900">
+                                        {w.name} <span className="font-semibold text-ink-500">• {w.fn}</span>
+                                      </p>
+                                      <p className="text-ink-700">
+                                        <span className="font-bold">Jalur:</span> {w.path}
+                                      </p>
+                                      <p className="text-brand-700 font-semibold">Titik ukur: {w.probe}</p>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+
+                              <div className="grid grid-cols-2 gap-2">
+                                <label className="cursor-pointer min-h-[40px] rounded-xl mia-btn-primary text-white text-[11px] font-extrabold flex items-center justify-center gap-1.5">
+                                  <Camera className="w-3.5 h-3.5" />
+                                  <span>{wiringAiLoading ? 'Membaca...' : 'Foto Stiker Wiring'}</span>
+                                  <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      const f = e.target.files?.[0];
+                                      if (!f) return;
+                                      const reader = new FileReader();
+                                      reader.onload = async () => {
+                                        const dataUrl = String(reader.result || '');
+                                        setWiringPhotoUrl(dataUrl);
+                                        const b64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : '';
+                                        setWiringAiLoading(true);
+                                        try {
+                                          const ans = await askMiaQuickAI({
+                                            question: 'Baca foto stiker wiring diagram ini. Jelaskan jalur kabel utamanya, warna kabel, fungsi masing-masing jalur, dan di titik mana saya harus melakukan pengukuran multimeter dengan aman.',
+                                            imageBase64: b64,
+                                            imageMimeType: f.type || 'image/jpeg'
+                                          });
+                                          setWiringAiNote(ans);
+                                        } catch (err) {
+                                          setWiringAiNote(err instanceof Error ? err.message : 'Gagal membaca foto wiring.');
+                                        } finally {
+                                          setWiringAiLoading(false);
+                                        }
+                                      };
+                                      reader.readAsDataURL(f);
+                                    }}
+                                  />
+                                </label>
+                                <a
+                                  href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`wiring diagram ${formFields.brandModel || subType}`)}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="min-h-[40px] rounded-xl border border-brand-200 bg-orange-50 text-brand-700 text-[11px] font-extrabold flex items-center justify-center gap-1"
+                                >
+                                  Cari Wiring Asli <ExternalLink className="w-3 h-3" />
+                                </a>
+                              </div>
+
+                              {(wiringPhotoUrl || wiringAiNote) && (
+                                <div className="rounded-2xl bg-orange-50/70 border border-brand-200 p-3 flex items-start gap-2.5">
+                                  {wiringPhotoUrl && (
+                                    <img src={wiringPhotoUrl} alt="Foto stiker wiring" className="w-12 h-12 rounded-xl object-cover border border-white shrink-0" />
+                                  )}
+                                  <div className="min-w-0 flex-1 text-[11.5px] text-ink-800 leading-[1.5]">
+                                    <p className="font-extrabold text-brand-700">
+                                      {wiringAiLoading ? 'AI sedang membaca stiker wiring...' : 'Hasil Baca AI:'}
+                                    </p>
+                                    {wiringAiNote && <p>{wiringAiNote}</p>}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
+
+                        {/* Nilai Standar vs Hasil Ukur */}
+                        {(result.spec_parameters?.length ?? 0) > 0 && (
+                          <div className="rounded-3xl mia-card p-5 space-y-3">
+                            <div>
+                              <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
+                                Hasil Pemeriksaan
+                              </p>
+                              <h3 className="text-[14px] font-extrabold text-ink-900">
+                                Nilai Standar vs Hasil Ukur
+                              </h3>
+                            </div>
+                            {result.spec_parameters!.map((sp, idx) => {
+                              const hasNom = typeof sp.nominal === 'number' && typeof sp.tolerance === 'number';
+                              const min = hasNom ? sp.nominal! - sp.tolerance! : sp.min_ok;
+                              const max = hasNom ? sp.nominal! + sp.tolerance! : sp.max_ok;
+                              const raw = measurements[idx] ?? '';
+                              const num = raw !== '' ? Number(raw) : NaN;
+                              let stLabel = 'Belum diukur';
+                              let note = '';
+                              if (!Number.isNaN(num) && typeof min === 'number' && typeof max === 'number') {
+                                if (num < min) {
+                                  stLabel = 'Terlalu Rendah';
+                                  note = sp.if_low || 'Di bawah rentang standar.';
+                                } else if (num > max) {
+                                  stLabel = 'Terlalu Tinggi';
+                                  note = sp.if_high || 'Di atas rentang standar.';
+                                } else {
+                                  stLabel = 'Layak Pakai';
+                                  note = 'Hasil ukur berada di rentang standar.';
+                                }
+                              }
+                              return (
+                                <div key={idx} className="rounded-2xl bg-[#FAFAFC] border border-gray-100 p-3 space-y-2">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <p className="text-[12px] font-extrabold text-ink-900">{sp.name}</p>
+                                    <span
+                                      className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${statusBadgeCls(
+                                        verifLabel(sp.verification_status)
+                                      )}`}
+                                    >
+                                      {verifLabel(sp.verification_status)}
+                                    </span>
+                                  </div>
+                                  <p className="text-[12px] font-extrabold text-[#15803D]">
+                                    Standar:{' '}
+                                    {hasNom
+                                      ? `${sp.nominal} ± ${sp.tolerance} ${sp.unit || ''}`
+                                      : sp.std_label || `${min ?? '-'} – ${max ?? '-'} ${sp.unit || ''}`}
+                                    {typeof min === 'number' && typeof max === 'number' && (
+                                      <span className="font-semibold text-ink-500">
+                                        {' '}
+                                        ({min.toFixed(2)} – {max.toFixed(2)})
+                                      </span>
+                                    )}
+                                  </p>
+                                  <div className="flex items-center gap-2">
+                                    <input
+                                      type="number"
+                                      step="0.1"
+                                      value={raw}
+                                      onChange={(e) => setMeasurements((prev) => ({ ...prev, [idx]: e.target.value }))}
+                                      placeholder={`Hasil ukur (${sp.unit || ''})`}
+                                      className="min-w-0 flex-1 min-h-[38px] rounded-xl border border-gray-200 bg-white px-3 text-[12px]"
+                                    />
+                                    <span className={`shrink-0 text-[10px] font-extrabold px-2.5 py-2 rounded-xl ${statusBadgeCls(stLabel)}`}>
+                                      {stLabel}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        try {
+                                          await postDataAction('save_spec', {
+                                            category,
+                                            model_code: activeAsset?.model_code || formFields.brandModel || 'UMUM',
+                                            parameter_name: sp.name,
+                                            unit: sp.unit || '',
+                                            std_label: hasNom ? `${sp.nominal} ± ${sp.tolerance}` : sp.std_label || '',
+                                            min_ok: min ?? null,
+                                            max_ok: max ?? null,
+                                            verification_status: sp.verification_status || 'ESTIMASI_UMUM'
+                                          });
+                                          setSavedSpecIdx((prev) => ({ ...prev, [idx]: true }));
+                                          showToast('Standar disimpan!');
+                                        } catch (err) {
+                                          showToast(err instanceof Error ? err.message : 'Gagal simpan.');
+                                        }
+                                      }}
+                                      className="shrink-0 min-h-[38px] px-2.5 rounded-xl mia-btn-primary text-white text-[10px] font-bold"
+                                    >
+                                      {savedSpecIdx[idx] ? '✓' : 'Simpan'}
+                                    </button>
+                                  </div>
+                                  {note && <p className="text-[11px] font-semibold text-ink-700">{note}</p>}
+                                  <button
+                                    type="button"
+                                    disabled={measAiLoadingIdx === idx}
+                                    onClick={async () => {
+                                      setMeasAiLoadingIdx(idx);
+                                      try {
+                                        const label = sp.name || sp.parameter_name || 'Parameter';
+                                        const ans = await askMiaQuickAI({
+                                          question: raw
+                                            ? `Jelaskan arti hasil ukur "${label}" sebesar ${raw} ${sp.unit || ''} (standar ${hasNom ? `${sp.nominal} ± ${sp.tolerance}` : `${min ?? '-'}–${max ?? '-'}`} ${sp.unit || ''}) dan langkah perbaikan berikutnya.`
+                                            : `Di mana titik ukur probe multimeter untuk "${label}" dan bagaimana cara mengukurnya dengan aman?`
+                                        });
+                                        setMeasAiNotes((p) => ({ ...p, [idx]: ans }));
+                                      } catch (err) {
+                                        setMeasAiNotes((p) => ({ ...p, [idx]: err instanceof Error ? err.message : 'Gagal memuat penjelasan AI.' }));
+                                      } finally {
+                                        setMeasAiLoadingIdx(null);
+                                      }
+                                    }}
+                                    className="w-full min-h-[34px] rounded-xl bg-[#F97316]/10 border border-[#F97316]/30 text-[#C2410C] text-[10.5px] font-extrabold inline-flex items-center justify-center gap-1 disabled:opacity-60"
+                                  >
+                                    <Sparkles className="w-3 h-3" />
+                                    {measAiLoadingIdx === idx ? 'AI sedang membaca...' : 'Tanya Hasil Ukur AI'}
+                                  </button>
+                                  {measAiNotes[idx] && (
+                                    <p className="text-[11px] text-ink-700 bg-white rounded-xl border border-brand-100 p-2 leading-[1.5]">
+                                      {measAiNotes[idx]}
+                                    </p>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
 
                         {/* 2 Tombol Video Tutorial (YouTube & TikTok SAJA, transparan lembut) */}
                         <div className="rounded-3xl mia-card overflow-hidden">
@@ -2336,6 +2635,39 @@ export default function MiaHomePage() {
                           </div>
                         </div>
 
+                        {normalizedParts.length > 0 && (
+                          <div className="rounded-3xl mia-card p-5 space-y-3 border border-brand-200 bg-orange-50/40">
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">Rekomendasi Part</p>
+                                <h3 className="text-[14px] font-extrabold text-ink-900">Part yang Perlu Diganti / Disiapkan</h3>
+                              </div>
+                              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#DC2626]/12 text-[#B91C1C] border border-[#DC2626]/30">Sebelum Belanja</span>
+                            </div>
+                            <div className="space-y-2">
+                              {normalizedParts.slice(0, 4).map((p, pi) => (
+                                <div key={pi} className="rounded-2xl bg-white border border-gray-100 p-2.5 flex items-center justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <p className="text-[12px] font-extrabold text-ink-900 truncate">{p.name}</p>
+                                    <p className="text-[10.5px] text-ink-500">Prioritas: <span className="font-bold text-ink-700">{p.priority || 'Disarankan'}</span></p>
+                                  </div>
+                                  <span className="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-orange-50 text-brand-700 border border-brand-200">Rekomendasi</span>
+                                </div>
+                              ))}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDiagTab('part');
+                                window.scrollTo(0, 0);
+                              }}
+                              className="w-full min-h-[42px] rounded-2xl mia-btn-primary text-white text-[12px] font-extrabold"
+                            >
+                              Lihat Pilihan Harga & Beli di 3. Belanja →
+                            </button>
+                          </div>
+                        )}
+
                         <div className="grid grid-cols-2 gap-2">
                           <button
                             type="button"
@@ -2372,6 +2704,35 @@ export default function MiaHomePage() {
 
                     return (
                       <div className="space-y-4">
+                        <div className="rounded-3xl bg-orange-50/70 border border-brand-200 p-3.5 space-y-2">
+                          <button
+                            type="button"
+                            disabled={partAiLoading}
+                            onClick={async () => {
+                              setPartAiLoading(true);
+                              try {
+                                const names = normalizedParts.slice(0, 4).map((p) => p.name).join(', ');
+                                const ans = await askMiaQuickAI({
+                                  question: `Cek kecocokan & tips anti-KW untuk pembelian suku cadang berikut pada unit ${formFields.brandModel || subType}: ${names || 'part utama'}. Berikan tips singkat memilih Original vs Aftermarket Bagus vs Ekonomis.`
+                                });
+                                setPartAiCheck(ans);
+                              } catch (err) {
+                                setPartAiCheck(err instanceof Error ? err.message : 'Gagal memeriksa kecocokan part.');
+                              } finally {
+                                setPartAiLoading(false);
+                              }
+                            }}
+                            className="w-full min-h-[38px] rounded-xl mia-btn-primary text-white text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                          >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            {partAiLoading ? 'AI sedang mengecek...' : 'Cek Kecocokan Part dengan AI'}
+                          </button>
+                          {partAiCheck && (
+                            <p className="text-[11.5px] text-ink-800 bg-white rounded-xl border border-brand-100 p-2.5 leading-[1.5]">
+                              {partAiCheck}
+                            </p>
+                          )}
+                        </div>
                         <div className="rounded-3xl mia-card p-4 space-y-3">
                           <div className="flex items-start justify-between gap-2">
                             <div>
@@ -2821,6 +3182,40 @@ export default function MiaHomePage() {
                           </button>
                         </div>
 
+                        <button
+                          type="button"
+                          disabled={assetAiLoadingId === a.id}
+                          onClick={async () => {
+                            setAssetAiLoadingId(a.id);
+                            try {
+                              const ans = await askMiaQuickAI({
+                                cat: a.category,
+                                comp: `${a.name} (${a.model_code || '-'})`,
+                                summary: a.name,
+                                assetId: a.id,
+                                question: a.category === 'Kendaraan'
+                                  ? `Berikan ringkasan saran perawatan & hal penting yang perlu dicek untuk kendaraan ${a.name} (${a.model_code || '-'}, KM ${meta.km || 0}).`
+                                  : `Berikan tips perawatan berkala yang aman & praktis untuk elektronik ${a.name} (${a.model_code || '-'}) tanpa membahas KM.`
+                              });
+                              setAssetAiNotes((p) => ({ ...p, [a.id]: ans }));
+                            } catch (err) {
+                              setAssetAiNotes((p) => ({ ...p, [a.id]: err instanceof Error ? err.message : 'Gagal memuat saran AI.' }));
+                            } finally {
+                              setAssetAiLoadingId(null);
+                            }
+                          }}
+                          className="w-full min-h-[38px] rounded-xl bg-[#F97316]/12 border border-[#F97316]/35 text-[#C2410C] text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          {assetAiLoadingId === a.id ? 'AI sedang menyiapkan...' : a.category === 'Kendaraan' ? 'Tanya AI Unit Ini' : 'Tips Perawatan AI'}
+                        </button>
+                        {assetAiNotes[a.id] && (
+                          <div className="rounded-2xl bg-orange-50/70 border border-brand-200 p-2.5 text-[11.5px] text-ink-800 leading-[1.5]">
+                            <span className="font-extrabold text-brand-700">Saran AI: </span>
+                            {assetAiNotes[a.id]}
+                          </div>
+                        )}
+
                         {/* Jadwal Perawatan AI — EKSKLUSIF HANYA KENDARAAN */}
                         {a.category === 'Kendaraan' && (
                           <button
@@ -2913,6 +3308,39 @@ export default function MiaHomePage() {
                     placeholder="Cari alat, oli, lem, seal, atau ukuran..."
                     className="w-full min-h-[40px] rounded-2xl border border-gray-200 bg-white pl-9 pr-3 text-[12px] outline-none"
                   />
+                </div>
+
+                <div className="rounded-2xl bg-orange-50/60 border border-brand-200 p-3 space-y-2">
+                  <button
+                    type="button"
+                    disabled={catalogAiLoading}
+                    onClick={async () => {
+                      setCatalogAiLoading(true);
+                      try {
+                        const owned = toolbox.filter((t) => t.owned).map((t) => t.name).slice(0, 15).join(', ');
+                        const unitNames = assets.slice(0, 8).map((a) => `${a.name} (${a.category})`).join(', ');
+                        const ans = await askMiaQuickAI({
+                          cat: 'Kendaraan',
+                          comp: 'Audit alat kerja di Katalog',
+                          question: `Berdasarkan daftar aset saya (${unitNames || 'umum'}) dan alat yang sudah saya punya (${owned || 'belum ada'}), rekomendasikan maksimal 5 alat/bahan prioritas yang masih kurang pakai istilah bahasa Indonesia umum (Alat Tangan / Alat Mesin / Alat Khusus Servis / Bahan & Cairan).`
+                        });
+                        setCatalogAiNote(ans);
+                      } catch (err) {
+                        setCatalogAiNote(err instanceof Error ? err.message : 'Gagal memuat saran alat AI.');
+                      } finally {
+                        setCatalogAiLoading(false);
+                      }
+                    }}
+                    className="w-full min-h-[38px] rounded-xl mia-btn-primary text-white text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    {catalogAiLoading ? 'AI sedang menganalisa katalog...' : 'Saran Alat AI (Cek Kekurangan vs Aset)'}
+                  </button>
+                  {catalogAiNote && (
+                    <p className="text-[11.5px] text-ink-800 bg-white rounded-xl border border-brand-100 p-2.5 leading-[1.5]">
+                      {catalogAiNote}
+                    </p>
+                  )}
                 </div>
 
                 {/* Lapis 1: 5 Kategori Utama */}
@@ -3147,6 +3575,40 @@ export default function MiaHomePage() {
                   >
                     Salin Ringkasan
                   </button>
+                </div>
+
+                <div className="rounded-2xl bg-orange-50/60 border border-brand-200 p-3 space-y-2">
+                  <button
+                    type="button"
+                    disabled={historyAiLoading}
+                    onClick={async () => {
+                      setHistoryAiLoading(true);
+                      try {
+                        const summary = filteredHis.slice(0, 12).map((h) => `- ${h.service_date}: ${h.action_taken} (${fmtRp(h.total_cost)})`).join('\n');
+                        const ans = await askMiaQuickAI({
+                          cat: hisCatFilter === 'Elektronik' ? 'Elektronik' : 'Kendaraan',
+                          comp: 'Analisa Riwayat Servis',
+                          question: `Analisa catatan riwayat servis berikut (total ${filteredHis.length} catatan):
+${summary || 'Belum ada catatan.'}
+Berikan ringkasan pola perawatan/kerusakan berulang dan 2–3 saran pencegahan agar lebih hemat.`
+                        });
+                        setHistoryAiNote(ans);
+                      } catch (err) {
+                        setHistoryAiNote(err instanceof Error ? err.message : 'Gagal menganalisa riwayat.');
+                      } finally {
+                        setHistoryAiLoading(false);
+                      }
+                    }}
+                    className="w-full min-h-[38px] rounded-xl bg-[#F97316]/12 border border-[#F97316]/35 text-[#C2410C] text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    {historyAiLoading ? 'AI sedang menganalisa riwayat...' : 'Analisa Riwayat AI'}
+                  </button>
+                  {historyAiNote && (
+                    <p className="text-[11.5px] text-ink-800 bg-white rounded-xl border border-brand-100 p-2.5 leading-[1.5]">
+                      {historyAiNote}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">

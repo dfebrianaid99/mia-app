@@ -176,11 +176,51 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ data });
     }
 
+    if (action === 'update_tool') {
+      const updates: Record<string, unknown> = {
+        name: payload.name,
+        category: payload.category,
+        owned: Boolean(payload.owned),
+        updated_at: new Date().toISOString()
+      };
+      if (payload.image_url !== undefined) updates.image_url = payload.image_url;
+      const withImg = await client
+        .from('toolbox')
+        .update(updates)
+        .eq('id', payload.id)
+        .select()
+        .single();
+      if (!withImg.error) {
+        return NextResponse.json({ data: withImg.data });
+      }
+      if ('image_url' in updates) {
+        delete updates.image_url;
+        const retry = await client
+          .from('toolbox')
+          .update(updates)
+          .eq('id', payload.id)
+          .select()
+          .single();
+        if (retry.error) throw retry.error;
+        return NextResponse.json({ data: { ...retry.data, image_url: payload.image_url } });
+      }
+      throw withImg.error;
+    }
+
     if (action === 'delete_tool') {
       const { error: dbErr } = await client
         .from('toolbox')
         .delete()
         .eq('id', payload.id);
+      if (dbErr) throw dbErr;
+      return NextResponse.json({ ok: true });
+    }
+
+    if (action === 'clear_toolbox') {
+      const { error: dbErr } = await client
+        .from('toolbox')
+        .delete()
+        .not('id', 'is', null);
       if (dbErr) throw dbErr;
       return NextResponse.json({ ok: true });
     }

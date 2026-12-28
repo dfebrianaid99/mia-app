@@ -36,7 +36,7 @@ type Category = 'Kendaraan' | 'Elektronik';
 type MainTab = 'beranda' | 'aset' | 'katalog' | 'riwayat';
 type DiagTab = 'analisa' | 'panduan' | 'part';
 type ShoppingLevel = 'original' | 'aftermarket' | 'ekonomis';
-type CatalogStatus = 'Punya' | 'Menipis' | 'Habis' | 'Belum Punya';
+type CatalogStatus = 'Punya' | 'Lengkap' | 'Kurang' | 'Menipis' | 'Habis' | 'Belum Punya';
 
 interface FieldDef {
   key: string;
@@ -245,18 +245,57 @@ const SUBTYPE_CONFIG: Record<Category, Record<string, SubTypeDef>> = {
   }
 };
 
+type CatalogItemKind = 'alat' | 'cairan' | 'part';
+
 const CATALOG_TAXONOMY: Record<string, string[]> = {
   'Alat Kerja': ['Alat Tangan', 'Alat Mesin / Listrik', 'Alat Khusus Servis'],
   'Alat Ukur': ['Kelistrikan', 'Mekanik & Dimensi', 'Tekanan & Suhu'],
-  'Bahan & Cairan': ['Oli & Pelumas', 'Cairan Pembersih', 'Lem & Sealant', 'Solder & Kelistrikan'],
-  'Stok Suku Cadang & Part Kecil': [
+  'Bahan & Cairan': ['Oli & Pelumas', 'Cairan Pembersih', 'Lem & Sealant', 'Timah & Kelistrikan'],
+  'Stok Part & Bahan Habis': [
     'Seal, O-Ring & Gasket',
     'Baut, Mur & Klip',
     'Komponen Listrik Kecil',
+    'Amplas, Batu Gerinda & Poles',
     'Cadangan Rutin'
   ],
-  'APD & Pendukung': ['Keselamatan (APD)', 'Pendukung Kerja']
+  'APD & Pendukung': ['Keselamatan (APD)', 'Pendukung & Bersih']
 };
+
+const CATALOG_KIND_MAP: Record<string, CatalogItemKind> = {
+  'Alat Kerja': 'alat',
+  'Alat Ukur': 'alat',
+  'Bahan & Cairan': 'cairan',
+  'Stok Part & Bahan Habis': 'part',
+  'APD & Pendukung': 'alat'
+};
+
+const CATALOG_UNITS_MAP: Record<string, string[]> = {
+  'Alat Kerja': ['pcs', 'set'],
+  'Alat Ukur': ['pcs', 'set'],
+  'Bahan & Cairan': ['botol', 'kaleng', 'tube', 'roll'],
+  'Stok Part & Bahan Habis': ['pcs', 'lembar', 'keping', 'pak'],
+  'APD & Pendukung': ['pcs', 'pasang', 'set']
+};
+
+const LIQUID_LEVELS = ['Penuh', 'Setengah', 'Sedikit', 'Habis'] as const;
+
+function getCatalogKind(mainCat: string): CatalogItemKind {
+  return CATALOG_KIND_MAP[mainCat] || 'alat';
+}
+
+function getCatalogStatusOptions(mainCat: string, isSet?: boolean): CatalogStatus[] {
+  const kind = getCatalogKind(mainCat);
+  if (kind === 'alat') return isSet ? ['Lengkap', 'Kurang', 'Belum Punya'] : ['Punya', 'Belum Punya'];
+  return ['Punya', 'Menipis', 'Habis', 'Belum Punya'];
+}
+
+function isCatalogGood(st: string): boolean {
+  return st === 'Punya' || st === 'Lengkap';
+}
+
+function isCatalogWarn(st: string): boolean {
+  return st === 'Menipis' || st === 'Habis' || st === 'Kurang';
+}
 
 const SHOPPING_LEVELS: Array<{ id: ShoppingLevel; label: string; suffix: string }> = [
   { id: 'original', label: 'Original / OEM', suffix: 'original' },
@@ -298,6 +337,12 @@ interface ToolMeta {
   spec?: string;
   location?: string;
   qtyText?: string;
+  qty?: number;
+  unit?: string;
+  level?: string;
+  isSet?: boolean;
+  setContents?: string;
+  missingNote?: string;
   status: CatalogStatus;
 }
 
@@ -458,30 +503,68 @@ function encodeAssetMeta(meta: AssetMeta): string {
   return META_PREFIX + JSON.stringify(meta);
 }
 
+function normalizeLegacyMainCat(rawMain: string): string {
+  if (rawMain === 'Stok Suku Cadang & Part Kecil') return 'Stok Part & Bahan Habis';
+  if (CATALOG_TAXONOMY[rawMain]) return rawMain;
+  return 'Alat Kerja';
+}
+
 function parseToolMeta(row: ToolboxRow): ToolMeta {
   const raw = row.category || '';
   if (raw.startsWith(META_PREFIX)) {
     try {
       const m = JSON.parse(raw.slice(META_PREFIX.length)) as Partial<ToolMeta>;
+      const mainCat = normalizeLegacyMainCat(m.mainCat || 'Alat Kerja');
+      const allowedSubs = CATALOG_TAXONOMY[mainCat] || ['Alat Tangan'];
+      const subCatRaw = m.subCat === 'Solder & Kelistrikan'
+        ? 'Timah & Kelistrikan'
+        : m.subCat === 'Pendukung Kerja'
+          ? 'Pendukung & Bersih'
+          : (m.subCat || allowedSubs[0]);
+      const subCat = allowedSubs.includes(subCatRaw) ? subCatRaw : allowedSubs[0];
+      const spec = m.spec && m.spec !== '-' ? m.spec : '';
+      const location = m.location && m.location !== '-' ? m.location : '';
+      const isSet = Boolean(m.isSet);
+      const qty = typeof m.qty === 'number' && !Number.isNaN(m.qty) ? m.qty : (row.owned ? 1 : 0);
+      const unit = m.unit || (isSet ? 'set' : (CATALOG_UNITS_MAP[mainCat]?.[0] || 'pcs'));
       return {
-        mainCat: m.mainCat || 'Alat Kerja',
-        subCat: m.subCat || 'Alat Tangan',
-        spec: m.spec || '-',
-        location: m.location || '-',
-        qtyText: m.qtyText || (row.owned ? '1 pcs' : '-'),
-        status: m.status || (row.owned ? 'Punya' : 'Belum Punya')
+        mainCat,
+        subCat,
+        spec,
+        location,
+        qtyText: m.qtyText || (qty > 0 ? `${qty} ${unit}` : ''),
+        qty,
+        unit,
+        level: m.level || '',
+        isSet,
+        setContents: m.setContents || '',
+        missingNote: m.missingNote || '',
+        status: m.status || (row.owned ? (isSet ? 'Lengkap' : 'Punya') : 'Belum Punya')
       };
     } catch {
       // fall through
     }
   }
   const parts = raw.split('>');
+  const mainCat = normalizeLegacyMainCat(parts[0]?.trim() || 'Alat Kerja');
+  const subRaw = parts[1]?.trim() || '';
+  const subCat = (CATALOG_TAXONOMY[mainCat] || []).includes(subRaw)
+    ? subRaw
+    : (CATALOG_TAXONOMY[mainCat]?.[0] || 'Alat Tangan');
+  const qty = row.owned ? 1 : 0;
+  const unit = CATALOG_UNITS_MAP[mainCat]?.[0] || 'pcs';
   return {
-    mainCat: parts[0]?.trim() || 'Alat Kerja',
-    subCat: parts[1]?.trim() || (raw || 'Alat Tangan'),
-    spec: '-',
-    location: '-',
-    qtyText: row.owned ? '1 pcs' : '-',
+    mainCat,
+    subCat,
+    spec: '',
+    location: '',
+    qtyText: qty > 0 ? `${qty} ${unit}` : '',
+    qty,
+    unit,
+    level: '',
+    isSet: false,
+    setContents: '',
+    missingNote: '',
     status: row.owned ? 'Punya' : 'Belum Punya'
   };
 }
@@ -519,14 +602,14 @@ function fmtRp(n: number) {
 
 function statusBadgeCls(label: string) {
   const l = label.toLowerCase();
-  if (['punya', 'normal', 'tuntas', 'layak pakai', 'resmi_manual', 'manual resmi', 'datasheet'].some((k) => l.includes(k))) {
-    return 'bg-[#16A34A]/15 text-[#15803D] border border-[#16A34A]/35';
+  if (['belum punya', 'sedang diperbaiki', 'habis', 'masih bermasalah', 'terlalu rendah', 'wajib', 'penggantian'].some((k) => l.includes(k))) {
+    return 'bg-[#DC2626]/14 text-[#B91C1C] border border-[#DC2626]/35';
   }
-  if (['perlu dicek', 'menipis', 'perlu pantau', 'terlalu tinggi', 'disarankan', 'perbaikan'].some((k) => l.includes(k))) {
+  if (['perlu dicek', 'menipis', 'kurang', 'perlu pantau', 'terlalu tinggi', 'disarankan', 'perbaikan'].some((k) => l.includes(k))) {
     return 'bg-[#EAB308]/20 text-[#92400E] border border-[#CA8A04]/40';
   }
-  if (['sedang diperbaiki', 'habis', 'masih bermasalah', 'terlalu rendah', 'wajib', 'penggantian'].some((k) => l.includes(k))) {
-    return 'bg-[#DC2626]/14 text-[#B91C1C] border border-[#DC2626]/35';
+  if (['punya', 'lengkap', 'normal', 'tuntas', 'layak pakai', 'resmi_manual', 'manual resmi', 'datasheet'].some((k) => l.includes(k))) {
+    return 'bg-[#16A34A]/15 text-[#15803D] border border-[#16A34A]/35';
   }
   return 'bg-[#64748B]/12 text-[#334155] border border-[#64748B]/30';
 }
@@ -698,9 +781,16 @@ export default function MiaHomePage() {
   // Menu 3: Katalog
   const [catMainFilter, setCatMainFilter] = useState('Semua');
   const [catSubFilter, setCatSubFilter] = useState('Semua');
-  const [catStatusFilter, setCatStatusFilter] = useState<'Semua' | CatalogStatus>('Semua');
+  const [catStatusFilter, setCatStatusFilter] = useState<'Semua' | 'Punya' | 'PerluBeli' | 'Belum Punya'>('Semua');
   const [catSearch, setCatSearch] = useState('');
-  const [toolModalOpen, setToolModalOpen] = useState(false);
+  const [toolModalState, setToolModalState] = useState<ToolboxRow | 'new' | null>(null);
+  const [catConfirmClearAll, setCatConfirmClearAll] = useState(false);
+  const [catLastDefaults, setCatLastDefaults] = useState<{ mainCat: string; subCat: string; location: string; isSet: boolean }>({
+    mainCat: 'Alat Kerja',
+    subCat: 'Alat Tangan',
+    location: '',
+    isSet: false
+  });
 
   // Menu 4: Riwayat
   const [hisCatFilter, setHisCatFilter] = useState<'Semua' | Category>('Semua');
@@ -1058,8 +1148,9 @@ export default function MiaHomePage() {
     const q = itemName.toLowerCase();
     const first = q.split(' ')[0] || '';
     return toolbox.find((t) => {
-      const tn = t.name.toLowerCase();
-      return tn.includes(q) || (first.length >= 3 && tn.includes(first));
+      const m = parseToolMeta(t);
+      const hay = `${t.name} ${m.spec || ''} ${m.setContents || ''}`.toLowerCase();
+      return hay.includes(q) || (first.length >= 3 && hay.includes(first));
     });
   }
 
@@ -3259,158 +3350,300 @@ export default function MiaHomePage() {
             </div>
           )}
 
-          {/* ==================== MENU 3: KATALOG (BAHASA INDONESIA UMUM) ==================== */}
+          {/* ==================== MENU 3: KATALOG v3.1 (SET, CAIRAN, BAHAN HABIS) ==================== */}
           {mainTab === 'katalog' && (() => {
-            const mainCats = ['Semua', ...Object.keys(CATALOG_TAXONOMY)];
+            const mainKeys = Object.keys(CATALOG_TAXONOMY);
             const subCats =
-              catMainFilter === 'Semua' ? [] : ['Semua', ...CATALOG_TAXONOMY[catMainFilter]];
+              catMainFilter === 'Semua' ? [] : ['Semua', ...(CATALOG_TAXONOMY[catMainFilter] || [])];
+            const cntPunya = toolbox.filter((t) => isCatalogGood(parseToolMeta(t).status)).length;
+            const cntWarn = toolbox.filter((t) => isCatalogWarn(parseToolMeta(t).status)).length;
+            const cntMiss = toolbox.filter((t) => parseToolMeta(t).status === 'Belum Punya').length;
+
             const filteredTools = toolbox.filter((t) => {
               const m = parseToolMeta(t);
               if (catMainFilter !== 'Semua' && m.mainCat !== catMainFilter) return false;
-              if (catSubFilter !== 'Semua' && m.subCat !== catSubFilter) return false;
-              if (catStatusFilter !== 'Semua' && m.status !== catStatusFilter) return false;
-              if (
-                catSearch.trim() &&
-                !`${t.name} ${m.spec} ${m.subCat}`.toLowerCase().includes(catSearch.trim().toLowerCase())
-              ) {
-                return false;
+              if (catMainFilter !== 'Semua' && catSubFilter !== 'Semua' && m.subCat !== catSubFilter) return false;
+              if (catStatusFilter === 'Punya' && !isCatalogGood(m.status)) return false;
+              if (catStatusFilter === 'PerluBeli' && !isCatalogWarn(m.status)) return false;
+              if (catStatusFilter === 'Belum Punya' && m.status !== 'Belum Punya') return false;
+              if (catSearch.trim()) {
+                const q = catSearch.trim().toLowerCase();
+                const hay = `${t.name} ${m.mainCat} ${m.subCat} ${m.spec || ''} ${m.location || ''} ${m.setContents || ''} ${m.missingNote || ''}`.toLowerCase();
+                if (!hay.includes(q)) return false;
               }
               return true;
             });
 
+            const persistToolMeta = async (t: ToolboxRow, nextMeta: ToolMeta, nextOwned: boolean, toastText?: string) => {
+              try {
+                await postDataAction('toggle_tool', {
+                  id: t.id,
+                  owned: nextOwned,
+                  category: encodeToolMeta(nextMeta)
+                });
+                setToolbox((prev) =>
+                  prev.map((x) =>
+                    x.id === t.id ? { ...x, owned: nextOwned, category: encodeToolMeta(nextMeta) } : x
+                  )
+                );
+                if (toastText) showToast(toastText);
+              } catch {
+                showToast('Gagal menyimpan perubahan.');
+              }
+            };
+
             return (
               <div className="space-y-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand-600">
-                      Inventaris Pribadi
-                    </p>
-                    <h1 className="text-[20px] font-extrabold text-ink-900">
-                      Katalog ({toolbox.length})
-                    </h1>
+                <div className="rounded-3xl mia-card p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h1 className="text-[17px] font-extrabold text-ink-900">
+                        Katalog Alat & Bahan
+                      </h1>
+                      <p className="text-[11px] text-ink-500">
+                        Satuan, 1 Set, Cairan & Bahan Habis terpisah rapi
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setToolModalState('new')}
+                      className="min-h-[38px] px-3.5 rounded-xl mia-btn-primary text-white text-[12px] font-extrabold inline-flex items-center gap-1 shrink-0"
+                    >
+                      <Plus className="w-4 h-4" />
+                      Tambah
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setToolModalOpen(true)}
-                    className="min-h-[40px] px-3.5 rounded-2xl mia-btn-primary text-white text-[12px] font-extrabold inline-flex items-center gap-1"
-                  >
-                    <Plus className="w-4 h-4" />
-                    Tambah
-                  </button>
-                </div>
 
-                <div className="relative">
-                  <Search className="w-4 h-4 text-ink-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={catSearch}
-                    onChange={(e) => setCatSearch(e.target.value)}
-                    placeholder="Cari alat, oli, lem, seal, atau ukuran..."
-                    className="w-full min-h-[40px] rounded-2xl border border-gray-200 bg-white pl-9 pr-3 text-[12px] outline-none"
-                  />
-                </div>
+                  {/* Bar Ringkasan Interaktif */}
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setCatStatusFilter((prev) => (prev === 'Punya' ? 'Semua' : 'Punya'))}
+                      className={`rounded-2xl py-2 px-2 border text-center ${
+                        catStatusFilter === 'Punya'
+                          ? 'mia-btn-primary text-white border-transparent'
+                          : 'bg-[#16A34A]/12 text-[#15803D] border-[#16A34A]/30'
+                      }`}
+                    >
+                      <p className="text-[14px] font-black leading-none">{cntPunya}</p>
+                      <p className="text-[10px] font-extrabold mt-1">Punya / Lengkap</p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCatStatusFilter((prev) => (prev === 'PerluBeli' ? 'Semua' : 'PerluBeli'))}
+                      className={`rounded-2xl py-2 px-2 border text-center ${
+                        catStatusFilter === 'PerluBeli'
+                          ? 'mia-btn-primary text-white border-transparent'
+                          : 'bg-[#EAB308]/18 text-[#92400E] border-[#CA8A04]/35'
+                      }`}
+                    >
+                      <p className="text-[14px] font-black leading-none">{cntWarn}</p>
+                      <p className="text-[10px] font-extrabold mt-1">Kurang / Habis</p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCatStatusFilter((prev) => (prev === 'Belum Punya' ? 'Semua' : 'Belum Punya'))}
+                      className={`rounded-2xl py-2 px-2 border text-center ${
+                        catStatusFilter === 'Belum Punya'
+                          ? 'mia-btn-primary text-white border-transparent'
+                          : 'bg-[#DC2626]/12 text-[#B91C1C] border-[#DC2626]/30'
+                      }`}
+                    >
+                      <p className="text-[14px] font-black leading-none">{cntMiss}</p>
+                      <p className="text-[10px] font-extrabold mt-1">Belum Punya</p>
+                    </button>
+                  </div>
 
-                <div className="rounded-2xl bg-orange-50/60 border border-brand-200 p-3 space-y-2">
-                  <button
-                    type="button"
-                    disabled={catalogAiLoading}
-                    onClick={async () => {
-                      setCatalogAiLoading(true);
-                      try {
-                        const owned = toolbox.filter((t) => t.owned).map((t) => t.name).slice(0, 15).join(', ');
-                        const unitNames = assets.slice(0, 8).map((a) => `${a.name} (${a.category})`).join(', ');
-                        const ans = await askMiaQuickAI({
-                          cat: 'Kendaraan',
-                          comp: 'Audit alat kerja di Katalog',
-                          question: `Berdasarkan daftar aset saya (${unitNames || 'umum'}) dan alat yang sudah saya punya (${owned || 'belum ada'}), rekomendasikan maksimal 5 alat/bahan prioritas yang masih kurang pakai istilah bahasa Indonesia umum (Alat Tangan / Alat Mesin / Alat Khusus Servis / Bahan & Cairan).`
-                        });
-                        setCatalogAiNote(ans);
-                      } catch (err) {
-                        setCatalogAiNote(err instanceof Error ? err.message : 'Gagal memuat saran alat AI.');
-                      } finally {
-                        setCatalogAiLoading(false);
-                      }
-                    }}
-                    className="w-full min-h-[38px] rounded-xl mia-btn-primary text-white text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    {catalogAiLoading ? 'AI sedang menganalisa katalog...' : 'Saran Alat AI (Cek Kekurangan vs Aset)'}
-                  </button>
+                  {/* Pencarian Pintar sampai Isi Set */}
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-ink-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={catSearch}
+                      onChange={(e) => setCatSearch(e.target.value)}
+                      placeholder="Cari alat, amplas, isi set (mis. 8 mm), lokasi..."
+                      className="w-full min-h-[40px] rounded-2xl border border-gray-200 bg-[#FAFAFC] pl-9 pr-9 text-[12px] outline-none"
+                    />
+                    {catSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setCatSearch('')}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-gray-200/80 text-ink-700 flex items-center justify-center"
+                        aria-label="Hapus pencarian"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Lapis 1: 5 Kategori Utama + angka */}
+                  <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCatMainFilter('Semua');
+                        setCatSubFilter('Semua');
+                      }}
+                      className={`shrink-0 min-h-[32px] px-3 rounded-full text-[11px] font-extrabold border ${
+                        catMainFilter === 'Semua'
+                          ? 'mia-btn-primary text-white border-transparent'
+                          : 'bg-white border-gray-200 text-ink-700'
+                      }`}
+                    >
+                      Semua ({toolbox.length})
+                    </button>
+                    {mainKeys.map((mc) => {
+                      const cnt = toolbox.filter((t) => parseToolMeta(t).mainCat === mc).length;
+                      return (
+                        <button
+                          key={mc}
+                          type="button"
+                          onClick={() => {
+                            setCatMainFilter(mc);
+                            setCatSubFilter('Semua');
+                          }}
+                          className={`shrink-0 min-h-[32px] px-3 rounded-full text-[11px] font-extrabold border ${
+                            catMainFilter === mc
+                              ? 'mia-btn-primary text-white border-transparent'
+                              : 'bg-white border-gray-200 text-ink-700'
+                          }`}
+                        >
+                          {mc} ({cnt})
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Lapis 2: Sub-Kategori otomatis */}
+                  {subCats.length > 0 && (
+                    <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                      {subCats.map((sc) => (
+                        <button
+                          key={sc}
+                          type="button"
+                          onClick={() => setCatSubFilter(sc)}
+                          className={`shrink-0 min-h-[28px] px-2.5 rounded-full text-[10.5px] font-bold border ${
+                            catSubFilter === sc
+                              ? 'bg-orange-50 border-brand-400 text-brand-700'
+                              : 'bg-[#FAFAFC] border-gray-200 text-ink-600'
+                          }`}
+                        >
+                          {sc === 'Semua' ? 'Semua Sub' : sc}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Aksi Cepat: Saran Alat AI & Bersihkan Semua */}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={catalogAiLoading}
+                      onClick={async () => {
+                        setCatalogAiLoading(true);
+                        try {
+                          const owned = toolbox
+                            .filter((t) => isCatalogGood(parseToolMeta(t).status))
+                            .map((t) => {
+                              const tm = parseToolMeta(t);
+                              return tm.isSet && tm.setContents ? `${t.name} (isi: ${tm.setContents})` : t.name;
+                            })
+                            .slice(0, 18)
+                            .join(', ');
+                          const unitNames = assets.slice(0, 8).map((a) => `${a.name} (${a.category})`).join(', ');
+                          const ans = await askMiaQuickAI({
+                            cat: 'Kendaraan',
+                            comp: 'Audit alat kerja di Katalog',
+                            question: `Berdasarkan daftar aset saya (${unitNames || 'umum'}) dan alat yang sudah saya punya (${owned || 'belum ada'}), rekomendasikan maksimal 5 alat/bahan prioritas yang masih kurang pakai istilah bahasa Indonesia umum (Alat Tangan / Alat Mesin / Alat Khusus Servis / Bahan & Cairan / Amplas, Batu Gerinda & Poles).`
+                          });
+                          setCatalogAiNote(ans);
+                        } catch (err) {
+                          setCatalogAiNote(err instanceof Error ? err.message : 'Gagal memuat saran alat AI.');
+                        } finally {
+                          setCatalogAiLoading(false);
+                        }
+                      }}
+                      className="flex-1 min-h-[36px] rounded-xl bg-[#F97316]/12 border border-[#F97316]/35 text-[#C2410C] text-[11px] font-extrabold inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      {catalogAiLoading ? 'AI menganalisa...' : 'Saran Alat AI'}
+                    </button>
+                    {toolbox.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!catConfirmClearAll) {
+                            setCatConfirmClearAll(true);
+                            window.setTimeout(() => setCatConfirmClearAll(false), 4000);
+                            return;
+                          }
+                          try {
+                            await postDataAction('clear_toolbox', {});
+                            setToolbox([]);
+                            setCatConfirmClearAll(false);
+                            showToast('Semua data katalog dibersihkan!');
+                          } catch {
+                            showToast('Gagal membersihkan katalog.');
+                          }
+                        }}
+                        className={`min-h-[36px] px-3 rounded-xl border text-[11px] font-extrabold shrink-0 ${
+                          catConfirmClearAll
+                            ? 'bg-[#DC2626] text-white border-[#DC2626]'
+                            : 'bg-white border-gray-200 text-[#B91C1C]'
+                        }`}
+                      >
+                        {catConfirmClearAll ? 'Yakin Hapus Semua?' : 'Bersihkan Semua'}
+                      </button>
+                    )}
+                  </div>
                   {catalogAiNote && (
-                    <p className="text-[11.5px] text-ink-800 bg-white rounded-xl border border-brand-100 p-2.5 leading-[1.5]">
+                    <p className="text-[11.5px] text-ink-800 bg-orange-50/70 rounded-2xl border border-brand-200 p-2.5 leading-[1.5]">
                       {catalogAiNote}
                     </p>
                   )}
                 </div>
 
-                {/* Lapis 1: 5 Kategori Utama */}
-                <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                  {mainCats.map((mc) => (
-                    <button
-                      key={mc}
-                      type="button"
-                      onClick={() => {
-                        setCatMainFilter(mc);
-                        setCatSubFilter('Semua');
-                      }}
-                      className={`shrink-0 min-h-[34px] px-3 rounded-full text-[11px] font-extrabold border ${
-                        catMainFilter === mc
-                          ? 'mia-btn-primary text-white border-transparent'
-                          : 'bg-white border-gray-200 text-ink-700'
-                      }`}
-                    >
-                      {mc}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Lapis 2: Sub-Kategori */}
-                {subCats.length > 0 && (
-                  <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                    {subCats.map((sc) => (
-                      <button
-                        key={sc}
-                        type="button"
-                        onClick={() => setCatSubFilter(sc)}
-                        className={`shrink-0 min-h-[30px] px-2.5 rounded-full text-[10px] font-bold border ${
-                          catSubFilter === sc
-                            ? 'bg-orange-50 border-brand-400 text-brand-700'
-                            : 'bg-[#FAFAFC] border-gray-200 text-ink-600'
-                        }`}
-                      >
-                        {sc}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {/* Filter Status */}
-                <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
-                  {(['Semua', 'Punya', 'Menipis', 'Habis', 'Belum Punya'] as const).map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() => setCatStatusFilter(st)}
-                      className={`shrink-0 min-h-[30px] px-2.5 rounded-lg text-[10px] font-bold border ${
-                        catStatusFilter === st
-                          ? 'mia-btn-primary text-white border-transparent'
-                          : 'bg-white border-gray-200 text-ink-600'
-                      }`}
-                    >
-                      {st}
-                    </button>
-                  ))}
-                </div>
-
+                {/* Daftar Kartu Barang */}
                 <div className="space-y-2.5">
                   {filteredTools.length === 0 ? (
-                    <div className="rounded-3xl mia-card p-6 text-center text-[12px] text-ink-500">
-                      Belum ada item yang cocok dengan filter ini.
+                    <div className="rounded-3xl mia-card p-6 text-center space-y-2">
+                      <p className="text-[13px] font-extrabold text-ink-900">
+                        {toolbox.length === 0 ? 'Katalog masih kosong' : 'Belum ada barang yang cocok'}
+                      </p>
+                      <p className="text-[11px] text-ink-500">
+                        {toolbox.length === 0
+                          ? 'Ketuk + Tambah untuk mulai mengisi alat & bahan milikmu sendiri.'
+                          : 'Coba ubah kata pencarian atau reset filter.'}
+                      </p>
+                      {toolbox.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCatMainFilter('Semua');
+                            setCatSubFilter('Semua');
+                            setCatStatusFilter('Semua');
+                            setCatSearch('');
+                          }}
+                          className="mt-1 min-h-[34px] px-3 rounded-xl border border-brand-200 bg-orange-50 text-brand-700 text-[11px] font-extrabold"
+                        >
+                          Reset Filter
+                        </button>
+                      )}
                     </div>
                   ) : (
                     filteredTools.map((t) => {
                       const m = parseToolMeta(t);
-                      const nextOrder: CatalogStatus[] = ['Punya', 'Menipis', 'Habis', 'Belum Punya'];
+                      const kind = getCatalogKind(m.mainCat);
+                      const qtyVal = typeof m.qty === 'number' ? m.qty : (t.owned ? 1 : 0);
+                      const unitVal = m.unit || (m.isSet ? 'set' : 'pcs');
+                      const metaParts: string[] = [];
+                      if (!m.isSet && m.spec) metaParts.push(m.spec);
+                      if (kind === 'alat' && isCatalogGood(m.status) && qtyVal > 0) metaParts.push(`${qtyVal} ${unitVal}`);
+                      if (kind === 'alat' && m.isSet && m.status === 'Kurang' && qtyVal > 0) metaParts.push(`${qtyVal} ${unitVal}`);
+                      if (kind === 'part') metaParts.push(`${qtyVal} ${unitVal}`);
+                      if (kind === 'cairan' && m.level) metaParts.push(`Sisa: ${m.level}`);
+                      const needBuy = !isCatalogGood(m.status);
+
                       return (
                         <div key={t.id} className="rounded-3xl mia-card p-4 space-y-2.5">
                           <div className="flex items-start justify-between gap-2">
@@ -3423,77 +3656,175 @@ export default function MiaHomePage() {
                                 />
                               )}
                               <div className="min-w-0">
-                                <p className="text-[10px] font-bold text-brand-700">
-                                  {m.mainCat} › {m.subCat}
-                                </p>
-                                <h3 className="text-[13px] font-extrabold text-ink-900 mt-0.5 truncate">
-                                  {t.name}
-                                </h3>
-                                <p className="text-[11px] text-ink-500 inline-flex items-center gap-1 flex-wrap">
-                                  <span>{m.spec || '-'}</span>
-                                  <span>· {m.qtyText || '-'}</span>
-                                  {m.location && m.location !== '-' && (
-                                    <span className="inline-flex items-center gap-0.5">
-                                      · <MapPin className="w-3 h-3" /> {m.location}
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <p className="text-[10.5px] font-extrabold text-brand-700">
+                                    {m.mainCat} › {m.subCat}
+                                  </p>
+                                  {m.isSet && (
+                                    <span className="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md bg-orange-50 text-brand-700 border border-brand-200">
+                                      Set
                                     </span>
                                   )}
-                                </p>
+                                </div>
+                                <h3 className="text-[14px] font-extrabold text-ink-900 mt-0.5 leading-snug">
+                                  {t.name}
+                                </h3>
+                                {(metaParts.length > 0 || m.location) && (
+                                  <p className="text-[11px] text-ink-500 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                    {metaParts.length > 0 && <span>{metaParts.join(' · ')}</span>}
+                                    {m.location && (
+                                      <span className="inline-flex items-center gap-0.5">
+                                        <MapPin className="w-3 h-3 shrink-0" /> {m.location}
+                                      </span>
+                                    )}
+                                  </p>
+                                )}
                               </div>
                             </div>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                const nextStatus = nextOrder[(nextOrder.indexOf(m.status) + 1) % nextOrder.length];
-                                const nextMeta: ToolMeta = { ...m, status: nextStatus };
-                                const nextOwned = nextStatus === 'Punya' || nextStatus === 'Menipis';
-                                try {
-                                  await postDataAction('toggle_tool', {
-                                    id: t.id,
-                                    owned: nextOwned,
-                                    category: encodeToolMeta(nextMeta)
-                                  });
-                                  setToolbox((prev) =>
-                                    prev.map((x) =>
-                                      x.id === t.id
-                                        ? { ...x, owned: nextOwned, category: encodeToolMeta(nextMeta) }
-                                        : x
-                                    )
-                                  );
-                                  showToast(`Status: ${nextStatus}`);
-                                } catch {
-                                  showToast('Gagal mengubah status.');
-                                }
-                              }}
-                              className={`shrink-0 text-[10px] font-extrabold px-2.5 py-1 rounded-full ${statusBadgeCls(
-                                m.status
-                              )}`}
-                            >
-                              {m.status}
-                            </button>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const order = getCatalogStatusOptions(m.mainCat, m.isSet);
+                                  const nextStatus = order[(order.indexOf(m.status) + 1) % order.length];
+                                  let nextQty = qtyVal;
+                                  let nextLevel = m.level || '';
+                                  if (kind === 'alat') {
+                                    nextQty = nextStatus === 'Belum Punya' ? 0 : Math.max(1, qtyVal || 1);
+                                  } else if (kind === 'cairan') {
+                                    nextLevel = nextStatus === 'Punya' ? 'Penuh' : nextStatus === 'Menipis' ? 'Sedikit' : 'Habis';
+                                  } else if (kind === 'part') {
+                                    if (nextStatus === 'Habis' || nextStatus === 'Belum Punya') nextQty = 0;
+                                    if (nextStatus === 'Punya' && nextQty === 0) nextQty = 1;
+                                  }
+                                  const nextMeta: ToolMeta = {
+                                    ...m,
+                                    status: nextStatus,
+                                    qty: nextQty,
+                                    qtyText: nextQty > 0 ? `${nextQty} ${unitVal}` : '',
+                                    level: nextLevel
+                                  };
+                                  const nextOwned = isCatalogGood(nextStatus) || nextStatus === 'Menipis' || nextStatus === 'Kurang';
+                                  await persistToolMeta(t, nextMeta, nextOwned, `Status: ${nextStatus}`);
+                                }}
+                                className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full ${statusBadgeCls(m.status)}`}
+                              >
+                                {m.status}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setToolModalState(t)}
+                                className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-gray-100 text-ink-700"
+                              >
+                                Edit
+                              </button>
+                            </div>
                           </div>
 
-                          {m.status !== 'Punya' && (
-                            <div className="grid grid-cols-3 gap-1.5">
+                          {m.isSet && m.setContents && (
+                            <div className="rounded-2xl bg-[#FAFAFC] border border-gray-100 px-3 py-2 text-[11px] text-ink-700">
+                              <span className="font-extrabold text-ink-500">Isi Set:</span> {m.setContents}
+                            </div>
+                          )}
+
+                          {m.isSet && m.missingNote && (
+                            <div className="rounded-2xl bg-[#EAB308]/16 border border-[#CA8A04]/35 px-3 py-1.5 text-[11px] font-bold text-[#92400E]">
+                              Kurang / Hilang: {m.missingNote}
+                            </div>
+                          )}
+
+                          {kind === 'cairan' && (
+                            <div className="grid grid-cols-4 gap-1">
+                              {LIQUID_LEVELS.map((lv) => (
+                                <button
+                                  key={lv}
+                                  type="button"
+                                  onClick={async () => {
+                                    const nextStatus: CatalogStatus =
+                                      lv === 'Habis' ? 'Habis' : lv === 'Sedikit' ? 'Menipis' : 'Punya';
+                                    const nextMeta: ToolMeta = { ...m, level: lv, status: nextStatus };
+                                    await persistToolMeta(t, nextMeta, lv !== 'Habis');
+                                  }}
+                                  className={`min-h-[30px] rounded-xl text-[10px] font-extrabold border ${
+                                    m.level === lv
+                                      ? 'mia-btn-primary text-white border-transparent'
+                                      : 'bg-[#FAFAFC] border-gray-200 text-ink-700'
+                                  }`}
+                                >
+                                  {lv}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+
+                          {kind === 'part' && (
+                            <div className="flex items-center justify-between rounded-2xl bg-[#FAFAFC] border border-gray-100 px-3 py-1.5">
+                              <span className="text-[11px] font-bold text-ink-500">Jumlah stok</span>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const nextQty = Math.max(0, qtyVal - 1);
+                                    const nextStatus: CatalogStatus =
+                                      nextQty === 0 ? 'Habis' : nextQty <= 2 ? 'Menipis' : 'Punya';
+                                    const nextMeta: ToolMeta = {
+                                      ...m,
+                                      qty: nextQty,
+                                      qtyText: `${nextQty} ${unitVal}`,
+                                      status: nextStatus
+                                    };
+                                    await persistToolMeta(t, nextMeta, nextQty > 0);
+                                  }}
+                                  className="w-7 h-7 rounded-lg bg-white border border-gray-200 font-extrabold text-ink-900"
+                                >
+                                  −
+                                </button>
+                                <span className="text-[12px] font-extrabold text-ink-900 min-w-[54px] text-center">
+                                  {qtyVal} {unitVal}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const nextQty = qtyVal + 1;
+                                    const nextStatus: CatalogStatus = nextQty <= 2 ? 'Menipis' : 'Punya';
+                                    const nextMeta: ToolMeta = {
+                                      ...m,
+                                      qty: nextQty,
+                                      qtyText: `${nextQty} ${unitVal}`,
+                                      status: nextStatus
+                                    };
+                                    await persistToolMeta(t, nextMeta, true);
+                                  }}
+                                  className="w-7 h-7 rounded-lg mia-btn-primary text-white font-extrabold"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            </div>
+                          )}
+
+                          {needBuy && (
+                            <div className="grid grid-cols-3 gap-1.5 pt-0.5">
                               <a
-                                href={marketplaceUrl('shopee', `${t.name} ${m.spec !== '-' ? m.spec : ''}`)}
+                                href={marketplaceUrl('shopee', `${t.name} ${m.spec || ''}`)}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="min-h-[34px] rounded-xl bg-[#EE4D2D]/12 border border-[#EE4D2D]/35 text-[#D63F20] text-[10px] font-extrabold flex items-center justify-center"
+                                className="min-h-[34px] rounded-xl bg-[#EE4D2D]/12 border border-[#EE4D2D]/35 text-[#D63F20] text-[10.5px] font-extrabold flex items-center justify-center"
                               >
                                 Shopee ↗
                               </a>
                               <a
-                                href={marketplaceUrl('tokopedia', `${t.name} ${m.spec !== '-' ? m.spec : ''}`)}
+                                href={marketplaceUrl('tokopedia', `${t.name} ${m.spec || ''}`)}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="min-h-[34px] rounded-xl bg-[#03AC0E]/12 border border-[#03AC0E]/35 text-[#028A0B] text-[10px] font-extrabold flex items-center justify-center"
+                                className="min-h-[34px] rounded-xl bg-[#03AC0E]/12 border border-[#03AC0E]/35 text-[#028A0B] text-[10.5px] font-extrabold flex items-center justify-center"
                               >
                                 Tokopedia ↗
                               </a>
                               <button
                                 type="button"
                                 onClick={() => addShoppingItem(t.name, 0, 'Katalog', t.name)}
-                                className="min-h-[34px] rounded-xl bg-orange-50 border border-brand-200 text-brand-700 text-[10px] font-extrabold"
+                                className="min-h-[34px] rounded-xl bg-orange-50 border border-brand-200 text-brand-700 text-[10.5px] font-extrabold"
                               >
                                 + Belanja
                               </button>
@@ -3953,13 +4284,28 @@ Berikan ringkasan pola perawatan/kerusakan berulang dan 2–3 saran pencegahan a
           />
         )}
 
-        {toolModalOpen && (
+        {toolModalState && (
           <CatalogFormModal
-            onClose={() => setToolModalOpen(false)}
-            onSaved={(saved) => {
+            existing={toolModalState === 'new' ? null : toolModalState}
+            defaultMain={catMainFilter !== 'Semua' ? catMainFilter : catLastDefaults.mainCat}
+            defaultSub={catMainFilter !== 'Semua' && catSubFilter !== 'Semua' ? catSubFilter : catLastDefaults.subCat}
+            defaultLocation={catLastDefaults.location}
+            defaultIsSet={catLastDefaults.isSet}
+            onClose={() => setToolModalState(null)}
+            onSaved={(saved, keepOpen, nextDefaults) => {
               setToolbox((prev) => [saved, ...prev.filter((x) => x.id !== saved.id)]);
-              setToolModalOpen(false);
-              showToast('Item ditambahkan ke Katalog!');
+              setCatLastDefaults(nextDefaults);
+              if (keepOpen) {
+                showToast('Tersimpan! Lanjut isi berikutnya');
+              } else {
+                setToolModalState(null);
+                showToast(toolModalState === 'new' ? 'Barang ditambahkan ke Katalog!' : 'Perubahan disimpan!');
+              }
+            }}
+            onDeleted={(deletedId) => {
+              setToolbox((prev) => prev.filter((x) => x.id !== deletedId));
+              setToolModalState(null);
+              showToast('Barang berhasil dihapus!');
             }}
             postDataAction={postDataAction}
             uploadMediaFile={uploadMediaFile}
@@ -4225,94 +4571,339 @@ function AssetFormModal({
 }
 
 function CatalogFormModal({
+  existing,
+  defaultMain,
+  defaultSub,
+  defaultLocation,
+  defaultIsSet,
   onClose,
   onSaved,
+  onDeleted,
   postDataAction,
   uploadMediaFile,
   showToast
 }: {
+  existing: ToolboxRow | null;
+  defaultMain: string;
+  defaultSub: string;
+  defaultLocation: string;
+  defaultIsSet: boolean;
   onClose: () => void;
-  onSaved: (t: ToolboxRow) => void;
+  onSaved: (
+    t: ToolboxRow,
+    keepOpen: boolean,
+    nextDefaults: { mainCat: string; subCat: string; location: string; isSet: boolean }
+  ) => void;
+  onDeleted: (id: string) => void;
   postDataAction: (a: string, p: Record<string, unknown>) => Promise<{ data?: ToolboxRow }>;
   uploadMediaFile: (f: File, folder: string) => Promise<string>;
   showToast: (m: string) => void;
 }) {
-  const [mainCat, setMainCat] = useState(Object.keys(CATALOG_TAXONOMY)[0]);
-  const [subCat, setSubCat] = useState(CATALOG_TAXONOMY[Object.keys(CATALOG_TAXONOMY)[0]][0]);
-  const [name, setName] = useState('');
-  const [spec, setSpec] = useState('');
-  const [location, setLocation] = useState('');
-  const [status, setStatus] = useState<CatalogStatus>('Punya');
+  const initMeta = existing ? parseToolMeta(existing) : null;
+  const initMain = initMeta?.mainCat || (CATALOG_TAXONOMY[defaultMain] ? defaultMain : 'Alat Kerja');
+  const initSubList = CATALOG_TAXONOMY[initMain] || ['Alat Tangan'];
+  const initSub = initMeta?.subCat || (initSubList.includes(defaultSub) ? defaultSub : initSubList[0]);
+  const initKind = getCatalogKind(initMain);
+  const initIsSet = initMeta ? Boolean(initMeta.isSet) : (initKind === 'alat' && defaultIsSet);
+  const initUnitList = CATALOG_UNITS_MAP[initMain] || ['pcs', 'set'];
+
+  const [mainCat, setMainCat] = useState(initMain);
+  const [subCat, setSubCat] = useState(initSub);
+  const [isSet, setIsSet] = useState(initIsSet);
+  const [name, setName] = useState(existing?.name || '');
+  const [spec, setSpec] = useState(initMeta?.spec || '');
+  const [setContents, setSetContents] = useState(initMeta?.setContents || '');
+  const [missingNote, setMissingNote] = useState(initMeta?.missingNote || '');
+  const [location, setLocation] = useState(initMeta?.location || defaultLocation || '');
+  const [status, setStatus] = useState<CatalogStatus>(
+    initMeta?.status || getCatalogStatusOptions(initMain, initIsSet)[0]
+  );
+  const [qty, setQty] = useState<number>(initMeta?.qty ?? 1);
+  const [unit, setUnit] = useState<string>(initMeta?.unit || (initIsSet ? 'set' : initUnitList[0]));
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
+  const [confirmDel, setConfirmDel] = useState(false);
+  const nameRef = useRef<HTMLInputElement | null>(null);
+
+  const curKind = getCatalogKind(mainCat);
+  const statusOptions = getCatalogStatusOptions(mainCat, isSet);
+  const unitSuggestions = CATALOG_UNITS_MAP[mainCat] || ['pcs', 'set'];
+
+  const handleSave = async (keepOpen: boolean) => {
+    if (!name.trim()) return showToast('Nama barang wajib diisi.');
+    setSaving(true);
+    try {
+      let image_url: string | null | undefined = existing?.image_url ?? null;
+      if (photoFile) image_url = await uploadMediaFile(photoFile, 'tools');
+      const finalIsSet = curKind === 'alat' && isSet;
+      let finalStatus: CatalogStatus = statusOptions.includes(status) ? status : statusOptions[0];
+      if (finalIsSet && missingNote.trim() && finalStatus === 'Lengkap') {
+        finalStatus = 'Kurang';
+      }
+      const cleanQty = Math.max(0, Number(qty) || 0);
+      const cleanUnit = unit.trim() || (finalIsSet ? 'set' : unitSuggestions[0]);
+      const level =
+        curKind === 'cairan'
+          ? finalStatus === 'Punya'
+            ? 'Penuh'
+            : finalStatus === 'Menipis'
+              ? 'Sedikit'
+              : 'Habis'
+          : '';
+      const meta: ToolMeta = {
+        mainCat,
+        subCat,
+        spec: finalIsSet ? '' : spec.trim(),
+        location: location.trim(),
+        qty: cleanQty,
+        unit: cleanUnit,
+        qtyText: cleanQty > 0 ? `${cleanQty} ${cleanUnit}` : '',
+        level,
+        isSet: finalIsSet,
+        setContents: finalIsSet ? setContents.trim() : '',
+        missingNote: finalIsSet ? missingNote.trim() : '',
+        status: finalStatus
+      };
+      const owned = isCatalogGood(finalStatus) || finalStatus === 'Menipis' || finalStatus === 'Kurang';
+      const payload: Record<string, unknown> = {
+        name: name.trim(),
+        category: encodeToolMeta(meta),
+        owned
+      };
+      if (photoFile || !existing) payload.image_url = image_url;
+
+      const res = existing
+        ? await postDataAction('update_tool', { id: existing.id, ...payload })
+        : await postDataAction('add_tool', payload);
+
+      if (res.data) {
+        onSaved(res.data, keepOpen && !existing, {
+          mainCat,
+          subCat,
+          location: location.trim(),
+          isSet: finalIsSet
+        });
+        if (keepOpen && !existing) {
+          setName('');
+          setSpec('');
+          setSetContents('');
+          setMissingNote('');
+          setPhotoFile(null);
+          setQty(1);
+          setStatus(getCatalogStatusOptions(mainCat, finalIsSet)[0]);
+          window.setTimeout(() => nameRef.current?.focus(), 60);
+        }
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal menyimpan.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 bg-ink-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4">
       <div className="bg-white w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-y-auto shadow-2xl space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-[16px] font-extrabold text-ink-900">Tambah ke Katalog</h3>
-          <button type="button" onClick={onClose} className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center">
+          <h3 className="text-[16px] font-extrabold text-ink-900">
+            {existing ? 'Edit Barang Katalog' : 'Tambah Barang Baru'}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="space-y-2.5 text-[12px]">
-          <select
-            value={mainCat}
-            onChange={(e) => {
-              setMainCat(e.target.value);
-              setSubCat(CATALOG_TAXONOMY[e.target.value][0]);
-            }}
-            className="w-full min-h-[38px] rounded-xl border border-gray-200 px-2.5 font-semibold"
-          >
-            {Object.keys(CATALOG_TAXONOMY).map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-          <select
-            value={subCat}
-            onChange={(e) => setSubCat(e.target.value)}
-            className="w-full min-h-[38px] rounded-xl border border-gray-200 px-2.5 font-semibold"
-          >
-            {CATALOG_TAXONOMY[mainCat].map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Nama item (contoh: Kunci L Set / Lem B-7000)"
-            className="w-full min-h-[38px] rounded-xl border border-gray-200 px-3"
-          />
-          <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="block text-[11px] font-bold text-ink-500 mb-1">Nama Barang</label>
             <input
-              value={spec}
-              onChange={(e) => setSpec(e.target.value)}
-              placeholder="Ukuran / spek"
-              className="min-h-[38px] rounded-xl border border-gray-200 px-3"
-            />
-            <input
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="Lokasi simpan"
-              className="min-h-[38px] rounded-xl border border-gray-200 px-3"
+              ref={nameRef}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Contoh: Kunci Sok Tekiro 32 pcs / Amplas 1000"
+              className="w-full min-h-[40px] rounded-xl border border-gray-200 px-3"
             />
           </div>
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value as CatalogStatus)}
-            className="w-full min-h-[38px] rounded-xl border border-gray-200 px-2.5 font-semibold"
-          >
-            {(['Punya', 'Menipis', 'Habis', 'Belum Punya'] as CatalogStatus[]).map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-[11px] font-bold text-ink-500 mb-1">Kategori Utama</label>
+              <select
+                value={mainCat}
+                onChange={(e) => {
+                  const nextMain = e.target.value;
+                  const nextKind = getCatalogKind(nextMain);
+                  const nextIsSet = nextKind === 'alat' ? isSet : false;
+                  setMainCat(nextMain);
+                  setSubCat(CATALOG_TAXONOMY[nextMain][0]);
+                  setIsSet(nextIsSet);
+                  const opts = getCatalogStatusOptions(nextMain, nextIsSet);
+                  if (!opts.includes(status)) setStatus(opts[0]);
+                  const nextUnits = CATALOG_UNITS_MAP[nextMain] || ['pcs'];
+                  if (nextIsSet) setUnit('set');
+                  else if (!nextUnits.includes(unit)) setUnit(nextUnits[0]);
+                }}
+                className="w-full min-h-[40px] rounded-xl border border-gray-200 px-2 font-semibold bg-white"
+              >
+                {Object.keys(CATALOG_TAXONOMY).map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-ink-500 mb-1">Sub-Kategori</label>
+              <select
+                value={subCat}
+                onChange={(e) => setSubCat(e.target.value)}
+                className="w-full min-h-[40px] rounded-xl border border-gray-200 px-2 font-semibold bg-white"
+              >
+                {(CATALOG_TAXONOMY[mainCat] || []).map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {curKind === 'alat' && (
+            <div>
+              <label className="block text-[11px] font-bold text-ink-500 mb-1">Bentuk Alat</label>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSet(false);
+                    const opts = getCatalogStatusOptions(mainCat, false);
+                    if (!opts.includes(status)) setStatus(opts[0]);
+                    if (unit === 'set') setUnit('pcs');
+                  }}
+                  className={`min-h-[36px] rounded-xl text-[12px] font-extrabold border ${
+                    !isSet ? 'mia-btn-primary text-white border-transparent' : 'bg-[#FAFAFC] border-gray-200 text-ink-700'
+                  }`}
+                >
+                  Satuan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSet(true);
+                    const opts = getCatalogStatusOptions(mainCat, true);
+                    if (!opts.includes(status)) setStatus(opts[0]);
+                    if (unit === 'pcs') setUnit('set');
+                  }}
+                  className={`min-h-[36px] rounded-xl text-[12px] font-extrabold border ${
+                    isSet ? 'mia-btn-primary text-white border-transparent' : 'bg-[#FAFAFC] border-gray-200 text-ink-700'
+                  }`}
+                >
+                  1 Set (Paket)
+                </button>
+              </div>
+            </div>
+          )}
+
+          {curKind === 'alat' && isSet && (
+            <div className="space-y-2">
+              <div>
+                <label className="block text-[11px] font-bold text-ink-500 mb-1">
+                  Isi Set (ikut terbaca saat cari & analisa AI)
+                </label>
+                <input
+                  value={setContents}
+                  onChange={(e) => setSetContents(e.target.value)}
+                  placeholder="Mis. 1–10 mm, ratchet, gagang T, extension"
+                  className="w-full min-h-[40px] rounded-xl border border-gray-200 px-3"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-ink-500 mb-1">
+                  Catatan Kurang / Hilang (opsional)
+                </label>
+                <input
+                  value={missingNote}
+                  onChange={(e) => setMissingNote(e.target.value)}
+                  placeholder="Kosongkan jika lengkap, mis. hilang 8 mm"
+                  className="w-full min-h-[40px] rounded-xl border border-gray-200 px-3"
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            {!(curKind === 'alat' && isSet) && (
+              <div>
+                <label className="block text-[11px] font-bold text-ink-500 mb-1">Ukuran / Spesifikasi</label>
+                <input
+                  value={spec}
+                  onChange={(e) => setSpec(e.target.value)}
+                  placeholder="Mis. 4&quot; / grit 1000 / 300ml"
+                  className="w-full min-h-[40px] rounded-xl border border-gray-200 px-3"
+                />
+              </div>
+            )}
+            <div className={curKind === 'alat' && isSet ? 'col-span-2' : ''}>
+              <label className="block text-[11px] font-bold text-ink-500 mb-1">Lokasi Simpan (opsional)</label>
+              <input
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="Mis. Rak Dinding / Kotak Gerinda"
+                className="w-full min-h-[40px] rounded-xl border border-gray-200 px-3"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-[11px] font-bold text-ink-500 mb-1">Status</label>
+              <select
+                value={statusOptions.includes(status) ? status : statusOptions[0]}
+                onChange={(e) => setStatus(e.target.value as CatalogStatus)}
+                className="w-full min-h-[40px] rounded-xl border border-gray-200 px-2 font-semibold bg-white"
+              >
+                {statusOptions.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-ink-500 mb-1">Jumlah / Satuan</label>
+              <div className="flex gap-1.5">
+                <input
+                  type="number"
+                  min={0}
+                  value={qty}
+                  onChange={(e) => setQty(Math.max(0, Number(e.target.value) || 0))}
+                  className="w-16 min-h-[40px] rounded-xl border border-gray-200 px-2 text-center"
+                />
+                <input
+                  value={unit}
+                  onChange={(e) => setUnit(e.target.value)}
+                  className="min-w-0 flex-1 min-h-[40px] rounded-xl border border-gray-200 px-2"
+                />
+              </div>
+              <div className="flex flex-wrap gap-1 mt-1.5">
+                {unitSuggestions.map((u) => (
+                  <button
+                    key={u}
+                    type="button"
+                    onClick={() => setUnit(u)}
+                    className="px-2 py-0.5 rounded-lg bg-orange-50 border border-brand-200 text-[10px] font-bold text-brand-700"
+                  >
+                    {u}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
           <label className="w-full min-h-[38px] cursor-pointer rounded-xl border border-dashed border-gray-300 bg-[#FAFAFC] px-3 flex items-center justify-center gap-1.5 text-[11px] font-bold text-ink-600">
             <Camera className="w-4 h-4 text-brand-600" />
             <span>{photoFile ? photoFile.name : 'Foto Alat / Cairan (opsional)'}</span>
@@ -4325,40 +4916,64 @@ function CatalogFormModal({
           </label>
         </div>
 
-        <button
-          type="button"
-          disabled={saving}
-          onClick={async () => {
-            if (!name.trim()) return showToast('Isi nama item terlebih dahulu.');
-            setSaving(true);
-            try {
-              let image_url: string | null = null;
-              if (photoFile) image_url = await uploadMediaFile(photoFile, 'tools');
-              const meta: ToolMeta = {
-                mainCat,
-                subCat,
-                spec: spec.trim() || '-',
-                location: location.trim() || '-',
-                qtyText: status === 'Punya' ? '1 set/pcs' : '-',
-                status
-              };
-              const res = await postDataAction('add_tool', {
-                name: name.trim(),
-                category: encodeToolMeta(meta),
-                owned: status === 'Punya' || status === 'Menipis',
-                image_url
-              });
-              if (res.data) onSaved(res.data);
-            } catch (err) {
-              showToast(err instanceof Error ? err.message : 'Gagal menyimpan.');
-            } finally {
-              setSaving(false);
-            }
-          }}
-          className="w-full min-h-[42px] rounded-2xl mia-btn-primary text-white font-extrabold text-[13px] disabled:opacity-60"
-        >
-          {saving ? 'Menyimpan...' : 'Simpan Item'}
-        </button>
+        <div className={existing ? '' : 'grid grid-cols-2 gap-2'}>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => handleSave(false)}
+            className="w-full min-h-[42px] rounded-2xl mia-btn-primary text-white font-extrabold text-[12.5px] disabled:opacity-60"
+          >
+            {saving ? 'Menyimpan...' : existing ? 'Simpan Perubahan' : 'Simpan'}
+          </button>
+          {!existing && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => handleSave(true)}
+              className="w-full min-h-[42px] rounded-2xl bg-[#F97316]/12 border border-[#F97316]/35 text-[#C2410C] font-extrabold text-[12px] disabled:opacity-60"
+            >
+              Simpan & Tambah Lagi
+            </button>
+          )}
+        </div>
+
+        {existing && (
+          <div className="pt-1">
+            {!confirmDel ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDel(true)}
+                className="w-full min-h-[40px] rounded-xl bg-[#DC2626]/12 border border-[#DC2626]/30 text-[#B91C1C] text-[12px] font-extrabold"
+              >
+                Hapus Barang Ini
+              </button>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDel(false)}
+                  className="min-h-[40px] rounded-xl bg-gray-100 text-ink-700 text-[12px] font-bold"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await postDataAction('delete_tool', { id: existing.id });
+                      onDeleted(existing.id);
+                    } catch {
+                      showToast('Gagal menghapus barang.');
+                    }
+                  }}
+                  className="min-h-[40px] rounded-xl bg-[#DC2626] text-white text-[12px] font-extrabold"
+                >
+                  Yakin Hapus?
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

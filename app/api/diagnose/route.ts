@@ -90,6 +90,12 @@ Kembalikan HANYA JSON valid dengan struktur persis berikut:
       }
     ]
   },
+  "wiring_diagram": {
+    "title": "Skema jalur kelistrikan (Acuan Umum)",
+    "subtitle": "Cocokkan warna kabel dengan stiker bodi atau buku servis",
+    "nodes": [{ "label": "Sumber", "sub": "AC/Aki" }],
+    "wires": [{ "color_hex": "#DC2626", "name": "Merah", "path": "Dari -> Ke", "fn": "Fungsi jalur", "probe": "Titik ukur probe multimeter" }]
+  },
   "work_steps": [{
     "title": "",
     "detail": "",

@@ -2280,7 +2280,7 @@ export default function MiaHomePage() {
                                     onClick={async () => {
                                       setMeasAiLoadingIdx(idx);
                                       try {
-                                        const label = sp.name || sp.parameter_name || 'Parameter';
+                                        const label = sp.name || 'Parameter';
                                         const ans = await askMiaQuickAI({
                                           question: raw
                                             ? `Jelaskan arti hasil ukur "${label}" sebesar ${raw} ${sp.unit || ''} (standar ${hasNom ? `${sp.nominal} ± ${sp.tolerance}` : `${min ?? '-'}–${max ?? '-'}`} ${sp.unit || ''}) dan langkah perbaikan berikutnya.`

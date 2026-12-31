@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from 'next';
-import { Plus_Jakarta_Sans } from 'next/font/google';
+import { Outfit } from 'next/font/google';
 import './globals.css';
 
-const plusJakarta = Plus_Jakarta_Sans({
+const outfit = Outfit({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800']
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-outfit',
+  display: 'swap'
 });
 
 export const metadata: Metadata = {
@@ -14,15 +16,18 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#F97316',
+  themeColor: '#EA580C',
   width: 'device-width',
-  initialScale: 1
+  initialScale: 1,
+  viewportFit: 'cover'
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id">
-      <body className={`${plusJakarta.className} antialiased`}>{children}</body>
+    <html lang="id" className={outfit.variable}>
+      <body className={`${outfit.className} bg-[#F4F6F9] text-[#1E293B] antialiased`}>
+        {children}
+      </body>
     </html>
   );
 }

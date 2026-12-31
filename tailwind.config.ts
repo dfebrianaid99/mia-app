@@ -15,14 +15,24 @@ const config: Config = {
           700: '#C2410C'
         },
         ink: {
-          900: '#16181D',
-          700: '#374151',
-          500: '#6B7280',
-          400: '#9CA3AF'
+          900: '#1E293B',
+          800: '#334155',
+          700: '#475569',
+          600: '#475569',
+          500: '#64748B',
+          400: '#94A3B8'
+        },
+        mia: {
+          bg: '#F4F6F9',
+          surface: '#FFFFFF',
+          subtle: '#F8FAFC',
+          rail: '#F1F5F9',
+          border: '#EAEEF4',
+          input: '#DDE3EC'
         }
       },
       fontFamily: {
-        sans: ['Plus Jakarta Sans', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif']
+        sans: ['var(--font-outfit)', 'Outfit', 'ui-sans-serif', 'system-ui', 'sans-serif']
       }
     }
   },

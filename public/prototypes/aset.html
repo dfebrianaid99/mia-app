@@ -667,7 +667,7 @@
   <div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-[84px] z-[70] hidden px-3.5 py-2 rounded-lg mia-btn-primary text-white text-[12px] font-semibold shadow-lg whitespace-nowrap"></div>
 
   <script>
-    const STORAGE_KEY = 'mia_v4_assets_state_v12';
+    const STORAGE_KEY = 'mia_v4_assets_state_v12_clean';
     const TODAY = new Date('2026-12-30T12:00:00');
 
     const STD_MOBIL = [
@@ -873,174 +873,7 @@
       };
     }
 
-    const DEFAULT_UNITS = [
-      {
-        id: 'vario-160',
-        name: 'Honda Vario 160',
-        domain: 'Otomotif',
-        subCat: 'Matic 160cc',
-        year: '2023',
-        code: 'B 4821 KTV',
-        status: 'Perlu Cek',
-        km: 14850,
-        weeklyKm: 200,
-        notifEnabled: true,
-        kmPingDays: 7,
-        power: '',
-        photo: '',
-        quickRefs: ['Merk: Honda', 'Tipe: Vario 160 CBS', 'Kode: K2S', 'Tahun: 2023', '14.850 km'],
-        profileSpecs: [
-          { label: 'Merk', value: 'Honda' },
-          { label: 'Tipe / Varian', value: 'Vario 160 CBS' },
-          { label: 'Kode Model', value: 'K2S (ACB160)' },
-          { label: 'Tahun Pembuatan', value: '2023' },
-          { label: 'Jenis Mesin', value: '4-Langkah, 4-Katup, eSP+' },
-          { label: 'Kapasitas Mesin', value: '156,9 cc' },
-          { label: 'Diameter × Langkah', value: '60 × 55,5 mm' },
-          { label: 'Rasio Kompresi', value: '12,0 : 1' },
-          { label: 'Sistem Bahan Bakar', value: 'Injeksi (PGM-FI)' },
-          { label: 'Sistem Pendingin', value: 'Cairan (Radiator)' },
-          { label: 'Transmisi', value: 'Otomatis V-Matic (CVT)' },
-          { label: 'Sistem Starter', value: 'Elektrik' },
-          { label: 'Tipe Rangka', value: 'eSAF (Underbone)' },
-          { label: 'Suspensi Depan', value: 'Teleskopik' },
-          { label: 'Suspensi Belakang', value: 'Swing Arm, Tunggal' },
-          { label: 'Rem Depan / Belakang', value: 'Cakram Hidrolik / Tromol (CBS)' },
-          { label: 'Ban Depan / Belakang', value: '100/80-14 / 120/70-14 (Tubeless)' },
-          { label: 'Kapasitas Tangki BBM', value: '5,5 L' },
-          { label: 'Oli Mesin (ganti rutin)', value: '0,8 L' },
-          { label: 'Oli Gardan', value: '120 ml' },
-          { label: 'Tipe Aki', value: 'MF 12 V – 5 Ah' },
-          { label: 'Nomor Plat', value: 'B 4821 KTV' },
-          { label: 'Odometer Terakhir', value: '14.850 km' }
-        ],
-        notes: 'Pemakaian harian dalam kota. Fokus perawatan berkala: ganti oli mesin, bersihkan filter udara & cek tekanan ban rutin.',
-        baselines: [
-          { label: 'Tegangan aki (mesin mati)', value: '12,6 V DC', source: 'Sumber Teknisi' },
-          { label: 'Tegangan pengisian (3.000 rpm)', value: '14,2 V DC', source: 'Datasheet' },
-          { label: 'Putaran idle mesin hangat', value: '1.700 rpm', source: 'Datasheet' }
-        ],
-        specs: [
-          { group: 'Tekanan & Ukuran Ban', name: 'Tekanan Ban (Depan & Belakang)', size: 'Depan 29 psi · Belakang 33 psi (solo) / 36 psi (boncengan)', range: 'Depan 27–30 psi · Belakang 30–36 psi', condition: 'Ban dingin sebelum jalan jauh', source: 'Estimasi Umum', note: 'Cek rutin tiap 1–2 minggu' },
-          { group: 'Tekanan & Ukuran Ban', name: 'Ukuran Ban (Depan & Belakang)', size: 'Depan 100/80–14 M/C 48P · Belakang 120/70–14 M/C 61P', range: 'Tubeless · Ring 14" · Alur TWI ≥ 1 mm', condition: 'Cek ketebalan & retak samping ban', source: 'Datasheet', note: 'Ganti bila alur sejajar tanda TWI' },
-          { group: 'Cairan & Takaran Standar', name: 'Oli Mesin (ganti rutin)', size: '0,8 L · SAE 10W-30 JASO MB', range: '0,75 – 0,85 L (buka total: cek manual)', condition: 'Ukur lewat dipstick · standar tengah', source: 'Datasheet', note: 'Jangan melebihi garis atas dipstick' },
-          { group: 'Cairan & Takaran Standar', name: 'Oli Gardan (reduksi)', size: '120 ml · Oli Gear Matic', range: '115 – 125 ml', condition: 'Lantai datar · mesin mati dingin', source: 'Estimasi Umum', note: 'Ganti tiap 2–3× ganti oli mesin' },
-          { group: 'Cairan & Takaran Standar', name: 'Kapasitas Tangki BBM', size: '5,5 L · RON min. 90–92', range: 'Isi maks. di bawah bibir leher', condition: 'Sesuai rasio kompresi 12,0 : 1', source: 'Datasheet', note: 'Hindari tangki sering hampir kosong' },
-          { group: 'Cairan & Takaran Standar', name: 'Air Radiator (Coolant)', size: '±0,5 – 0,6 L · Siap pakai', range: 'Antara garis Lower – Upper', condition: 'Cek reservoir saat mesin dingin', source: 'Estimasi Umum', note: 'Jangan buka tutup radiator saat panas' },
-          { group: 'Kelistrikan & Pengapian', name: 'Aki / Baterai Standar', size: '12 V · 5 Ah (MF)', range: 'Normal diam 12,4 – 12,7 V DC', condition: 'Ukur setelah motor mati ≥ 30 menit', source: 'Datasheet', note: 'Di bawah 12,0 V perlu dicek / cas' },
-          { group: 'Kelistrikan & Pengapian', name: 'Pengisian Aki (Charging)', size: '14,2 V DC', range: '13,8 – 14,6 V DC', condition: 'Ukur pada putaran ±3.000 rpm', source: 'Datasheet', note: 'Pastikan lampu & beban stabil' },
-          { group: 'Kelistrikan & Pengapian', name: 'Celah Elektroda Busi', size: '0,8 – 0,9 mm', range: 'Maks. 1,0 mm sebelum ganti', condition: 'Ukur pakai feeler gauge · kondisi dingin', source: 'Estimasi Umum', note: 'Warna sehat cokelat bata kering' }
-        ],
-        reminders: [
-          { id: 'r-v1', title: 'Ganti Oli Mesin', kind: 'Ganti Rutin', source: 'Estimasi Umum', mode: 'both', intervalKm: 2000, intervalMonth: 2, lastKm: 13000, lastDate: '2026-10-15', steps: ['Panaskan mesin 2 menit lalu matikan di standar tengah.', 'Buang oli lama ke wadah penampung & cek saringan kasa.', 'Periksa ring baut pembuangan oli, lalu tutup kencang wajar.', 'Isi 0,8 L oli 10W-30 JASO MB dan verifikasi tinggi oli lewat dipstick.', 'Catat angka KM dan tanggal ganti di Catatan Perawatan.'] },
-          { id: 'r-v2', title: 'Bersihkan Filter Udara & Cek Busi', kind: 'Pembersihan', source: 'Estimasi Umum', mode: 'both', intervalKm: 8000, intervalMonth: 6, lastKm: 6500, lastDate: '2026-06-10', steps: ['Buka tutup box filter udara di sisi kiri belakang.', 'Cek elemen filter; ganti bila kertas sudah berminyak atau robek (jangan dicuci air).', 'Lepas busi dan periksa warna ujung elektroda (normal cokelat bata kering).', 'Pastikan celah elektroda bersih sebelum dipasang kembali.'] },
-          { id: 'r-v3', title: 'Ganti Oli Gardan', kind: 'Ganti Rutin', source: 'Estimasi Umum', mode: 'both', intervalKm: 6000, intervalMonth: 6, lastKm: 12000, lastDate: '2026-09-01', steps: ['Pastikan mesin dalam kondisi standar tengah di lantai datar.', 'Buka baut pembuangan dan baut pengisian oli gardan.', 'Biarkan oli lama turun habis lalu tutup baut bawah.', 'Isi 120 ml oli gardan matic hingga batas lubang pengisian dan tutup rapat.'] }
-        ],
-        logs: [
-          { date: '2026-10-15', km: 13000, title: 'Ganti oli mesin 0,8 L & cek tekanan ban', parts: 'Oli 10W-30 MB' },
-          { date: '2026-06-10', km: 6500, title: 'Pembersihan filter udara & pengecekan tekanan ban', parts: '-' }
-        ]
-      },
-      {
-        id: 'adaptor-19v',
-        name: 'Adaptor Laptop 19V',
-        domain: 'Elektronik',
-        subCat: 'Catu Daya',
-        year: '2022',
-        code: 'PA-1650-78 · 65W',
-        status: 'Perlu Cek',
-        km: 0,
-        power: '19,5 V DC · 3,34 A · 65 W',
-        weeklyKm: 0,
-        notifEnabled: true,
-        kmPingDays: 0,
-        photo: '',
-        quickRefs: ['Merk: OEM', 'Tipe: Adaptor 65W', 'Kode: PA-1650-78', 'Tahun: 2022', '19,5 V / 3,34 A'],
-        profileSpecs: [
-          { label: 'Merk / Jenis', value: 'Adaptor Switching Laptop' },
-          { label: 'Tipe / Daya', value: '65 W Standard' },
-          { label: 'Kode Model', value: 'PA-1650-78' },
-          { label: 'Tahun', value: '2022' },
-          { label: 'Input Tegangan', value: '100 – 240 V AC' },
-          { label: 'Frekuensi Input', value: '50 / 60 Hz' },
-          { label: 'Output Tegangan', value: '19,5 V DC' },
-          { label: 'Arus Output Maks.', value: '3,34 A' },
-          { label: 'Daya Total', value: '65 W' },
-          { label: 'Ukuran Konektor', value: 'Jack DC OD 5,5 × ID 2,5 mm' },
-          { label: 'Polaritas', value: 'Center Positive (+ tengah)' },
-          { label: 'Jenis Pendinginan', value: 'Pasif (Tanpa Kipas)' }
-        ],
-        notes: 'Pemakaian meja kerja harian. Cek rutin tekukan kabel DC, kebersihan lubang colokan, dan suhu adaptor saat charging.',
-        baselines: [
-          { label: 'Tegangan output tanpa beban', value: '19,2 – 19,5 V DC', source: 'Datasheet' },
-          { label: 'Resistansi kabel DC (pin ke board)', value: '< 0,5 Ω', source: 'Estimasi Umum' }
-        ],
-        specs: [
-          { group: 'Standar Kelistrikan', name: 'Output Tegangan Stabil', size: '19,5 V DC', range: '18,5 – 20,5 V DC (±5%)', condition: 'Ukur tanpa beban di ujung jack DC', source: 'Datasheet', note: 'Drop tajam saat beban = cek kabel/elco' },
-          { group: 'Standar Kelistrikan', name: 'Arus & Daya Maksimal', size: '3,34 A · 65 W', range: 'Beban kerja ideal ≤ 85% (≤ 55 W)', condition: 'Input listrik 100 – 240 V AC', source: 'Datasheet', note: 'Hindari pemakaian di laptop > 65 W' },
-          { group: 'Ukuran Konektor & Suhu', name: 'Ukuran Jack DC Output', size: 'OD 5,5 mm × ID 2,5 mm', range: 'Toleransi fisik ±0,1 mm', condition: 'Polaritas Center Positive (+ tengah)', source: 'Sumber Teknisi', note: 'Pastikan colokan rapat tidak goyang' },
-          { group: 'Ukuran Konektor & Suhu', name: 'Suhu Permukaan Wajar', size: '40 – 55°C', range: 'Maks. < 60°C saat charging penuh', condition: 'Ruang suhu normal berventilasi', source: 'Estimasi Umum', note: 'Jangan ditutup kain atau bantal' }
-        ],
-        reminders: [
-          { id: 'r-a1', title: 'Cek fisik kabel & tekukan dekat jack', kind: 'Pengecekan', source: 'Estimasi Umum', mode: 'month', intervalKm: 0, intervalMonth: 6, lastKm: 0, lastDate: '2026-06-01', steps: ['Periksa pangkal kabel dekat kepala jack & bodi adaptor dari retak.', 'Bersihkan debu di lubang jack DC dengan kuas kering atau angin pelan.', 'Pastikan tidak ada gejala panas berlebih atau bau hangus saat dipakai.'] }
-        ],
-        logs: [
-          { date: '2026-12-01', km: 0, title: 'Pengecekan rutin tegangan output & kondisi fisik kabel DC', parts: 'Tidak ada penggantian' }
-        ]
-      },
-      {
-        id: 'kulkas-2p',
-        name: 'Kulkas 2 Pintu',
-        domain: 'Elektronik',
-        subCat: 'Pendingin',
-        year: '2021',
-        code: 'INV-220L · R600a',
-        status: 'Terawat',
-        km: 0,
-        power: '220 V AC · 100 W · R600a',
-        weeklyKm: 0,
-        notifEnabled: true,
-        kmPingDays: 0,
-        photo: '',
-        quickRefs: ['Merk: Inverter 2P', 'Tipe: 220L', 'Kode: INV-220L', 'Tahun: 2021', 'R600a / 100 W'],
-        profileSpecs: [
-          { label: 'Jenis Perangkat', value: 'Kulkas 2 Pintu (No-Frost)' },
-          { label: 'Tipe Sistem', value: 'Kompresor Inverter' },
-          { label: 'Kode Model', value: 'INV-220L' },
-          { label: 'Tahun', value: '2021' },
-          { label: 'Kapasitas Total', value: '220 Liter' },
-          { label: 'Tegangan Input', value: '220 V AC · 50 Hz' },
-          { label: 'Daya Listrik', value: '100 W' },
-          { label: 'Arus Kompresor Normal', value: '0,65 A' },
-          { label: 'Jenis Refrigeran', value: 'R600a (Isobutane)' },
-          { label: 'Suhu Freezer Standar', value: '-18°C s.d. -15°C' },
-          { label: 'Suhu Ruang Bawah', value: '3°C s.d. 5°C' },
-          { label: 'Jarak Ventilasi', value: 'Belakang min. 10 cm · Samping 5 cm' }
-        ],
-        notes: 'Pemakaian dapur. Fokus perawatan berkala: cuci debu kisi belakang, bersihkan karet pintu, dan cek suhu ruang.',
-        baselines: [
-          { label: 'Suhu ruang freezer normal', value: '-18°C s.d. -15°C', source: 'Datasheet' },
-          { label: 'Suhu ruang bawah normal', value: '3°C s.d. 5°C', source: 'Datasheet' },
-          { label: 'Arus kompresor kerja', value: '0,65 A', source: 'Sumber Teknisi' }
-        ],
-        specs: [
-          { group: 'Standar Suhu & Pendinginan', name: 'Suhu Ruang Freezer', size: '-18°C s.d. -15°C', range: 'Batas hangat maks. -12°C', condition: 'Termometer digital setelah pintu rapat 2 jam', source: 'Datasheet', note: 'Setelan normal harian' },
-          { group: 'Standar Suhu & Pendinginan', name: 'Suhu Ruang Bawah (Chiller)', size: '3°C s.d. 5°C', range: '2°C – 7°C', condition: 'Rak tengah · tidak menutup lubang udara', source: 'Datasheet', note: 'Jaga jarak wadah dari kisi belakang' },
-          { group: 'Standar Suhu & Pendinginan', name: 'Jenis Refrigeran / Freon', size: 'R600a (Isobutane)', range: 'Sesuai label nameplate unit', condition: 'Gas mudah terbakar — tanpa api terbuka', source: 'Datasheet', note: 'Cek hanya oleh teknisi pendingin' },
-          { group: 'Standar Instalasi & Listrik', name: 'Jarak Ventilasi Belakang', size: 'Min. 10 cm', range: '10 – 15 cm dari dinding', condition: 'Ukur dari kisi kondensor terluar', source: 'Estimasi Umum', note: 'Membuat kompresor lebih awet & hemat' },
-          { group: 'Standar Instalasi & Listrik', name: 'Jarak Ventilasi Samping', size: 'Min. 5 cm', range: '5 – 10 cm kiri & kanan', condition: 'Bebas hambatan aliran udara', source: 'Estimasi Umum', note: 'Jangan rapatkan ke lemari tertutup' },
-          { group: 'Standar Instalasi & Listrik', name: 'Arus Kerja Kompresor', size: '0,65 A', range: '0,55 – 0,80 A (220 V AC)', condition: 'Ukur dengan tang ampere saat running', source: 'Sumber Teknisi', note: 'Lonjakan terus-menerus indikasi beban berat' }
-        ],
-        reminders: [
-          { id: 'r-k1', title: 'Bersihkan kisi kondensor belakang', kind: 'Pembersihan', source: 'Estimasi Umum', mode: 'month', intervalKm: 0, intervalMonth: 6, lastKm: 0, lastDate: '2026-08-15', steps: ['Cabut steker listrik kulkas terlebih dahulu.', 'Sapu debu pada kisi belakang & area sekitar kompresor dengan kuas kering.', 'Cek nampan air pembuangan di belakang atas kompresor dan lap bersih.', 'Pasang kembali kulkas dengan jarak minimal 10 cm dari dinding.'] },
-          { id: 'r-k2', title: 'Cek kerapatan karet pintu (tes kertas)', kind: 'Pengecekan', source: 'Estimasi Umum', mode: 'month', intervalKm: 0, intervalMonth: 12, lastKm: 0, lastDate: '2026-01-20', steps: ['Lap lipatan karet pintu dengan kain lembap agar tidak kaku oleh kotoran.', 'Jepit kertas HVS di sisi pintu; jika tertarik terlalu mudah, karet mulai longgar.', 'Pastikan tidak ada wadah makanan yang menghalangi pintu menutup rapat.'] }
-        ],
-        logs: [
-          { date: '2026-08-15', km: 0, title: 'Cuci debu kisi belakang & cek saluran drainase', parts: '-' },
-          { date: '2026-05-10', km: 0, title: 'Pembersihan karet pintu & cek kerapian rak saluran udara', parts: 'Tidak ada penggantian' }
-        ]
-      }
-    ];
+    const DEFAULT_UNITS = [];
 
     let units = loadUnits();
     let activeUnitId = null;
@@ -2214,6 +2047,63 @@
       setTimeout(function () { go('analisa'); }, 80);
     }
   }, true);
+})();
+</script>
+
+
+<script id="mia-supabase-sync">
+(function () {
+  var timer = null;
+  function pushAssets(list) {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      fetch('/api/data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'sync_assets', payload: { items: list || [] } })
+      }).then(function (r) {
+        if (!r.ok) console.warn('MIA sync_assets gagal:', r.status);
+      }).catch(function (e) {
+        console.warn('MIA sync_assets offline:', e);
+      });
+    }, 350);
+  }
+
+  if (typeof window.saveUnits === 'function') {
+    var origSave = window.saveUnits;
+    window.saveUnits = function () {
+      var res = origSave.apply(this, arguments);
+      try { pushAssets(typeof units !== 'undefined' ? units : []); } catch (e) {}
+      return res;
+    };
+  }
+
+  fetch('/api/data').then(function (r) { return r.json(); }).then(function (data) {
+    if (!data || !data.connected || !Array.isArray(data.assets)) return;
+    var mapped = data.assets.map(function (row) {
+      if (row.specs_json && row.specs_json._mia_v5 && row.specs_json.raw) {
+        return row.specs_json.raw;
+      }
+      return {
+        id: String(row.id),
+        name: row.name || 'Unit',
+        domain: row.domain || (row.category === 'Elektronik' || row.category === 'Rumah' ? 'Elektronik' : 'Otomotif'),
+        subCat: row.category || '',
+        year: row.year_label || '',
+        code: row.model_code || '-',
+        status: row.status || 'Terawat',
+        km: Number(row.odometer_km) || 0,
+        notes: row.notes || '',
+        kmHistory: Array.isArray(row.km_history) ? row.km_history : [],
+        reminders: Array.isArray(row.reminders_json) ? row.reminders_json : [],
+        profileSpecs: [],
+        quickRefs: []
+      };
+    });
+    units = mapped;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(units)); } catch (e) {}
+    if (typeof renderUnitList === 'function') renderUnitList();
+  }).catch(function () {});
 })();
 </script>
 

@@ -684,7 +684,7 @@
   <div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-[84px] z-[70] hidden px-3.5 py-2 rounded-lg mia-btn-primary text-white text-[12px] font-semibold shadow-lg whitespace-nowrap"></div>
 
   <script>
-    const STORAGE_KEY = 'mia_v4_catalog_state_v8';
+    const STORAGE_KEY = 'mia_v4_catalog_state_v8_clean';
 
     const SUBCATS = {
       alat: [
@@ -840,437 +840,7 @@
       ]
     };
 
-    const DEFAULT_TOOLS = [
-      {
-        id: 't-sok-set-8-24',
-        group: 'alat',
-        mode: 'set',
-        name: 'Kunci Sok Set 8–24 mm',
-        subCat: 'Alat Tangan',
-        jenis: 'Kunci Sok',
-        brand: 'Tekiro',
-        code: 'SC-SE0602',
-        status: 'Punya',
-        photo: '',
-        notes: 'Satu koper sok 1/2 inch untuk baut roda, suspensi, dan rangka.',
-        size: '8–24',
-        unit: 'mm',
-        shape: '6 PT (Hex) Set Koper',
-        drive: '1/2 inch',
-        powerCap: '-',
-        powerSrc: 'Manual',
-        setItems: [
-          { label: '8 mm', status: 'Punya' },
-          { label: '10 mm', status: 'Perlu Beli' },
-          { label: '11 mm', status: 'Punya' },
-          { label: '12 mm', status: 'Punya' },
-          { label: '13 mm', status: 'Punya' },
-          { label: '14 mm', status: 'Punya' },
-          { label: '17 mm', status: 'Punya' },
-          { label: '19 mm', status: 'Punya' },
-          { label: '22 mm', status: 'Punya' },
-          { label: '24 mm', status: 'Punya' }
-        ]
-      },
-      {
-        id: 't-sok-10',
-        group: 'alat',
-        name: 'Kunci Sok 10 mm',
-        subCat: 'Alat Tangan',
-        jenis: 'Kunci Sok',
-        brand: 'Tekiro',
-        code: 'SC-SE0595',
-        status: 'Punya',
-        photo: '',
-        notes: 'Dipakai rutin untuk membuka baut cover bagasi & bodi matic.',
-        size: '10',
-        unit: 'mm',
-        shape: '6 PT (Hex) Standar',
-        drive: '3/8 inch',
-        powerCap: '-',
-        powerSrc: 'Manual'
-      },
-      {
-        id: 't-kunci-ring-12',
-        group: 'alat',
-        name: 'Kunci Ring Pas 12 mm',
-        subCat: 'Alat Tangan',
-        jenis: 'Kunci Ring Pas',
-        brand: 'Tekiro',
-        code: 'WR-CO0032',
-        status: 'Punya',
-        photo: '',
-        notes: 'Baut kaliper, spion, dan baut pembuangan oli.',
-        size: '12',
-        unit: 'mm',
-        shape: 'Ring Pas (Combination)',
-        drive: '-',
-        powerCap: '-',
-        powerSrc: 'Manual'
-      },
-      {
-        id: 't-obeng-ph2',
-        group: 'alat',
-        name: 'Obeng Plus PH2 Magnet',
-        subCat: 'Alat Tangan',
-        jenis: 'Obeng Plus',
-        brand: 'Tekiro',
-        code: 'PH2 × 100',
-        status: 'Punya',
-        photo: '',
-        notes: 'Ujung magnet memudahkan melepas sekrup bodi & evaporator kulkas.',
-        size: 'PH2 × 100',
-        unit: 'mm',
-        shape: 'Plus (Phillips) Bermagnet',
-        drive: '-',
-        powerCap: '-',
-        powerSrc: 'Manual'
-      },
-      {
-        id: 't-obeng-t10',
-        group: 'alat',
-        name: 'Obeng Bintang Torx T10 / T20',
-        subCat: 'Alat Tangan',
-        jenis: 'Obeng Bintang',
-        brand: 'Wipro',
-        code: 'TX-SET-1020',
-        status: 'Perlu Beli',
-        photo: '',
-        notes: 'Untuk sekrup adaptor laptop & modul elektronik berlubang bintang.',
-        size: 'T10 / T20',
-        unit: 'Torx',
-        shape: 'Bintang Berlubang (Security Torx)',
-        drive: '1/4 inch hex',
-        powerCap: '-',
-        powerSrc: 'Manual'
-      },
-      {
-        id: 't-tang-kombinasi',
-        group: 'alat',
-        name: 'Tang Kombinasi 7 Inch',
-        subCat: 'Alat Tangan',
-        jenis: 'Tang Kombinasi',
-        brand: 'Krisbow',
-        code: 'KW01-127',
-        status: 'Punya',
-        photo: '',
-        notes: 'Pegangan isolator karet tebal untuk menjepit & potong kabel.',
-        size: '7',
-        unit: 'inch',
-        shape: 'Kombinasi (Potong + Jepit)',
-        drive: '-',
-        powerCap: 'Kabel tembaga Ø 2,5 mm',
-        powerSrc: 'Manual'
-      },
-      {
-        id: 't-pry-nilon',
-        group: 'alat',
-        name: 'Cungkil Klip Body Nilon',
-        subCat: 'Alat Tangan',
-        jenis: 'Cungkil Klip Bodi',
-        brand: 'Generic',
-        code: 'PRY-4P',
-        status: 'Punya',
-        photo: '',
-        notes: 'Aman untuk membuka klip & cover plastik tanpa meninggalkan baret.',
-        size: '4',
-        unit: 'pcs/set',
-        shape: 'Tuas Pipih & Bercabang',
-        drive: '-',
-        powerCap: '-',
-        powerSrc: 'Manual'
-      },
-      {
-        id: 't-solder-60w',
-        group: 'alat',
-        name: 'Solder Listrik Suhu Stabil',
-        subCat: 'Alat Mesin',
-        jenis: 'Solder Listrik',
-        brand: 'Goot',
-        code: 'KS-60R',
-        status: 'Punya',
-        photo: '',
-        notes: 'Untuk penyolderan konektor DC, kabel, dan komponen PCB.',
-        size: '220',
-        unit: 'V AC',
-        shape: 'Lurus Ujung Runcing',
-        drive: 'Mata solder Ø 5 mm',
-        powerCap: '60 W (maks. ±400°C)',
-        powerSrc: 'Listrik AC'
-      },
-      {
-        id: 't-impact-wrench',
-        group: 'alat',
-        name: 'Impact Wrench Baterai 1/2"',
-        subCat: 'Alat Mesin',
-        jenis: 'Impact Wrench',
-        brand: 'Makita',
-        code: 'DTW300',
-        status: 'Perlu Beli',
-        photo: '',
-        notes: 'Untuk membuka mur puli CVT, roda, dan baut kaki-kaki dengan torsi besar.',
-        size: '1/2',
-        unit: 'inch',
-        shape: 'Pistol Cordless Brushless',
-        drive: '1/2 inch Square Drive',
-        powerCap: '18 V · Maks. 330 Nm',
-        powerSrc: 'Baterai'
-      },
-      {
-        id: 't-kunci-cvt',
-        group: 'alat',
-        name: 'Kunci Tahan CVT Universal',
-        subCat: 'Alat Khusus Servis',
-        jenis: 'Kunci Tahan CVT',
-        peruntukan: 'Motor Matic',
-        brand: 'Tekiro',
-        code: 'AU-CT1020',
-        status: 'Punya',
-        photo: '',
-        notes: 'Menahan rumah roller / kopling sentrifugal saat servis CVT motor matic.',
-        size: 'Universal',
-        unit: 'set',
-        shape: 'Huruf Y Pin Pengunci',
-        drive: '-',
-        powerCap: '-',
-        powerSrc: 'Manual'
-      },
-      {
-        id: 't-treker-3kaki',
-        group: 'alat',
-        name: 'Treker Bearing 3 Kaki 4 Inch',
-        subCat: 'Alat Khusus Servis',
-        jenis: 'Treker Bearing',
-        peruntukan: 'Universal',
-        brand: 'Tekiro',
-        code: 'AU-GP1032',
-        status: 'Perlu Beli',
-        photo: '',
-        notes: 'Menarik laher roda atau puli tanpa memukul dudukan as.',
-        size: '4',
-        unit: 'inch',
-        shape: '3 Kaki (Gear Puller)',
-        drive: '-',
-        powerCap: '-',
-        powerSrc: 'Manual'
-      },
-      {
-        id: 't-sarung-tangan',
-        group: 'perlengkapan',
-        name: 'Sarung Tangan Kerja Nitril',
-        subCat: 'Keselamatan Kerja',
-        jenis: 'Sarung Tangan Kerja',
-        brand: 'Safety First',
-        code: 'NT-L',
-        status: 'Punya',
-        photo: '',
-        notes: 'Melindungi tangan dari oli, debu kisi, dan ujung logam tajam.',
-        size: 'L',
-        unit: 'pasang',
-        shape: 'Full Finger Anti-Slip',
-        drive: '-',
-        powerCap: '-',
-        powerSrc: 'Manual'
-      },
-      {
-        id: 'p-contact-cleaner',
-        group: 'perlengkapan',
-        name: 'Contact Cleaner Elektronik',
-        subCat: 'Cairan & Pembersih',
-        jenis: 'Contact Cleaner',
-        brand: 'WD-40 Specialist',
-        code: 'CC-250',
-        status: 'Perlu Beli',
-        photo: '',
-        notes: 'Cepat kering & aman untuk pin soket sensor maupun PCB.',
-        size: '250',
-        unit: 'ml',
-        shape: 'Aerosol',
-        drive: '-',
-        powerCap: '-',
-        powerSrc: 'Manual'
-      },
-      {
-        id: 'p-timah-solder',
-        group: 'perlengkapan',
-        name: 'Timah Solder Rosin Core',
-        subCat: 'Solder & Perekat',
-        jenis: 'Timah Solder',
-        brand: 'Kester',
-        code: '60/40',
-        status: 'Punya',
-        photo: '',
-        notes: 'Cair rata dan kilap bagus untuk sambungan kabel & papan PCB.',
-        size: '0,8',
-        unit: 'mm',
-        shape: 'Roll',
-        drive: '-',
-        powerCap: '-',
-        powerSrc: 'Manual'
-      },
-      {
-        id: 'p-sealant',
-        group: 'perlengkapan',
-        name: 'Lem Sealant Silikon Netral',
-        subCat: 'Solder & Perekat',
-        jenis: 'Lem Sealant Silikon',
-        brand: 'Dow Corning',
-        code: 'RTV-N',
-        status: 'Punya',
-        photo: '',
-        notes: 'Non-asam dan tidak korosif untuk jalur listrik & casing adaptor.',
-        size: '1',
-        unit: 'tube',
-        shape: 'Tube',
-        drive: '-',
-        powerCap: '-',
-        powerSrc: 'Manual'
-      },
-      {
-        id: 'u-multitester',
-        group: 'ukur',
-        name: 'Multitester Digital (Avometer)',
-        subCat: 'Alat Ukur Kelistrikan',
-        jenis: 'Multitester Digital',
-        brand: 'Zotek',
-        code: 'ZT102',
-        status: 'Punya',
-        photo: '',
-        notes: 'Ukur tegangan aki, output adaptor, resistansi sensor & kontinuitas.',
-        size: '600',
-        unit: 'V AC/DC',
-        shape: 'Genggam Digital',
-        drive: 'Probe 4 mm standar',
-        powerCap: 'Maks. 600 V · 40 MΩ',
-        powerSrc: 'Baterai'
-      },
-      {
-        id: 'u-tang-ampere',
-        group: 'ukur',
-        name: 'Tang Ampere Digital',
-        subCat: 'Alat Ukur Kelistrikan',
-        jenis: 'Tang Ampere',
-        brand: 'Kyoritsu',
-        code: '2007R',
-        status: 'Perlu Beli',
-        photo: '',
-        notes: 'Cek arus kerja kompresor kulkas & AC tanpa memutus kabel.',
-        size: '600',
-        unit: 'A AC',
-        shape: 'Clamp (Penjepit)',
-        drive: 'Rahang Ø 33 mm',
-        powerCap: '0,01 – 600 A True RMS',
-        powerSrc: 'Baterai'
-      },
-      {
-        id: 'u-sigmat',
-        group: 'ukur',
-        name: 'Jangka Sorong / Sigmat',
-        subCat: 'Alat Ukur Dimensi & Presisi',
-        jenis: 'Jangka Sorong / Sigmat',
-        brand: 'Mitutoyo',
-        code: '530-104',
-        status: 'Punya',
-        photo: '',
-        notes: 'Mengukur diameter baut, ID/OD jack DC, dan tebal kampas rem.',
-        size: '0 – 150',
-        unit: 'mm',
-        shape: 'Vernier Analog Stainless',
-        drive: 'Akurasi 0,05 mm',
-        powerCap: '0 – 150 mm',
-        powerSrc: 'Manual'
-      },
-      {
-        id: 'u-feeler',
-        group: 'ukur',
-        name: 'Feeler Gauge (Pengukur Celah)',
-        subCat: 'Alat Ukur Dimensi & Presisi',
-        jenis: 'Feeler Gauge',
-        brand: 'Tekiro',
-        code: 'AU-FG1022',
-        status: 'Punya',
-        photo: '',
-        notes: 'Cek celah busi (0,6–1,1 mm) dan celah klep In/Ex.',
-        size: '0,05 – 1,00',
-        unit: 'mm',
-        shape: 'Bilah Kipas Lipat',
-        drive: '16 bilah baja',
-        powerCap: '0,05 – 1,00 mm',
-        powerSrc: 'Manual'
-      },
-      {
-        id: 'u-ban-psi',
-        group: 'ukur',
-        name: 'Pengukur Tekanan Ban',
-        subCat: 'Alat Ukur Tekanan & Suhu',
-        jenis: 'Pengukur Tekanan Ban',
-        brand: 'Michelin',
-        code: 'MCH-122',
-        status: 'Punya',
-        photo: '',
-        notes: 'Cek tekanan ban depan (28–30 psi) dan belakang (32–36 psi).',
-        size: '0 – 100',
-        unit: 'psi',
-        shape: 'Digital Mini',
-        drive: 'Pentil Schrader standar',
-        powerCap: '5 – 100 psi / 0,35 – 7 bar',
-        powerSrc: 'Baterai'
-      },
-      {
-        id: 'u-thermo-ir',
-        group: 'ukur',
-        name: 'Termometer Infrared',
-        subCat: 'Alat Ukur Tekanan & Suhu',
-        jenis: 'Termometer Infrared',
-        brand: 'Benetech',
-        code: 'GM320',
-        status: 'Perlu Beli',
-        photo: '',
-        notes: 'Ukur suhu permukaan adaptor, mesin, dan ruang freezer/chiller.',
-        size: '-50 – 380',
-        unit: '°C',
-        shape: 'Pistol Laser Non-Kontak',
-        drive: 'Rasio jarak 12:1',
-        powerCap: '-50°C s.d. 380°C',
-        powerSrc: 'Baterai'
-      },
-      {
-        id: 'u-kompresi',
-        group: 'ukur',
-        name: 'Compression Tester Mesin',
-        subCat: 'Alat Ukur Mesin & Mekanik',
-        jenis: 'Compression Tester',
-        brand: 'Tekiro',
-        code: 'AU-CT1001',
-        status: 'Perlu Beli',
-        photo: '',
-        notes: 'Cek tekanan kompresi ruang bakar (motor 11–14 bar, mobil 10–14 bar).',
-        size: '0 – 21',
-        unit: 'bar',
-        shape: 'Manometer Selang',
-        drive: 'Drat busi M10 / M12 / M14',
-        powerCap: '0 – 300 psi / 21 bar',
-        powerSrc: 'Manual'
-      },
-      {
-        id: 'u-manifold',
-        group: 'ukur',
-        name: 'Manifold Gauge AC / Kulkas',
-        subCat: 'Alat Ukur Pendingin & AC',
-        jenis: 'Manifold Gauge',
-        brand: 'Value',
-        code: 'VGM-1A',
-        status: 'Rusak',
-        photo: '',
-        notes: 'Ukur tekanan rendah (30–40 psi) & tinggi (200–250 psi) AC mobil.',
-        size: '0 – 500',
-        unit: 'psi',
-        shape: 'Dual Gauge + Selang',
-        drive: 'Konektor 1/4 inch SAE',
-        powerCap: 'Low / High Pressure',
-        powerSrc: 'Manual'
-      }
-    ];
+    const DEFAULT_TOOLS = [];
 
     let tools = loadTools();
     let mainTab = 'alat';
@@ -2422,6 +1992,63 @@
       setTimeout(function () { go('analisa'); }, 80);
     }
   }, true);
+})();
+</script>
+
+
+<script id="mia-supabase-sync">
+(function () {
+  var timer = null;
+  function pushTools(list) {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      fetch('/api/data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'sync_tools', payload: { items: list || [] } })
+      }).then(function (r) {
+        if (!r.ok) console.warn('MIA sync_tools gagal:', r.status);
+      }).catch(function (e) {
+        console.warn('MIA sync_tools offline:', e);
+      });
+    }, 350);
+  }
+
+  if (typeof window.saveTools === 'function') {
+    var origSave = window.saveTools;
+    window.saveTools = function () {
+      var res = origSave.apply(this, arguments);
+      try { pushTools(typeof tools !== 'undefined' ? tools : []); } catch (e) {}
+      return res;
+    };
+  }
+
+  fetch('/api/data').then(function (r) { return r.json(); }).then(function (data) {
+    if (!data || !data.connected || !Array.isArray(data.toolbox)) return;
+    var mapped = data.toolbox.map(function (row) {
+      if (row.set_items && row.set_items._mia_v5 && row.set_items.raw) {
+        return row.set_items.raw;
+      }
+      return {
+        id: String(row.id),
+        group: row.tab_group || (row.category === 'Alat Ukur' ? 'ukur' : 'alat'),
+        mode: row.mode || 'satuan',
+        name: row.name || 'Alat',
+        subCat: row.sub_cat || row.category || 'Alat Tangan',
+        jenis: row.jenis || '',
+        brand: row.brand || '',
+        code: row.code || '',
+        size: row.size_label || '',
+        unit: row.unit_label || '',
+        status: row.item_status || (row.owned ? 'Punya' : 'Perlu Beli'),
+        notes: row.notes || '',
+        setItems: Array.isArray(row.set_items) ? row.set_items : []
+      };
+    });
+    tools = mapped;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tools)); } catch (e) {}
+    if (typeof renderCatalog === 'function') renderCatalog();
+  }).catch(function () {});
 })();
 </script>
 

@@ -643,7 +643,7 @@
   <div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-[84px] z-[70] hidden px-3.5 py-2 rounded-lg mia-btn-primary text-white text-[12px] font-semibold shadow-lg whitespace-nowrap"></div>
 
   <script>
-    const STORAGE_KEY = 'mia_v4_history_state_v2';
+    const STORAGE_KEY = 'mia_v4_history_state_v2_clean';
     const UNITS = [
       { id: 'vario-160', name: 'Honda Vario 160', domain: 'Otomotif', spec: 'Matic 160cc · 2023 · ABS' },
       { id: 'avanza', name: 'Toyota Avanza', domain: 'Otomotif', spec: '1.5 G · 2019 · Bensin' },
@@ -651,213 +651,7 @@
       { id: 'kulkas-2p', name: 'Kulkas 2 Pintu', domain: 'Elektronik', spec: 'No-Frost · R600a · 220 V AC' }
     ];
 
-    const DEFAULT_LOGS = [
-      {
-        id: 'log-1',
-        unitId: 'vario-160',
-        type: 'perawatan',
-        kind: 'Ganti Rutin',
-        title: 'Ganti Oli Mesin & Cek Tekanan Ban',
-        date: '2026-12-28',
-        time: '09:40 WIB',
-        km: '12.450',
-        nextDue: '15.450 km atau 28 Mar 2027',
-        duration: '± 35 menit',
-        actor: 'Mandiri',
-        resultStatus: 'Normal · Siap Pakai',
-        source: 'Aset',
-        measurements: [
-          { param: 'Tekanan Ban Depan', val: '29 Psi', std: '28 – 30 Psi', status: 'Normal' },
-          { param: 'Tekanan Ban Belakang', val: '33 Psi', std: '32 – 36 Psi', status: 'Normal' },
-          { param: 'Tegangan Aki (Mati)', val: '12,6 V', std: '12,4 – 12,8 V', status: 'Normal' },
-          { param: 'Volume Oli Lama', val: '0,78 L (pekat)', std: '0,8 – 1,0 L', status: 'Diganti' }
-        ],
-        stepsDone: [
-          'Panaskan mesin ± 2 menit lalu matikan dan pasang standar tengah.',
-          'Lepas baut pembuangan oli 12 mm dan tampung oli lama sampai tuntas.',
-          'Periksa ring gasket baut oli, ganti ring baru, lalu kencangkan merata.',
-          'Isi oli mesin baru 0,8 L sesuai spesifikasi dan cek level dipstick.',
-          'Cek dan sesuaikan tekanan angin ban depan serta belakang dalam kondisi dingin.'
-        ],
-        parts: [
-          { name: 'Oli Mesin Matic 10W-30', qty: '0,8 L', grade: 'OEM' },
-          { name: 'Ring Gasket Baut Oli 12 mm', qty: '1 pcs', grade: 'OEM' }
-        ],
-        tools: [
-          { name: 'Kunci Ring Pas 12 mm', cat: 'Alat Tangan', spec: '12 mm' },
-          { name: 'Corong Oli & Wadah Tampung', cat: 'Alat Pendukung', spec: 'Standar' },
-          { name: 'Pengukur Tekanan Ban', cat: 'Alat Ukur', spec: 'Digital · Psi' },
-          { name: 'Multitester Digital', cat: 'Alat Ukur', spec: 'Zotek ZT102' }
-        ],
-        photoBefore: '',
-        photoAfter: '',
-        symptom: 'Jadwal ganti oli berkala sudah mendekati batas 3.000 km dan tarikan terasa sedikit berat.',
-        finding: 'Oli lama berwarna cokelat tua pekat tanpa gram logam. Tekanan ban belakang turun ke 29 Psi.',
-        action: 'Oli lama dikuras tuntas, ring baut diganti baru, oli baru diisi 0,8 L, dan tekanan ban disesuaikan.',
-        followUp: 'Pantau level oli tiap 1.000 km dan jadwalkan pembersihan CVT pada servis berikutnya.'
-      },
-      {
-        id: 'log-2',
-        unitId: 'vario-160',
-        type: 'perbaikan',
-        kind: 'Perbaikan',
-        title: 'Bersihkan Throttle Body & Reset Idle',
-        date: '2026-12-18',
-        time: '14:15 WIB',
-        km: '12.120',
-        nextDue: 'Pembersihan tiap 8.000 km',
-        duration: '± 55 menit',
-        actor: 'Mandiri',
-        resultStatus: 'Normal · Brebet Hilang',
-        source: 'Analisa',
-        measurements: [
-          { param: 'RPM Idle (Sesudah)', val: '1.500 RPM', std: '1.400 – 1.600 RPM', status: 'Normal' },
-          { param: 'TPS Tutup', val: '0,48 V', std: '0,4 – 0,6 V', status: 'Normal' },
-          { param: 'Tegangan Aki', val: '12,7 V', std: '12,4 – 12,8 V', status: 'Normal' }
-        ],
-        stepsDone: [
-          'Lepas cover bodi bawah jok menggunakan cungkil nilon dan kunci sok 10 mm.',
-          'Lepas selang intake filter udara dan soket sensor TPS.',
-          'Semprot dan bersihkan kerak karbon di katup kupu-kupu throttle body.',
-          'Pasang kembali seluruh komponen dan reset posisi bukaan idle.'
-        ],
-        parts: [
-          { name: 'Cairan Pembersih Karbu / TB', qty: '1/2 kaleng', grade: 'Bahan' }
-        ],
-        tools: [
-          { name: 'Kunci Sok 10 mm', cat: 'Alat Tangan', spec: '6 PT · 3/8 inch' },
-          { name: 'Obeng Plus PH2', cat: 'Alat Tangan', spec: 'Magnet' },
-          { name: 'Cungkil Klip Bodi Nilon', cat: 'Alat Tangan', spec: 'Set 4 pcs' },
-          { name: 'Multitester Digital', cat: 'Alat Ukur', spec: 'Zotek ZT102' }
-        ],
-        photoBefore: '',
-        photoAfter: '',
-        symptom: 'Tarikan awal brebet dan putaran stasioner sempat naik-turun saat mesin dingin.',
-        finding: 'Kerak karbon menumpuk tipis di tepi katup throttle body sehingga aliran udara idle terhambat.',
-        action: 'Throttle body dibersihkan hingga mengilap, soket TPS dibersihkan, lalu dirakit ulang dan dites jalan.',
-        followUp: 'Cek kondisi filter udara pada servis bulan depan agar kotoran tidak cepat masuk kembali.'
-      },
-      {
-        id: 'log-3',
-        unitId: 'kulkas-2p',
-        type: 'perbaikan',
-        kind: 'Perbaikan',
-        title: 'Pengecekan Kulkas Atas Dingin Bawah Tidak Dingin',
-        date: '2026-12-12',
-        time: '16:20 WIB',
-        km: '',
-        nextDue: 'Cek kebersihan kisi tiap 6 bulan',
-        duration: '± 1 jam 20 menit',
-        actor: 'Mandiri',
-        resultStatus: 'Normal · Sirkulasi Lancar',
-        source: 'Analisa',
-        measurements: [
-          { param: 'Suhu Freezer (Atas)', val: '-16°C', std: '-15 – -20°C', status: 'Normal' },
-          { param: 'Suhu Chiller (Bawah)', val: '6°C', std: '2 – 8°C', status: 'Normal' },
-          { param: 'Tegangan Listrik AC', val: '221 V AC', std: '200 – 240 V AC', status: 'Normal' }
-        ],
-        stepsDone: [
-          'Cabut steker listrik AC dari stopkontak sebelum membuka panel evaporator.',
-          'Buka sekrup panel dalam freezer dengan obeng plus PH2.',
-          'Cairkan bunga es yang menyumbat lubang saluran air defrost.',
-          'Pastikan air mengalir lancar ke penampungan belakang lalu pasang kembali panel.'
-        ],
-        parts: [
-          { name: 'Tidak ada penggantian part', qty: '-', grade: '-' }
-        ],
-        tools: [
-          { name: 'Obeng Plus PH2', cat: 'Alat Tangan', spec: 'Magnet' },
-          { name: 'Termometer Infrared', cat: 'Alat Ukur', spec: '-50 – 380°C' },
-          { name: 'Multitester Digital', cat: 'Alat Ukur', spec: 'Zotek ZT102' }
-        ],
-        photoBefore: '',
-        photoAfter: '',
-        symptom: 'Bagian freezer tetap beku normal, tetapi ruang pendingin bawah hanya terasa sejuk lemah.',
-        finding: 'Lubang saluran pembuangan air defrost tersumbat es tipis sehingga udara dingin tertutup.',
-        action: 'Saluran defrost dibersihkan dan dibilas air hangat sampai aliran ke bak belakang lancar.',
-        followUp: 'Pantau suhu ruang bawah selama 48 jam; jika es cepat menumpuk lagi, cek heater & bimetal defrost.'
-      },
-      {
-        id: 'log-4',
-        unitId: 'avanza',
-        type: 'perawatan',
-        kind: 'Pengecekan',
-        title: 'Cek Aki, Pengisian & Kampas Rem Depan',
-        date: '2026-12-05',
-        time: '08:30 WIB',
-        km: '48.200',
-        nextDue: '53.200 km atau 05 Jun 2027',
-        duration: '± 45 menit',
-        actor: 'Mandiri',
-        resultStatus: 'Normal · Siap Pakai',
-        source: 'Aset',
-        measurements: [
-          { param: 'Aki Mati', val: '12,6 V', std: '12,4 – 12,8 V', status: 'Normal' },
-          { param: 'Pengisian Alternator', val: '14,1 V', std: '13,8 – 14,4 V', status: 'Normal' },
-          { param: 'Starter Drop', val: '10,4 V', std: 'Min. 9,6 V', status: 'Normal' },
-          { param: 'Tebal Kampas Rem Depan', val: '6,0 mm', std: 'Min. 3,0 mm', status: 'Normal' }
-        ],
-        stepsDone: [
-          'Ukur tegangan aki mati, tegangan saat starter, dan pengisian alternator.',
-          'Angkat roda depan menggunakan dongkrak buaya lalu sangga dengan jack stand.',
-          'Ukur ketebalan kampas rem kiri & kanan dengan jangka sorong / sigmat.',
-          'Turunkan kendaraan dan kencangkan mur roda secara menyilang.'
-        ],
-        parts: [
-          { name: 'Tidak ada penggantian part', qty: '-', grade: '-' }
-        ],
-        tools: [
-          { name: 'Multitester Digital', cat: 'Alat Ukur', spec: 'Zotek ZT102' },
-          { name: 'Dongkrak Buaya & Jack Stand', cat: 'Alat Pendukung', spec: '2 Ton' },
-          { name: 'Jangka Sorong / Sigmat', cat: 'Alat Ukur', spec: '150 mm' }
-        ],
-        photoBefore: '',
-        photoAfter: '',
-        symptom: 'Pengecekan rutin berkala sebelum perjalanan jauh.',
-        finding: 'Kelistrikan pengisian sehat dan kampas rem depan masih tebal merata kiri/kanan.',
-        action: 'Terminal aki dibersihkan tipis dari jamur putih dan roda dipasang kembali.',
-        followUp: 'Periksa kembali ketebalan kampas rem saat servis 53.200 km.'
-      },
-      {
-        id: 'log-5',
-        unitId: 'adaptor-laptop',
-        type: 'perbaikan',
-        kind: 'Perbaikan',
-        title: 'Cek Tegangan Output & Ganti Kabel DC',
-        date: '2026-11-26',
-        time: '20:10 WIB',
-        km: '',
-        nextDue: 'Cek visual berkala',
-        duration: '± 40 menit',
-        actor: 'Mandiri',
-        resultStatus: 'Normal · Stabil',
-        source: 'Analisa',
-        measurements: [
-          { param: 'Output Tanpa Beban', val: '19,5 V DC', std: '19,0 – 20,0 V DC', status: 'Normal' },
-          { param: 'Kontinuitas Kabel DC', val: 'Tersambung stabil', std: 'Tidak putus saat ditekuk', status: 'Normal' }
-        ],
-        stepsDone: [
-          'Cabut adaptor dari listrik AC dan pastikan tegangan sisa elko sudah turun.',
-          'Uji kontinuitas kabel DC sambil digerakkan untuk memastikan titik putus.',
-          'Potong bagian kabel yang patah, solder kabel DC pengganti, lalu beri isolasi heat shrink.'
-        ],
-        parts: [
-          { name: 'Kabel DC Jack Replacement', qty: '1 pcs', grade: 'Aftermarket' },
-          { name: 'Heat Shrink Tube', qty: '10 cm', grade: 'Bahan' }
-        ],
-        tools: [
-          { name: 'Multitester Digital', cat: 'Alat Ukur', spec: 'Zotek ZT102' },
-          { name: 'Solder Listrik 60 W', cat: 'Alat Mesin', spec: '220 V AC' },
-          { name: 'Heat Gun', cat: 'Alat Mesin', spec: 'Pemanas' }
-        ],
-        photoBefore: '',
-        photoAfter: '',
-        symptom: 'Pengisian baterai laptop sering putus-nyambung saat kabel digerakkan.',
-        finding: 'Serabut kabel dekat pangkal ujung colokan DC patah dalam akibat sering tertekuk.',
-        action: 'Kabel DC diganti baru, sambungan disolder kuat dan dibungkus heat shrink ganda.',
-        followUp: 'Hindari menggulung kabel terlalu ketat tepat di pangkal colokan.'
-      }
-    ];
+    const DEFAULT_LOGS = [];
 
     let logs = [];
     let typeTab = 'all';
@@ -1537,6 +1331,68 @@
       setTimeout(function () { go('analisa'); }, 80);
     }
   }, true);
+})();
+</script>
+
+
+<script id="mia-supabase-sync">
+(function () {
+  var timer = null;
+  function pushLogs(list) {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      fetch('/api/data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'sync_history', payload: { items: list || [] } })
+      }).then(function (r) {
+        if (!r.ok) console.warn('MIA sync_history gagal:', r.status);
+      }).catch(function (e) {
+        console.warn('MIA sync_history offline:', e);
+      });
+    }, 350);
+  }
+
+  if (typeof window.saveLogs === 'function') {
+    var origSave = window.saveLogs;
+    window.saveLogs = function () {
+      var res = origSave.apply(this, arguments);
+      try { pushLogs(typeof logs !== 'undefined' ? logs : []); } catch (e) {}
+      return res;
+    };
+  }
+
+  fetch('/api/data').then(function (r) { return r.json(); }).then(function (data) {
+    if (!data || !data.connected || !Array.isArray(data.service_history)) return;
+    var mapped = data.service_history.map(function (row) {
+      if (row.personal_tip && typeof row.personal_tip === 'string' && row.personal_tip.charAt(0) === '{') {
+        try {
+          var parsed = JSON.parse(row.personal_tip);
+          if (parsed && parsed._mia_v5 && parsed.raw) return parsed.raw;
+        } catch (e) {}
+      }
+      return {
+        id: String(row.id),
+        type: row.log_type || 'perawatan',
+        kind: row.sub_kind || '',
+        title: row.action_taken || 'Catatan',
+        date: row.service_date || new Date().toISOString().slice(0, 10),
+        km: row.km_at_service || '',
+        duration: row.duration_label || '',
+        nextDue: row.next_due_label || '',
+        symptom: row.symptom || '',
+        finding: row.finding || '',
+        parts: row.part_used || '',
+        partBrand: row.brand_used || '',
+        followUp: row.follow_up || '',
+        resultStatus: row.outcome || 'Selesai',
+        actor: row.done_by || 'Sendiri'
+      };
+    });
+    logs = mapped;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(logs)); } catch (e) {}
+    if (typeof renderHistory === 'function') renderHistory();
+  }).catch(function () {});
 })();
 </script>
 

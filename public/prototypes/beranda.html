@@ -2844,5 +2844,43 @@
 })();
 </script>
 
+<script id="mia-auth-guard">
+(function () {
+  var token = '';
+  var email = '';
+  try {
+    token = localStorage.getItem('mia_auth_token') || '';
+    email = localStorage.getItem('mia_auth_email') || '';
+  } catch (e) {}
+  if (!token) {
+    window.location.replace('/');
+    return;
+  }
+  function injectLogout() {
+    var kamusBtn = document.querySelector('header button[onclick="openKamus()"]');
+    if (!kamusBtn || !kamusBtn.parentElement || document.getElementById('mia-logout-btn')) return;
+    var btn = document.createElement('button');
+    btn.id = 'mia-logout-btn';
+    btn.type = 'button';
+    btn.setAttribute('aria-label', email ? 'Keluar dari ' + email : 'Keluar akun');
+    btn.setAttribute('title', email ? 'Keluar (' + email + ')' : 'Keluar');
+    btn.className = 'w-9 h-9 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] text-[13px] font-semibold flex items-center justify-center shrink-0 hover:bg-[#FEE2E2] hover:text-[#B91C1C] hover:border-[#FECACA] transition-colors';
+    btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
+    btn.addEventListener('click', function () {
+      var msg = email ? 'Keluar dari akun ' + email + '?' : 'Keluar dari akun Google ini?';
+      if (window.confirm(msg)) {
+        window.location.href = '/?logout=1';
+      }
+    });
+    kamusBtn.parentElement.appendChild(btn);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', injectLogout);
+  } else {
+    injectLogout();
+  }
+})();
+</script>
+
 </body>
 </html>

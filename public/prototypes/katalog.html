@@ -1998,15 +1998,37 @@
 
 <script id="mia-supabase-sync">
 (function () {
+  function getToken() {
+    try { return localStorage.getItem('mia_auth_token') || ''; } catch (e) { return ''; }
+  }
+  function redirectLogin() {
+    try {
+      localStorage.removeItem('mia_auth_token');
+      localStorage.removeItem('mia_auth_email');
+    } catch (e) {}
+    window.location.replace('/');
+  }
+  var authToken = getToken();
+  if (!authToken) {
+    redirectLogin();
+    return;
+  }
+
   var timer = null;
-  function pushTools(list) {
+  function pushItems(list) {
+    var t = getToken();
+    if (!t) { redirectLogin(); return; }
     clearTimeout(timer);
     timer = setTimeout(function () {
       fetch('/api/data', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + t
+        },
         body: JSON.stringify({ action: 'sync_tools', payload: { items: list || [] } })
       }).then(function (r) {
+        if (r.status === 401) { redirectLogin(); return; }
         if (!r.ok) console.warn('MIA sync_tools gagal:', r.status);
       }).catch(function (e) {
         console.warn('MIA sync_tools offline:', e);
@@ -2018,12 +2040,17 @@
     var origSave = window.saveTools;
     window.saveTools = function () {
       var res = origSave.apply(this, arguments);
-      try { pushTools(typeof tools !== 'undefined' ? tools : []); } catch (e) {}
+      try { pushItems(typeof tools !== 'undefined' ? tools : []); } catch (e) {}
       return res;
     };
   }
 
-  fetch('/api/data').then(function (r) { return r.json(); }).then(function (data) {
+  fetch('/api/data', {
+    headers: { 'Authorization': 'Bearer ' + authToken }
+  }).then(function (r) {
+    if (r.status === 401) { redirectLogin(); return null; }
+    return r.json();
+  }).then(function (data) {
     if (!data || !data.connected || !Array.isArray(data.toolbox)) return;
     var mapped = data.toolbox.map(function (row) {
       if (row.set_items && row.set_items._mia_v5 && row.set_items.raw) {

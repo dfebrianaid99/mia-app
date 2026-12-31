@@ -2053,15 +2053,37 @@
 
 <script id="mia-supabase-sync">
 (function () {
+  function getToken() {
+    try { return localStorage.getItem('mia_auth_token') || ''; } catch (e) { return ''; }
+  }
+  function redirectLogin() {
+    try {
+      localStorage.removeItem('mia_auth_token');
+      localStorage.removeItem('mia_auth_email');
+    } catch (e) {}
+    window.location.replace('/');
+  }
+  var authToken = getToken();
+  if (!authToken) {
+    redirectLogin();
+    return;
+  }
+
   var timer = null;
-  function pushAssets(list) {
+  function pushItems(list) {
+    var t = getToken();
+    if (!t) { redirectLogin(); return; }
     clearTimeout(timer);
     timer = setTimeout(function () {
       fetch('/api/data', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + t
+        },
         body: JSON.stringify({ action: 'sync_assets', payload: { items: list || [] } })
       }).then(function (r) {
+        if (r.status === 401) { redirectLogin(); return; }
         if (!r.ok) console.warn('MIA sync_assets gagal:', r.status);
       }).catch(function (e) {
         console.warn('MIA sync_assets offline:', e);
@@ -2073,12 +2095,17 @@
     var origSave = window.saveUnits;
     window.saveUnits = function () {
       var res = origSave.apply(this, arguments);
-      try { pushAssets(typeof units !== 'undefined' ? units : []); } catch (e) {}
+      try { pushItems(typeof units !== 'undefined' ? units : []); } catch (e) {}
       return res;
     };
   }
 
-  fetch('/api/data').then(function (r) { return r.json(); }).then(function (data) {
+  fetch('/api/data', {
+    headers: { 'Authorization': 'Bearer ' + authToken }
+  }).then(function (r) {
+    if (r.status === 401) { redirectLogin(); return null; }
+    return r.json();
+  }).then(function (data) {
     if (!data || !data.connected || !Array.isArray(data.assets)) return;
     var mapped = data.assets.map(function (row) {
       if (row.specs_json && row.specs_json._mia_v5 && row.specs_json.raw) {

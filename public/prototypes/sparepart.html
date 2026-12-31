@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MIA — Sparepart</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Outfit', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: { 50: '#FFF7ED', 100: '#FFEDD5', 200: '#FED7AA', 400: '#FB923C', 500: '#F97316', 600: '#EA580C', 700: '#C2410C' },
+            ink: { 900: '#16181D', 700: '#374151', 600: '#4B5563', 500: '#596370' }
+          }
+        }
+      }
+    };
+  </script>
+  <style id="mia-industrial-ds">
+    /* ===== PRECISION INDUSTRIAL MINIMALIST ===== */
+    :root {
+      --mia-bg: #F5F7FA;
+      --mia-surface: #FFFFFF;
+      --mia-subtle: #F8FAFC;
+      --mia-border: #E2E8F0;
+      --mia-input-border: #CBD5E1;
+      --mia-ink: #0F172A;
+      --mia-ink-2: #475569;
+      --mia-ink-3: #64748B;
+      --mia-orange: #EA580C;
+      --mia-orange-hover: #C2410C;
+      --mia-orange-soft: #FFF7ED;
+    }
+    * {
+      font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+      box-sizing: border-box;
+    }
+    html, body {
+      overflow-x: hidden;
+      background: #F5F7FA !important;
+      color: #0F172A !important;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-mono, #unitVerif, #removedCount, #reinstalledCount,
+    #safetyBadge, #disasmBadge, #cleanBadge, #replaceBadge, #asmBadge,
+    #recheckBadge, #testBadge, #cleanupBadge, input[type="number"] {
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+      font-variant-numeric: tabular-nums;
+    }
+    h1 { letter-spacing: -0.02em; color: #0F172A; }
+    h2, h3 { letter-spacing: -0.01em; color: #0F172A; }
+
+    .mia-card {
+      background: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 12px !important;
+      box-shadow: none !important;
+      min-width: 0;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
+
+    header {
+      border-radius: 0 !important;
+      background: #FFFFFF !important;
+      border: 0 !important;
+      border-bottom: 1px solid #E2E8F0 !important;
+      box-shadow: none !important;
+      top: 0 !important;
+      margin-left: -16px;
+      margin-right: -16px;
+      padding-left: 16px !important;
+      padding-right: 16px !important;
+    }
+    header .w-9.h-9 {
+      border-radius: 8px !important;
+      border: 1px solid #E2E8F0 !important;
+      box-shadow: none !important;
+    }
+
+    .mia-btn-primary {
+      background: #EA580C !important;
+      border: 1px solid #EA580C !important;
+      border-radius: 8px !important;
+      color: #FFFFFF !important;
+      box-shadow: none !important;
+    }
+    .mia-btn-primary:hover:not(:disabled),
+    .mia-btn-primary:active:not(:disabled) {
+      background: #C2410C !important;
+      border-color: #C2410C !important;
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]),
+    textarea, select {
+      min-height: 44px;
+      border: 1px solid #CBD5E1 !important;
+      border-radius: 8px !important;
+      background-color: #FFFFFF;
+      color: #0F172A;
+    }
+    input::placeholder, textarea::placeholder { color: #64748B !important; }
+    input:focus, textarea:focus, select:focus {
+      outline: none !important;
+      border-color: #EA580C !important;
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12) !important;
+    }
+
+    .badge-red { background: #FEF2F2 !important; color: #B91C1C !important; border: 1px solid #DC2626 !important; border-radius: 6px !important; }
+    .badge-yellow { background: #FFFBEB !important; color: #B45309 !important; border: 1px solid #D97706 !important; border-radius: 6px !important; }
+    .badge-green { background: #ECFDF5 !important; color: #047857 !important; border: 1px solid #059669 !important; border-radius: 6px !important; }
+    .badge-orange { background: #FFF7ED !important; color: #C2410C !important; border: 1px solid #EA580C !important; border-radius: 6px !important; }
+    .badge-slate { background: #EFF6FF !important; color: #1D4ED8 !important; border: 1px solid #2563EB !important; border-radius: 6px !important; }
+    .badge-blue { background: #EFF6FF; color: #1D4ED8; border: 1px solid #93C5FD; border-radius: 6px; }
+
+    .count-pill {
+      flex-shrink: 0;
+      white-space: nowrap;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      line-height: 1.2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    svg { stroke-width: 1.75; }
+
+    body > .max-w-md.mx-auto {
+      padding-top: 0 !important;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
+    }
+
+    nav[aria-label="Navigasi utama"] {
+      position: fixed !important;
+      bottom: 0 !important; left: 0 !important; right: 0 !important;
+      height: calc(64px + env(safe-area-inset-bottom)) !important;
+      padding: 0 8px env(safe-area-inset-bottom) 8px !important;
+      background: #FFFFFF !important;
+      border-top: 1px solid #E2E8F0 !important;
+      z-index: 30 !important;
+    }
+    nav[aria-label="Navigasi utama"] > button {
+      border-radius: 0 !important;
+      background: transparent !important;
+      min-height: 60px !important;
+      position: relative;
+      color: #64748B !important;
+    }
+    nav[aria-label="Navigasi utama"] > button.nav-active { color: #EA580C !important; }
+    nav[aria-label="Navigasi utama"] > button.nav-active::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 20%; right: 20%;
+      height: 2px;
+      background: #EA580C;
+    }
+
+    .mia-seg-rail {
+      background: #F1F5F9;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 3px;
+    }
+    .mia-seg-btn {
+      border-radius: 7px;
+      transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+    }
+    .mia-seg-btn.is-active {
+      background: #EA580C;
+      color: #FFFFFF;
+      font-weight: 700;
+      box-shadow: 0 1px 2px rgba(234, 88, 12, 0.25);
+    }
+    .mia-seg-btn.is-idle {
+      background: transparent;
+      color: #64748B;
+      font-weight: 600;
+    }
+
+    /* Peta Tahap 2x5 bersih TANPA nomor di atasnya */
+    .stage-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 32px;
+      padding: 4px 2px;
+      border-radius: 7px;
+      border: 1px solid #E2E8F0;
+      background: #F8FAFC;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: all 140ms ease;
+    }
+    .stage-cell.done {
+      background: #ECFDF5;
+      border-color: #A7F3D0;
+      color: #047857;
+    }
+    .stage-cell.current {
+      background: #FFF7ED;
+      border-color: #EA580C;
+      color: #C2410C;
+      font-weight: 700;
+      box-shadow: 0 0 0 1px rgba(234, 88, 12, 0.14);
+    }
+
+    .text-ink-900 { color: #0F172A !important; }
+    .text-ink-700, .text-ink-600 { color: #475569 !important; }
+    .text-ink-500 { color: #64748B !important; }
+  </style>
+
+  <style id="mia-pro-theme">
+    /* === MIA v4 Precision Industrial Minimalist — Canonical Pro Theme === */
+    :root {
+      --mia-bg: #F5F7FA;
+      --mia-surface: #FFFFFF;
+      --mia-subtle: #F8FAFC;
+      --mia-rail: #F1F5F9;
+      --mia-border: #E2E8F0;
+      --mia-border-strong: #CBD5E1;
+      --mia-text: #1E293B;
+      --mia-text-2: #334155;
+      --mia-muted: #64748B;
+      --mia-orange: #EA580C;
+      --mia-orange-hover: #C2410C;
+      --mia-orange-soft: #FFF7ED;
+      --mia-orange-border: #FDBA74;
+    }
+
+    html, body {
+      background: var(--mia-bg) !important;
+      color: var(--mia-text) !important;
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+    }
+
+    .font-mono, code, pre, .tabular-nums, .count-pill {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Docked crisp header — no floating blur gap */
+    header {
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 30 !important;
+      background: var(--mia-surface) !important;
+      border: 0 !important;
+      border-bottom: 1px solid var(--mia-border) !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      margin-top: 0 !important;
+    }
+
+    /* Crisp flat cards */
+    .mia-card {
+      background: var(--mia-surface) !important;
+      border: 1px solid var(--mia-border) !important;
+      border-radius: 12px !important;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+    }
+
+    /* Primary CTA & Secondary Buttons */
+    .mia-btn-primary {
+      background: var(--mia-orange) !important;
+      color: #FFFFFF !important;
+      border: 1px solid var(--mia-orange) !important;
+      border-radius: 8px !important;
+      box-shadow: 0 1px 2px rgba(234, 88, 12, 0.18) !important;
+      font-weight: 600 !important;
+      transition: background 0.15s ease, transform 0.1s ease !important;
+    }
+    .mia-btn-primary:active {
+      background: var(--mia-orange-hover) !important;
+      transform: scale(0.99);
+    }
+
+    /* Segmented control rail */
+    .mia-seg-rail {
+      background: var(--mia-rail) !important;
+      border: 1px solid var(--mia-border) !important;
+      border-radius: 10px !important;
+      padding: 3px !important;
+      box-shadow: none !important;
+    }
+    .mia-seg-btn {
+      border-radius: 7px !important;
+      font-weight: 600 !important;
+      color: #475569 !important;
+      border: 1px solid transparent !important;
+      background: transparent !important;
+      transition: background 0.15s ease, color 0.15s ease !important;
+    }
+    .mia-seg-btn.is-active {
+      background: var(--mia-orange) !important;
+      color: #FFFFFF !important;
+      font-weight: 700 !important;
+      border-color: var(--mia-orange) !important;
+      box-shadow: 0 1px 2px rgba(234, 88, 12, 0.25) !important;
+    }
+
+    /* Clean inputs */
+    input[type="text"], input[type="number"], input[type="search"], select, textarea {
+      border: 1px solid var(--mia-border-strong) !important;
+      border-radius: 8px !important;
+      background: var(--mia-surface) !important;
+      color: var(--mia-text) !important;
+      box-shadow: none !important;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none !important;
+      border-color: var(--mia-orange) !important;
+      box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.14) !important;
+    }
+
+    /* Semantic badges — crisp 6px radius */
+    .badge-orange { background: #FFF7ED !important; color: #C2410C !important; border: 1px solid #FDBA74 !important; border-radius: 6px !important; }
+    .badge-green  { background: #ECFDF5 !important; color: #047857 !important; border: 1px solid #6EE7B7 !important; border-radius: 6px !important; }
+    .badge-yellow,
+    .badge-amber  { background: #FFFBEB !important; color: #B45309 !important; border: 1px solid #FCD34D !important; border-radius: 6px !important; }
+    .badge-red    { background: #FEF2F2 !important; color: #B91C1C !important; border: 1px solid #FECACA !important; border-radius: 6px !important; }
+    .badge-blue   { background: #EFF6FF !important; color: #1D4ED8 !important; border: 1px solid #93C5FD !important; border-radius: 6px !important; }
+    .badge-slate  { background: #F1F5F9 !important; color: #475569 !important; border: 1px solid #CBD5E1 !important; border-radius: 6px !important; }
+
+    /* Docked flat bottom nav */
+    nav[aria-label="Navigasi utama"] {
+      position: fixed !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      height: calc(64px + env(safe-area-inset-bottom)) !important;
+      padding: 0 8px env(safe-area-inset-bottom) 8px !important;
+      background: var(--mia-surface) !important;
+      border-top: 1px solid var(--mia-border) !important;
+      box-shadow: none !important;
+      z-index: 30 !important;
+    }
+    nav[aria-label="Navigasi utama"] > button {
+      color: var(--mia-muted) !important;
+      min-height: 48px !important;
+      background: transparent !important;
+      border-radius: 8px !important;
+    }
+    nav[aria-label="Navigasi utama"] > button.nav-active {
+      color: var(--mia-orange) !important;
+      font-weight: 700 !important;
+    }
+    nav[aria-label="Navigasi utama"] svg {
+      stroke-width: 1.75 !important;
+    }
+
+    /* Clean shadows & hairline polish */
+    .shadow-sm, .shadow, .shadow-md {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+    }
+  </style>
+<style id="mia-design-system-v5">
+  
+  /* === KITAB DESAIN RESMI MIA-APP (20 POIN — ZERO-BLACK LIGHT MODE) === */
+  :root {
+    --mia-bg: #F4F6F9;
+    --mia-surface: #FFFFFF;
+    --mia-subtle: #F8FAFC;
+    --mia-rail: #F1F5F9;
+    --mia-border: #EAEEF4;
+    --mia-border-input: #DDE3EC;
+    --mia-border-strong: #CBD5E1;
+    --mia-text: #1E293B;
+    --mia-text-2: #334155;
+    --mia-text-3: #475569;
+    --mia-muted: #64748B;
+    --mia-ph: #94A3B8;
+    --mia-orange: #EA580C;
+    --mia-orange-hover: #C2410C;
+    --mia-orange-soft: #FFF7ED;
+    --mia-orange-border: #FED7AA;
+    --mia-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.025), 0 4px 14px rgba(15, 23, 42, 0.02);
+    --mia-shadow-seg: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 1px rgba(15, 23, 42, 0.04);
+    --mia-shadow-cta: 0 2px 6px rgba(234, 88, 12, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  html, body {
+    background: var(--mia-bg) !important;
+    color: var(--mia-text) !important;
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: 0;
+    font-feature-settings: 'cv01', 'ss01';
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  .font-mono, code, pre {
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 6. Cards: Crisp white, hairline border, soft ambient lift */
+  .mia-card {
+    background: var(--mia-surface) !important;
+    border: 1px solid var(--mia-border) !important;
+    border-radius: 14px !important;
+    box-shadow: var(--mia-shadow-card) !important;
+  }
+
+  /* 9. Buttons: Flagship gradient orange CTA */
+  .mia-btn-primary {
+    background: linear-gradient(180deg, #F97316 0%, #EA580C 100%) !important;
+    border: 1px solid #C2410C !important;
+    border-radius: 11px !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    box-shadow: var(--mia-shadow-cta) !important;
+    transition: transform 120ms ease, filter 120ms ease !important;
+  }
+  .mia-btn-primary:active {
+    transform: scale(0.985);
+    filter: brightness(0.96);
+  }
+
+  /* 10. Segmented Control: Pure white elevated pill, ZERO orange border */
+  .mia-seg-rail {
+    background: var(--mia-rail) !important;
+    border: 1px solid var(--mia-border) !important;
+    border-radius: 12px !important;
+    padding: 3px !important;
+  }
+  .mia-seg-btn {
+    border: 0 !important;
+    border-color: transparent !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+    transition: all 150ms cubic-bezier(.2,.8,.2,1) !important;
+  }
+  .mia-seg-btn.is-active {
+    background: #FFFFFF !important;
+    border: 0 !important;
+    color: var(--mia-text) !important;
+    font-weight: 700 !important;
+    box-shadow: var(--mia-shadow-seg) !important;
+  }
+  .mia-seg-btn.is-idle {
+    background: transparent !important;
+    border: 0 !important;
+    color: var(--mia-muted) !important;
+    font-weight: 600 !important;
+  }
+
+  /* 19. Borderless Soft-Tint Badges & Labels (zero noisy 4-sided colored borders) */
+  .badge-orange { background: #FFF7ED !important; color: #C2410C !important; border: 0 !important; border-radius: 6px !important; }
+  .badge-green  { background: #ECFDF5 !important; color: #047857 !important; border: 0 !important; border-radius: 6px !important; }
+  .badge-yellow { background: #FFFBEB !important; color: #92400E !important; border: 0 !important; border-radius: 6px !important; }
+  .badge-red    { background: #FEF2F2 !important; color: #B91C1C !important; border: 0 !important; border-radius: 6px !important; }
+  .badge-slate  { background: #F1F5F9 !important; color: #475569 !important; border: 0 !important; border-radius: 6px !important; }
+  .badge-blue   { background: #EFF6FF !important; color: #1D4ED8 !important; border: 0 !important; border-radius: 6px !important; }
+
+  /* 15. Clean text colors without harsh pure black */
+  .text-ink-900 { color: #1E293B !important; }
+  .text-ink-800 { color: #334155 !important; }
+  .text-ink-700, .text-ink-600 { color: #475569 !important; }
+  .text-ink-500 { color: #64748B !important; }
+
+  /* 16. Sticky flat white header */
+  header {
+    background: #FFFFFF !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* 17. Docked flat 64px bottom navigation */
+  nav[aria-label="Navigasi utama"] {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+    border-top: 1px solid #E2E8F0 !important;
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+    height: calc(64px + env(safe-area-inset-bottom)) !important;
+    padding: 0 8px env(safe-area-inset-bottom) 8px !important;
+    z-index: 30 !important;
+  }
+  nav[aria-label="Navigasi utama"] > button {
+    border-radius: 0 !important;
+    background: transparent !important;
+    min-height: 60px !important;
+  }
+
+  /* 18. Clean white inputs, selects & search fields */
+  input[type="text"], input[type="search"], input[type="number"], textarea, select {
+    border-color: var(--mia-border-input);
+    border-radius: 10px;
+  }
+  input[type="text"]:focus, input[type="search"]:focus, input[type="number"]:focus, textarea:focus, select:focus {
+    border-color: var(--mia-orange) !important;
+    box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.10) !important;
+    outline: none;
+  }
+
+  /* 1. Toast light mode (ZERO black toast) */
+  #toast, .mia-toast {
+    background: #FFFFFF !important;
+    color: #1E293B !important;
+    border: 1px solid #FED7AA !important;
+    box-shadow: 0 6px 22px rgba(30, 41, 59, 0.10) !important;
+  }
+
+  /* Clean modal backdrop softness */
+  #kamusModal {
+    background: #F4F6F9 !important;
+  }
+
+  /* Outfit heading tuning */
+  h1, h2, h3, h4 {
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+    letter-spacing: -0.015em;
+  }
+  .font-extrabold {
+    font-weight: 700 !important;
+  }
+
+  /* Outfit micro-polish v5.1 */
+  h1, h2 {
+    font-weight: 700 !important;
+    letter-spacing: -0.015em;
+  }
+  h3, h4 {
+    font-weight: 600 !important;
+    letter-spacing: -0.005em;
+  }
+  p, li, .mia-callout {
+    line-height: 1.5;
+  }
+  /* Soften tiny uppercase/micro labels & badges so rounded Outfit stays crisp */
+  .text-\[10px\], .text-\[10\.5px\], .text-\[11px\], .text-xs {
+    letter-spacing: 0.005em;
+  }
+  .text-\[10px\].font-bold, .text-\[10\.5px\].font-bold, .text-\[11px\].font-bold,
+  .badge-orange, .badge-green, .badge-amber, .badge-red, .badge-neutral,
+  .mia-badge, nav.fixed button, nav.sticky button {
+    font-weight: 600 !important;
+  }
+  .uppercase.tracking-wider, .uppercase.tracking-widest {
+    letter-spacing: 0.04em !important;
+    font-weight: 600 !important;
+  }
+  /* Consistent thumb-friendly touch targets for inputs & custom picker triggers */
+  .mia-picker-trigger {
+    min-height: 44px !important;
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+  }
+  input[type="text"], input[type="number"], input[type="search"], textarea {
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+
+  /* Signature Left-Accent Strip (MIA Modern Accent Bar) */
+  .mia-accent-strip {
+    position: relative;
+    overflow: hidden;
+  }
+  .mia-accent-strip::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3.5px;
+    background: var(--mia-accent-bar, #EA580C);
+  }
+  .mia-accent-orange { --mia-accent-bar: #EA580C; }
+  .mia-accent-amber  { --mia-accent-bar: #D97706; }
+  .mia-accent-green  { --mia-accent-bar: #10B981; }
+  .mia-accent-red    { --mia-accent-bar: #DC2626; }
+  .mia-accent-slate  { --mia-accent-bar: #94A3B8; }
+</style>
+</head>
+<body class="bg-[#F4F6F9] text-[#1E293B] antialiased">
+  <div class="max-w-md mx-auto min-h-screen px-4 pt-0 space-y-4 overflow-x-hidden">
+<header class="sticky top-0 z-20 -mx-4 px-4 py-2.5 bg-white border-b border-[#E2E8F0] flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-white border border-[#E2E8F0] flex items-center justify-center overflow-hidden p-1 shrink-0">
+          <img src="data:image/png;base64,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" alt="Logo MIA" class="w-full h-full object-contain" />
+        </div>
+        <div class="flex items-center gap-2 min-w-0">
+          <img src="data:image/png;base64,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" alt="MIA My Intelligent Assistant" class="w-auto object-contain shrink-0" style="height:24px" />
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md badge-orange shrink-0">Sparepart</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="openKamus()" aria-label="Kamus Label dan Simbol" class="w-9 h-9 rounded-lg border border-[#FDBA74] bg-[#FFF7ED] text-[#C2410C] text-[14px] font-bold flex items-center justify-center shrink-0">?</button>
+        <button type="button" onclick="showToast('Kembali ke Beranda.')" class="shrink-0 min-h-[36px] px-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] text-[12px] font-semibold whitespace-nowrap active:scale-[0.98] transition">
+          Ubah Input
+        </button>
+      </div>
+    </header>
+
+    <!-- Sub-tab: Analisa · Referensi · Prosedur · Sparepart -->
+    <div class="mia-seg-rail grid grid-cols-4 gap-1" role="tablist" aria-label="Sub-tab pengerjaan">
+      <button type="button" onclick="showToast('Membuka Analisa.')" class="mia-seg-btn min-h-[38px] text-[11px] whitespace-nowrap">Analisa</button>
+      <button type="button" onclick="showToast('Membuka Referensi.')" class="mia-seg-btn min-h-[38px] text-[11px] whitespace-nowrap">Referensi</button>
+      <button type="button" onclick="showToast('Membuka Prosedur.')" class="mia-seg-btn min-h-[38px] text-[11px] whitespace-nowrap">Prosedur</button>
+      <button type="button" class="mia-seg-btn is-active min-h-[38px] text-[11px] whitespace-nowrap" aria-selected="true">Sparepart</button>
+    </div>
+
+    <!-- Pemilih Kasus Prototipe -->
+    <div class="mia-seg-rail grid grid-cols-3 gap-1" role="tablist" aria-label="Pilih kasus prototipe">
+      <button type="button" id="case-motor" onclick="setCase('motor')" class="mia-seg-btn is-active min-h-[36px] text-[12px]">Motor</button>
+      <button type="button" id="case-adaptor" onclick="setCase('adaptor')" class="mia-seg-btn min-h-[36px] text-[12px]">Adaptor 19V</button>
+      <button type="button" id="case-kulkas" onclick="setCase('kulkas')" class="mia-seg-btn min-h-[36px] text-[12px]">Kulkas</button>
+    </div>
+
+    <!-- Ringkasan Unit (Ringkas & Lega) -->
+    <section class="rounded-xl mia-card mia-accent-strip mia-accent-orange pl-4 pr-4 py-4 space-y-3">
+      <div class="space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <p id="unitCat" class="text-[10.5px] font-semibold uppercase tracking-wide text-brand-600 whitespace-nowrap min-w-0"></p>
+          <span id="unitVerif" class="shrink-0 whitespace-nowrap text-[10px] font-semibold px-2 py-0.5 rounded-md badge-yellow"></span>
+        </div>
+        <h1 id="unitName" class="text-[16.5px] font-bold text-ink-900 leading-snug"></h1>
+      </div>
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between text-[12px]">
+          <span class="font-medium text-ink-600">Kesiapan Part</span>
+          <span id="cntReady" class="tabular-nums font-bold text-ink-900">0 dari 0 siap</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-[#E2E8F0] overflow-hidden">
+          <div id="readyBar" class="h-full rounded-full transition-all duration-200" style="width:0%; background:#EA580C;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter Fokus Part -->
+    <div class="mia-seg-rail grid grid-cols-3 gap-1" role="group" aria-label="Filter kebutuhan part">
+      <button type="button" id="flt-all" onclick="setFilter('all')" class="mia-seg-btn is-active min-h-[36px] text-[12px]">Semua</button>
+      <button type="button" id="flt-main" onclick="setFilter('main')" class="mia-seg-btn min-h-[36px] text-[12px]">Part Utama</button>
+      <button type="button" id="flt-once" onclick="setFilter('once')" class="mia-seg-btn min-h-[36px] text-[12px]">Ganti Baru</button>
+    </div>
+
+    <!-- Kontrol Urutan Marketplace Global (1x, berlaku untuk semua tombol Shopee & Tokopedia) -->
+    <div class="flex items-center justify-between gap-2 px-1">
+      <span class="text-[11.5px] font-medium text-[#64748B]">Urutan Shopee &amp; Tokopedia (rating 4+):</span>
+      <div class="inline-flex rounded-lg bg-[#F1F5F9] border border-[#EAEEF4] p-0.5 gap-0.5 shrink-0">
+        <button type="button" id="ms-sales" onclick="setMarketSort('sales')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap bg-[#EA580C] text-white transition">Terlaris</button>
+        <button type="button" id="ms-price" onclick="setMarketSort('price')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap text-[#475569] transition">Termurah</button>
+      </div>
+    </div>
+
+    <!-- Bagian Part Utama (Flat & Tanpa Kotak Bertumpuk) -->
+    <div id="secMain" class="space-y-3">
+      <div class="flex items-center justify-between gap-2 px-0.5">
+        <h2 class="text-[15px] font-bold text-ink-900">Part Utama</h2>
+        <button type="button" onclick="openAddModal('main')" class="min-h-[32px] px-3 rounded-lg border border-[#CBD5E1] bg-white text-[12px] font-semibold text-ink-700">+ Tambah</button>
+      </div>
+      <div id="mainPartsList" class="space-y-3"></div>
+    </div>
+
+    <!-- Bagian Item Ganti Baru (Flat & Rapi dalam 1 Kartu) -->
+    <section id="secOnce" class="rounded-xl mia-card overflow-hidden">
+      <div class="px-4 py-3 border-b border-[#E2E8F0] flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-[15px] font-bold text-ink-900 leading-tight">Item Ganti Baru</h2>
+          <p class="text-[11px] text-ink-500 mt-0.5">Komponen sekali pakai saat pemasangan ulang</p>
+        </div>
+        <button type="button" onclick="openAddModal('once')" class="shrink-0 min-h-[32px] px-3 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] text-[12px] font-semibold text-ink-700">+ Tambah</button>
+      </div>
+      <div id="onceList" class="divide-y divide-[#E2E8F0]"></div>
+    </section>
+
+    <!-- Penutup Ringkas -->
+    <section class="rounded-xl mia-card p-4 space-y-3">
+      <div class="space-y-0.5">
+        <p id="shoppingSummaryText" class="text-[13px] font-semibold text-ink-900 leading-snug"></p>
+        <p class="text-[12px] text-ink-500 leading-snug">Alat kerja, alat ukur, dan bahan dikelola terpisah di tab <strong>Katalog</strong>.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="showToast('Kembali ke Prosedur untuk lanjut pengerjaan.')" class="min-h-[42px] rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] text-ink-900 text-[13px] font-semibold">← Prosedur</button>
+        <button type="button" onclick="showToast('Membuka tab Katalog untuk cek alat & bahan.')" class="min-h-[42px] mia-btn-primary text-[13px] font-semibold">Cek Katalog →</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal Tambah Part Kustom -->
+  <div id="addModal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-[2px] flex items-end justify-center p-3">
+    <div class="w-full max-w-md bg-white rounded-xl border border-[#E2E8F0] p-4 space-y-3 max-h-[88vh] overflow-y-auto" style="margin-bottom: env(safe-area-inset-bottom);">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="amModalTitle" class="text-[15px] font-bold text-ink-900">Tambah Part Belanja</h3>
+        <input id="amEditId" type="hidden" value="" />
+        <input id="amEditGroup" type="hidden" value="" />
+        <button type="button" onclick="closeAddModal()" class="w-8 h-8 rounded-lg border border-[#E2E8F0] text-ink-600 flex items-center justify-center">✕</button>
+      </div>
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-[11.5px] font-semibold text-ink-600 mb-1">Kelompok</label>
+          <input id="amGroup" type="hidden" value="main" />
+          <button type="button" id="amGroupBtn" onclick="openPartGroupSheet()" class="w-full min-h-[42px] rounded-[10px] border border-[#DDE3EC] bg-white px-3 text-[13px] font-medium text-[#1E293B] flex items-center justify-between gap-2 active:bg-[#F8FAFC]">
+            <span id="amGroupLabel">Part Utama / Penggantian</span>
+            <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#64748B] shrink-0" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+        </div>
+        <div>
+          <label class="block text-[11.5px] font-semibold text-ink-600 mb-1">Nama Part / Item</label>
+          <input id="amName" type="text" placeholder="cth: Busi Iridium CPR8EAIX-9" class="w-full px-3 text-[13px]" />
+        </div>
+        <div>
+          <label class="block text-[11.5px] font-semibold text-ink-600 mb-1">Kode / Ukuran Wajib Cocok</label>
+          <input id="amSpec" type="text" placeholder="cth: Drat panjang, soket 3-pin, kode K2S" class="w-full px-3 text-[13px]" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11.5px] font-semibold text-ink-600 mb-1">Merk Pilihan (Opsional)</label>
+            <input id="amBrand" type="text" placeholder="cth: NGK / Denso" class="w-full px-3 text-[13px]" />
+          </div>
+          <div>
+            <label class="block text-[11.5px] font-semibold text-ink-600 mb-1">Jumlah</label>
+            <input id="amQty" type="text" placeholder="cth: 1 pcs" class="w-full px-3 text-[13px]" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11.5px] font-semibold text-ink-600 mb-1">Catatan (Opsional)</label>
+          <input id="amNote" type="text" placeholder="cth: pilih versi soket lurus" class="w-full px-3 text-[13px]" />
+        </div>
+        <p class="text-[11px] text-ink-500">Item tambahan otomatis diberi label <strong>Sumber Teknisi</strong>.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="closeAddModal()" class="min-h-[42px] rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] text-ink-700 text-[13px] font-semibold">Batal</button>
+        <button type="button" onclick="saveNewItem()" class="min-h-[42px] mia-btn-primary text-[13px] font-semibold">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Canvas Kamus MIA (Seragam di Seluruh Tab) -->
+  <div id="kamusModal" class="fixed inset-0 z-[58] hidden bg-[#F5F7FA] flex flex-col" style="height: 100dvh;">
+    <div class="bg-white border-b border-[#E2E8F0] shrink-0">
+      <div class="w-full max-w-md mx-auto px-4 py-3 flex items-center gap-2.5">
+        <button type="button" onclick="closeKamus()" aria-label="Tutup Kamus" class="w-9 h-9 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div class="min-w-0 flex-1">
+          <p class="text-[15px] font-bold text-[#1E293B] leading-tight">Kamus Sparepart</p>
+          <p class="text-[11px] text-[#64748B] leading-tight mt-0.5">Arti OEM vs Aftermarket, kode part & filter belanja</p>
+        </div>
+      </div>
+    </div>
+    <div class="flex-1 overflow-y-auto">
+      <div id="kamusBody" class="w-full max-w-md mx-auto px-4 py-3.5 pb-6 space-y-3"></div>
+    </div>
+    <div class="bg-white border-t border-[#E2E8F0] shrink-0">
+      <div class="w-full max-w-md mx-auto px-4 py-3">
+        <button type="button" onclick="closeKamus()" class="w-full min-h-[42px] rounded-xl mia-btn-primary text-white text-[13px] font-semibold">Mengerti &amp; Tutup</button>
+      </div>
+    </div>
+  </div>
+
+<nav aria-label="Navigasi utama" class="grid grid-cols-4 gap-1">
+    <button type="button" class="nav-active flex flex-col items-center justify-center gap-0.5 font-semibold text-[11px]">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Beranda</span>
+    </button>
+    <button type="button" onclick="showToast('Membuka halaman Aset.')" class="flex flex-col items-center justify-center gap-0.5 font-medium text-[11px]">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10"/><path d="M7 12h6"/></svg>
+      <span>Aset</span>
+    </button>
+    <button type="button" onclick="showToast('Membuka tab Katalog (alat & bahan).')" class="flex flex-col items-center justify-center gap-0.5 font-medium text-[11px]">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <span>Katalog</span>
+    </button>
+    <button type="button" onclick="showToast('Tab Riwayat menyimpan Kasus Terverifikasi.')" class="flex flex-col items-center justify-center gap-0.5 font-medium text-[11px]">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+      <span>Riwayat</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-[84px] z-[60] hidden max-w-[92vw] rounded-lg mia-btn-primary text-white text-[12.5px] font-medium px-3.5 py-2 shadow-lg text-center"></div>
+
+  <script>
+    const PART_CASES = {
+      motor: {
+        domain: 'otomotif',
+        cat: 'Otomotif · Matic 160cc',
+        name: 'Honda Vario 160 (K2S)',
+        verif: 'Sumber Teknisi',
+        mainParts: [
+          {
+            id: 'mp1',
+            name: 'Sensor TP / TPS',
+            reason: 'Dari Analisa: sinyal tegangan TPS tidak stabil saat bukaan gas sedang.',
+            coreFields: {
+              f3Label: 'Tahun', f3Val: '2022 – sekarang',
+              f4Label: 'Posisi', f4Val: 'Belakang throttle body',
+              f5Label: 'Ukuran', f5Val: 'Torx T20 · soket 3-pin'
+            },
+            caution: 'Cocokkan bentuk leher dudukan dan arah pengunci soket sebelum membeli.',
+            oem: {
+              label: 'Honda AHM (Genuine)',
+              partCode: 'Seri K2S / K1Z',
+              price: 'Harga asli di Shopee & Tokopedia',
+              note: 'Sinyal paling stabil & awet. Cocok untuk sekali pasang beres.',
+              keyword: 'sensor TPS Vario 160 K2S original AHM'
+            },
+            altBrands: [
+              {
+                name: 'BRT',
+                partCode: 'BRT Vario 160 K2S',
+                price: 'Harga asli di Shopee & Tokopedia',
+                note: 'Respon gas presisi & dikenal awet untuk pemakaian harian.',
+                keyword: 'sensor TPS BRT Vario 160 K2S'
+              },
+              {
+                name: 'KTC',
+                partCode: 'KTC TPS-K2S 3-Pin',
+                price: 'Harga asli di Shopee & Tokopedia',
+                note: 'Bodi rapi & plug-and-play. Cek ulang tegangan pakai avometer.',
+                keyword: 'sensor TPS KTC Vario 160 K2S'
+              },
+              {
+                name: 'Moto1',
+                partCode: 'Moto1 K2S / eSP+',
+                price: 'Harga asli di Shopee & Tokopedia',
+                note: 'Kualitas konsisten untuk pemakaian harian. Pastikan pin soket kencang saat dipasang.',
+                keyword: 'sensor TPS Moto1 Vario 160 K2S'
+              }
+            ],
+            choice: 'oem',
+            altIdx: 0,
+            done: false
+          }
+        ],
+        onceItems: [
+          {
+            id: 'oc1',
+            name: 'O-Ring Sensor TP',
+            partCode: 'NBR tahan bensin (cek OD/ID)',
+            qty: '1 pcs',
+            keyword: 'o-ring karet sensor TPS Vario 160',
+            done: false
+          },
+          {
+            id: 'oc2',
+            name: 'Kabel Ties Nilon Hitam',
+            partCode: 'PA66 · 100 × 2,5 mm',
+            qty: '2 pcs',
+            keyword: 'kabel ties nilon hitam 10cm tahan panas',
+            done: false
+          }
+        ]
+      },
+      adaptor: {
+        domain: 'elektronik',
+        cat: 'Elektronik · Catu Daya',
+        name: 'Adaptor Laptop 19V 3,42A (65W)',
+        verif: 'Estimasi Umum',
+        mainParts: [
+          {
+            id: 'ap1',
+            name: 'Adaptor Laptop 65W',
+            reason: 'Dari Analisa: tegangan output drop saat diberi beban kerja.',
+            coreFields: {
+              f3Label: 'Volt / Ampere', f3Val: '19 V DC · min. 3,42 A',
+              f4Label: 'Pin / Kaki', f4Val: 'Dalam (+) / Luar (−)',
+              f5Label: 'Ukuran', f5Val: 'Ukur Ø jack (sigmat)'
+            },
+            caution: 'Tegangan tidak boleh di atas 19,5 V. Ampere boleh sama atau lebih besar.',
+            oem: {
+              label: 'Original Laptop',
+              partCode: '19V 3,42A (65W)',
+              price: 'Harga asli di Shopee & Tokopedia',
+              note: 'Proteksi arus & kestabilan tegangan paling aman untuk harian.',
+              keyword: 'adaptor charger laptop 19V 3.42A 65W original'
+            },
+            altBrands: [
+              {
+                name: 'Delta',
+                partCode: 'ADP-65 / PA-1650',
+                price: 'Harga asli di Shopee & Tokopedia',
+                note: 'Pemasok bawaan banyak laptop. Pastikan diameter jack cocok.',
+                keyword: 'adaptor laptop 19V 3.42A Delta original'
+              },
+              {
+                name: 'Chicony',
+                partCode: 'A19-065N 65W',
+                price: 'Harga asli di Shopee & Tokopedia',
+                note: 'Suhu kerja adem & komponen proteksi lengkap.',
+                keyword: 'adaptor laptop 19V 3.42A Chicony'
+              },
+              {
+                name: 'LiteOn',
+                partCode: 'PA-1650 19V 3,42A',
+                price: 'Harga asli di Shopee & Tokopedia',
+                note: 'Merek OEM laptop yang banyak tersedia di Shopee & Tokopedia. Cek diameter jack.',
+                keyword: 'adaptor laptop 19V 3.42A LiteOn'
+              }
+            ],
+            choice: 'oem',
+            altIdx: 0,
+            done: false
+          }
+        ],
+        onceItems: [
+          {
+            id: 'ao1',
+            name: 'Timah Solder + Flux',
+            partCode: 'Alloy 60/40 · Ø 0,8 mm',
+            qty: '1 roll',
+            keyword: 'timah solder 0.8mm rosin core bagus',
+            done: false
+          },
+          {
+            id: 'ao2',
+            name: 'Lem Sealant Silikon Netral',
+            partCode: 'RTV Non-Asam Elektronik',
+            qty: '1 tube',
+            keyword: 'lem silikon netral non conductive elektronik',
+            done: false
+          }
+        ]
+      },
+      kulkas: {
+        domain: 'elektronik',
+        cat: 'Elektronik · Pendingin',
+        name: 'Kulkas 2 Pintu (No-Frost)',
+        verif: 'Estimasi Umum',
+        mainParts: [
+          {
+            id: 'kp1',
+            name: 'Bimetal & Thermal Fuse',
+            reason: 'Dari Analisa: jalur defrost putus sehingga bunga es menumpuk.',
+            coreFields: {
+              f3Label: 'Volt / Ampere', f3Val: '220 V AC (sesuai unit)',
+              f4Label: 'Pin / Kaki', f4Val: 'Soket kedap lembab',
+              f5Label: 'Ukuran', f5Val: 'Klip pipa · cek °C'
+            },
+            caution: 'Cocokkan warna kabel/soket dan batas suhu (°C) dari part lama.',
+            oem: {
+              label: 'Original Kulkas',
+              partCode: 'Cek kode & °C lama',
+              price: 'Harga asli di Shopee & Tokopedia',
+              note: 'Titik putus suhu paling akurat agar es tidak cepat menumpuk.',
+              keyword: 'bimetal defrost thermal fuse kulkas 2 pintu original'
+            },
+            altBrands: [
+              {
+                name: 'Sharp',
+                partCode: 'Defrost + Fuse Sharp',
+                price: 'Harga asli di Shopee & Tokopedia',
+                note: 'Banyak tersedia di Shopee & Tokopedia; cocokkan bentuk soket & °C lama.',
+                keyword: 'bimetal defrost thermal fuse kulkas Sharp original'
+              },
+              {
+                name: 'LG',
+                partCode: 'Defrost + Fuse LG',
+                price: 'Harga asli di Shopee & Tokopedia',
+                note: 'Sensor suhu stabil; pastikan jumlah pin soket sesuai unit.',
+                keyword: 'bimetal defrost thermal fuse kulkas LG original'
+              },
+              {
+                name: 'Panasonic',
+                partCode: 'Defrost + Fuse Panasonic',
+                price: 'Harga asli di Shopee & Tokopedia',
+                note: 'Akurasi titik putus suhu baik; uji sambungan saat dingin sebelum dipasang.',
+                keyword: 'bimetal defrost thermal fuse kulkas Panasonic original'
+              }
+            ],
+            choice: 'oem',
+            altIdx: 0,
+            done: false
+          }
+        ],
+        onceItems: []
+      }
+    };
+
+    let currentKey = 'motor';
+    let marketSort = 'sales'; // 'sales' = Terlaris (Rating 4+), 'price' = Termurah (Rating 4+)
+
+    function updateMarketSortUI() {
+      const sBtn = document.getElementById('ms-sales');
+      const pBtn = document.getElementById('ms-price');
+      if (!sBtn || !pBtn) return;
+      const isCheap = marketSort === 'price';
+      sBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition ' + (!isCheap ? 'bg-[#EA580C] text-white' : 'text-[#475569]');
+      pBtn.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition ' + (isCheap ? 'bg-[#EA580C] text-white' : 'text-[#475569]');
+    }
+
+    function setMarketSort(mode) {
+      marketSort = mode;
+      updateMarketSortUI();
+      renderMainParts();
+      renderOnce();
+    }
+
+    function copySearchKeyword(kw) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(kw).then(() => showToast('Kata kunci disalin.')).catch(() => showToast('Salin manual: ' + kw));
+      } else {
+        showToast('Kata kunci: ' + kw);
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function setCase(key) {
+      currentKey = key;
+      ['motor', 'adaptor', 'kulkas'].forEach(k => {
+        document.getElementById('case-' + k).classList.toggle('is-active', k === key);
+      });
+      render();
+    }
+
+    function setFilter(f) {
+      ['all', 'main', 'once'].forEach(k => {
+        document.getElementById('flt-' + k).classList.toggle('is-active', k === f);
+      });
+      document.getElementById('secMain').classList.toggle('hidden', f !== 'all' && f !== 'main');
+      document.getElementById('secOnce').classList.toggle('hidden', f !== 'all' && f !== 'once');
+    }
+
+    function setPartChoice(id, choice) {
+      const p = PART_CASES[currentKey].mainParts.find(x => x.id === id);
+      if (p) { p.choice = choice; renderMainParts(); }
+    }
+
+    function setAltBrand(id, idx) {
+      const p = PART_CASES[currentKey].mainParts.find(x => x.id === id);
+      if (p) { p.altIdx = idx; renderMainParts(); }
+    }
+
+    function toggleDone(group, id) {
+      const c = PART_CASES[currentKey];
+      const arr = group === 'main' ? c.mainParts : c.onceItems;
+      const it = arr.find(x => x.id === id);
+      if (it) { it.done = !it.done; render(); }
+    }
+
+    function marketplaceButtons(kw) {
+      const q = encodeURIComponent(kw);
+      const safeKw = String(kw).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const isCheap = marketSort === 'price';
+      const shopeeUrl = isCheap
+        ? `https://shopee.co.id/search?keyword=${q}&sortBy=price&order=asc&minRating=4`
+        : `https://shopee.co.id/search?keyword=${q}&sortBy=sales&minRating=4`;
+      const tokpedUrl = isCheap
+        ? `https://www.tokopedia.com/search?st=product&q=${q}&ob=3&rt=4,5`
+        : `https://www.tokopedia.com/search?st=product&q=${q}&ob=5&rt=4,5`;
+      return `
+        <div class="flex items-center gap-2">
+          <div class="grid grid-cols-2 gap-2 flex-1">
+            <a href="${shopeeUrl}" target="_blank" rel="noopener noreferrer" class="min-h-[40px] whitespace-nowrap rounded-lg border border-[#FDBA74] bg-[#FFF7ED] text-[#C2410C] text-[13px] font-semibold flex items-center justify-center gap-1.5">
+              <span>Shopee</span>
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            </a>
+            <a href="${tokpedUrl}" target="_blank" rel="noopener noreferrer" class="min-h-[40px] whitespace-nowrap rounded-lg border border-[#6EE7B7] bg-[#ECFDF5] text-[#047857] text-[13px] font-semibold flex items-center justify-center gap-1.5">
+              <span>Tokopedia</span>
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            </a>
+          </div>
+          <button type="button" onclick="copySearchKeyword('${safeKw}')" title="Salin kata kunci" aria-label="Salin kata kunci" class="w-10 h-10 shrink-0 rounded-lg border border-[#DDE3EC] bg-white text-[#64748B] flex items-center justify-center active:bg-[#F1F5F9]">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>`;
+    }
+
+    function renderSummary() {
+      const c = PART_CASES[currentKey];
+      const total = c.mainParts.length + c.onceItems.length;
+      const ready = [...c.mainParts, ...c.onceItems].filter(x => x.done).length;
+      const pct = total ? Math.round((ready / total) * 100) : 0;
+      const bar = document.getElementById('readyBar');
+      bar.style.width = pct + '%';
+      bar.style.background = (ready === total && total > 0) ? '#059669' : '#EA580C';
+      document.getElementById('cntReady').textContent = `${ready} dari ${total} siap`;
+      const remain = total - ready;
+      document.getElementById('shoppingSummaryText').textContent = remain === 0
+        ? 'Semua part penggantian sudah siap dipasang.'
+        : `${remain} part belum ditandai Siap.`;
+    }
+
+    function renderMainParts() {
+      const list = PART_CASES[currentKey].mainParts;
+      document.getElementById('mainPartsList').innerHTML = list.map(p => {
+        const isOem = p.choice === 'oem';
+        const picked = isOem ? p.oem : (p.altBrands[p.altIdx] || p.altBrands[0]);
+        return `
+          <section class="rounded-xl mia-card overflow-hidden">
+            <!-- Header Kartu -->
+            <div class="px-4 pt-4 pb-3 flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <h3 class="text-[16px] font-bold text-ink-900 leading-snug break-words">${p.name}</h3>
+                ${p.reason ? `<p class="text-[11.5px] font-medium text-[#C2410C] mt-1 leading-snug">${p.reason}</p>` : ''}
+                <p class="text-[11.5px] font-medium text-[#64748B] mt-1">${p.qty ? `Jumlah: <strong class="text-[#1E293B] tabular-nums">${p.qty}</strong> · ` : ''}Harga asli sesuai Shopee &amp; Tokopedia</p>
+              </div>
+              <button type="button" onclick="toggleDone('main','${p.id}')" class="shrink-0 whitespace-nowrap min-h-[34px] px-3 rounded-lg border text-[12px] font-semibold transition ${p.done ? 'bg-[#059669] border-[#059669] text-white' : 'bg-[#F8FAFC] border-[#CBD5E1] text-ink-700'}">
+                ${p.done ? '✓ Siap' : 'Tandai Siap'}
+              </button>
+            </div>
+
+            <!-- Pilihan OEM / Aftermarket -->
+            <div class="px-4 pb-3 space-y-2.5">
+              <div class="mia-seg-rail grid grid-cols-2 gap-1">
+                <button type="button" onclick="setPartChoice('${p.id}','oem')" class="mia-seg-btn ${isOem ? 'is-active' : ''} min-h-[36px] text-[12px]">Original (OEM)</button>
+                <button type="button" onclick="setPartChoice('${p.id}','alt')" class="mia-seg-btn ${!isOem ? 'is-active' : ''} min-h-[36px] text-[12px]">Aftermarket</button>
+              </div>
+
+              ${!isOem ? `
+                <div class="grid grid-cols-3 gap-1.5">
+                  ${p.altBrands.map((b, i) => `
+                    <button type="button" onclick="setAltBrand('${p.id}', ${i})" class="rounded-lg border px-2 py-2 text-center transition ${i === p.altIdx ? 'bg-[#FFF7ED] border-[#EA580C] text-[#C2410C]' : 'bg-white border-[#E2E8F0] text-ink-700'}">
+                      <span class="block text-[12px] font-bold leading-tight">${b.name}</span>
+                        </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Tabel 5 Spesifikasi Wajib (Rata Kiri Lurus) -->
+            <div class="px-3.5 border-t border-[#E2E8F0] divide-y divide-[#F1F5F9] text-[12px]">
+              <div class="py-2 grid grid-cols-[88px_1fr] gap-2 items-baseline">
+                <span class="text-ink-500 font-medium whitespace-nowrap">Kode Part</span>
+                <span class="tabular-nums font-bold text-[#C2410C] break-words">${picked.partCode}</span>
+              </div>
+              <div class="py-2 grid grid-cols-[88px_1fr] gap-2 items-baseline">
+                <span class="text-ink-500 font-medium whitespace-nowrap">Merk &amp; Tipe</span>
+                <span class="font-semibold text-ink-900 break-words">${isOem ? picked.label : picked.name}</span>
+              </div>
+              <div class="py-2 grid grid-cols-[88px_1fr] gap-2 items-baseline">
+                <span class="text-ink-500 font-medium whitespace-nowrap">${p.coreFields.f3Label}</span>
+                <span class="text-ink-800 break-words">${p.coreFields.f3Val}</span>
+              </div>
+              <div class="py-2 grid grid-cols-[88px_1fr] gap-2 items-baseline">
+                <span class="text-ink-500 font-medium whitespace-nowrap">${p.coreFields.f4Label}</span>
+                <span class="text-ink-800 break-words">${p.coreFields.f4Val}</span>
+              </div>
+              <div class="py-2 grid grid-cols-[88px_1fr] gap-2 items-baseline">
+                <span class="text-ink-500 font-medium whitespace-nowrap">${p.coreFields.f5Label}</span>
+                <span class="text-ink-800 break-words">${p.coreFields.f5Val}</span>
+              </div>
+            </div>
+
+            <!-- Catatan Singkat + Tombol Marketplace -->
+            <div class="px-4 pt-3 pb-4 border-t border-[#E2E8F0] bg-[#F8FAFC] space-y-3">
+              <p class="text-[12px] text-ink-600 leading-relaxed break-words">${p.userNote ? `<strong class="text-[#1E293B]">Catatan:</strong> ${p.userNote} · ` : ''}${picked.note} <strong class="text-[#92400E]">Waspada:</strong> ${p.caution}</p>
+              ${marketplaceButtons(picked.keyword)}
+              <div class="flex items-center justify-end gap-2 pt-0.5">
+                <button type="button" onclick="openEditModal('main','${p.id}')" class="text-[11px] font-semibold text-[#475569] px-2.5 py-1 rounded-md bg-white border border-[#DDE3EC]">Edit</button>
+                <button type="button" onclick="deleteMainPart('${p.id}')" class="text-[11px] font-semibold text-[#B91C1C] px-2.5 py-1 rounded-md bg-[#FEF2F2]">Hapus</button>
+              </div>
+            </div>
+          </section>
+        `;
+      }).join('');
+    }
+
+    function renderOnce() {
+      const list = PART_CASES[currentKey].onceItems;
+      const box = document.getElementById('onceList');
+      if (!list.length) {
+        box.innerHTML = `<div class="px-4 py-4 text-[12.5px] text-ink-600 leading-relaxed">Tidak ada item sekali pakai wajib pada kasus ini. Kamu tetap bisa menambahkan lewat tombol <strong>+ Tambah</strong> bila perlu.</div>`;
+        return;
+      }
+      box.innerHTML = list.map(o => `
+        <div class="p-4 space-y-3 ${o.done ? 'bg-[#ECFDF5]/60' : 'bg-white'}">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <p class="text-[14px] font-bold text-ink-900 leading-snug break-words">${o.name}</p>
+              <p class="tabular-nums text-[11.5px] font-semibold text-[#C2410C] break-words">${o.partCode}</p>
+              <p class="text-[12px] text-ink-500">Jumlah: <strong class="text-ink-800 tabular-nums">${o.qty}</strong>${o.userNote ? ` · ${o.userNote}` : ''}</p>
+              ${o.customBrand ? `<p class="text-[11.5px] font-medium text-[#475569]">Merk: <strong class="text-[#1E293B]">${o.customBrand}</strong></p>` : ''}
+            </div>
+            <button type="button" onclick="toggleDone('once','${o.id}')" class="shrink-0 whitespace-nowrap min-h-[34px] px-3 rounded-lg border text-[12px] font-semibold ${o.done ? 'bg-[#059669] border-[#059669] text-white' : 'bg-[#F8FAFC] border-[#CBD5E1] text-ink-700'}">
+              ${o.done ? '✓ Siap' : 'Tandai Siap'}
+            </button>
+          </div>
+          ${marketplaceButtons(o.keyword)}
+        </div>
+      `).join('');
+    }
+
+    function syncGroupPickerUI(group) {
+      const g = group === 'once' ? 'once' : 'main';
+      document.getElementById('amGroup').value = g;
+      document.getElementById('amGroupLabel').textContent = g === 'once' ? 'Item Ganti Baru (Sekali Pakai)' : 'Part Utama / Penggantian';
+    }
+
+    function openAddModal(group) {
+      document.getElementById('amModalTitle').textContent = 'Tambah Part Belanja';
+      document.getElementById('amEditId').value = '';
+      document.getElementById('amEditGroup').value = '';
+      document.getElementById('amGroupBtn').disabled = false;
+      syncGroupPickerUI(group || 'main');
+      document.getElementById('amName').value = '';
+      document.getElementById('amSpec').value = '';
+      document.getElementById('amBrand').value = '';
+      document.getElementById('amQty').value = group === 'once' ? '1 set' : '1 pcs';
+      document.getElementById('amNote').value = '';
+      document.getElementById('addModal').classList.remove('hidden');
+    }
+
+    function openEditModal(group, id) {
+      const c = PART_CASES[currentKey];
+      const arr = group === 'once' ? c.onceItems : c.mainParts;
+      const it = arr.find(x => x.id === id);
+      if (!it) return;
+      document.getElementById('amModalTitle').textContent = 'Edit Part';
+      document.getElementById('amEditId').value = id;
+      document.getElementById('amEditGroup').value = group;
+      document.getElementById('amGroupBtn').disabled = true;
+      syncGroupPickerUI(group);
+      document.getElementById('amName').value = it.name || '';
+      if (group === 'main') {
+        const picked = it.choice === 'oem' ? it.oem : (it.altBrands[it.altIdx] || it.altBrands[0]);
+        document.getElementById('amSpec').value = (picked && picked.partCode) || '';
+        document.getElementById('amBrand').value = it.choice === 'oem' ? '' : ((picked && picked.name) || '');
+        document.getElementById('amQty').value = it.qty || '1 pcs';
+      } else {
+        document.getElementById('amSpec').value = it.partCode || '';
+        document.getElementById('amBrand').value = it.customBrand || '';
+        document.getElementById('amQty').value = it.qty || '1 set';
+      }
+      document.getElementById('amNote').value = it.userNote || '';
+      document.getElementById('addModal').classList.remove('hidden');
+    }
+
+    function deleteMainPart(id) {
+      const list = PART_CASES[currentKey] && PART_CASES[currentKey].mainParts;
+      if (!Array.isArray(list)) return;
+      const idx = list.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const nm = list[idx].name || 'Part';
+      list.splice(idx, 1);
+      render();
+      showToast(nm + ' dihapus dari daftar.');
+    }
+
+    function closeAddModal() {
+      document.getElementById('addModal').classList.add('hidden');
+    }
+
+    function saveNewItem() {
+      const editId = document.getElementById('amEditId').value;
+      const editGroup = document.getElementById('amEditGroup').value;
+      const group = editId ? editGroup : document.getElementById('amGroup').value;
+      const name = document.getElementById('amName').value.trim();
+      const spec = document.getElementById('amSpec').value.trim() || 'Sesuaikan komponen bawaan';
+      const brand = document.getElementById('amBrand').value.trim();
+      const qty = document.getElementById('amQty').value.trim() || (group === 'once' ? '1 set' : '1 pcs');
+      const userNote = document.getElementById('amNote').value.trim();
+      if (!name) { showToast('Isi nama part terlebih dahulu.'); return; }
+      const c = PART_CASES[currentKey];
+      const kw = `${name} ${brand}`.trim();
+
+      if (editId) {
+        const arr = group === 'once' ? c.onceItems : c.mainParts;
+        const it = arr.find(x => x.id === editId);
+        if (it) {
+          it.name = name;
+          it.qty = qty;
+          it.userNote = userNote;
+          if (group === 'main') {
+            if (it.coreFields) it.coreFields.f5Val = spec;
+            const picked = it.choice === 'oem' ? it.oem : (it.altBrands[it.altIdx] || it.altBrands[0]);
+            if (picked) {
+              picked.partCode = spec;
+              if (it.choice !== 'oem' && brand) picked.name = brand;
+              picked.keyword = kw;
+            }
+          } else {
+            it.partCode = spec;
+            it.customBrand = brand;
+            it.keyword = kw;
+          }
+        }
+        closeAddModal();
+        render();
+        showToast('Perubahan part disimpan.');
+        return;
+      }
+
+      const uid = 'x' + Date.now();
+      if (group === 'main') {
+        c.mainParts.push({
+          id: uid, name, qty, userNote,
+          coreFields: c.domain === 'otomotif'
+            ? { f3Label: 'Tahun', f3Val: 'Sesuaikan tahun unit', f4Label: 'Posisi', f4Val: 'Sesuaikan lokasi pasang', f5Label: 'Ukuran', f5Val: spec }
+            : { f3Label: 'Volt / Ampere', f3Val: 'Sesuaikan rating unit', f4Label: 'Pin / Kaki', f4Val: 'Sesuaikan soket/kaki', f5Label: 'Ukuran', f5Val: spec },
+          caution: 'Cocokkan ukuran, kode part, dan soket fisik sebelum dipasang.',
+          oem: { label: 'Original', partCode: spec, price: 'Harga asli di Shopee & Tokopedia', note: 'Catatan teknisi.', keyword: `${name} original` },
+          altBrands: [{ name: brand || 'Merk Pilihan', partCode: spec, price: 'Harga asli di Shopee & Tokopedia', note: 'Sesuai catatan teknisi.', keyword: kw }],
+          choice: brand ? 'alt' : 'oem', altIdx: 0, done: false
+        });
+      } else {
+        c.onceItems.push({ id: uid, name, partCode: spec, customBrand: brand, qty, userNote, keyword: kw, done: false });
+      }
+      closeAddModal();
+      render();
+      showToast('Part baru ditambahkan.');
+    }
+
+    function render() {
+      const c = PART_CASES[currentKey];
+      document.getElementById('unitCat').textContent = c.cat;
+      document.getElementById('unitName').textContent = c.name;
+      const uv = document.getElementById('unitVerif');
+      uv.textContent = c.verif;
+      uv.className = 'shrink-0 text-[10.5px] font-semibold px-2.5 py-0.5 rounded-md ' + (c.verif === 'Estimasi Umum' ? 'badge-yellow' : 'badge-blue');
+      updateMarketSortUI();
+      renderSummary();
+      renderMainParts();
+      renderOnce();
+    }
+
+    
+    
+    
+    const KAMUS_SECTIONS = [{"title": "Klasifikasi Kualitas Sparepart", "items": [{"label": "OEM (Original Equipment Manufacturer)", "cls": "bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857]", "desc": "Suku cadang buatan pabrikan resmi atau pemasok asli lini produksi unit; spesifikasi dan daya tahan sesuai standar pabrik."}, {"label": "Aftermarket", "cls": "bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309]", "desc": "Suku cadang buatan merek pihak ketiga sebagai alternatif pengganti. Aman dipakai jika rating dan dimensinya setara."}, {"label": "Part Universal", "cls": "badge-neutral", "desc": "Komponen umum yang tidak terikat satu tipe unit tertentu, misalnya sekring, kabel ties, atau baut standar."}]}, {"title": "Kode Part & Identifikasi Unit", "items": [{"label": "Kode Part Resmi", "cls": "tabular-nums badge-neutral", "desc": "Nomor identifikasi unik dari katalog suku cadang pabrikan untuk memastikan kecocokan bentuk dan spesifikasi."}, {"label": "Aturan Jujur Kode Part", "cls": "badge-neutral", "desc": "Jika kode part resmi belum terverifikasi, aplikasi tidak mengarang kode dan menyarankan verifikasi melalui 5 cek spesifikasi."}, {"label": "Tahun & Kode Rangka/Model", "cls": "badge-neutral", "desc": "Satu nama produk bisa berubah spesifikasi antar generasi atau tahun produksi, sehingga kode model tetap perlu dicocokkan."}]}, {"title": "5 Cek Wajib Spesifikasi Part", "items": [{"label": "1. Bentuk Fisik", "desc": "Model rangka, posisi kuping baut, panjang kaki, dan arah lekukan harus sama dengan part lama."}, {"label": "2. Ukuran / Dimensi", "desc": "Diameter luar/dalam, panjang, tebal, dan jarak antar lubang baut (mm) sesuai hasil ukur."}, {"label": "3. Soket / Konektor", "desc": "Jumlah pin/kaki, ukuran jack, dan urutan kabel (pinout) harus cocok tanpa memaksa."}, {"label": "4. Rating / Kapasitas", "desc": "Nilai tegangan (V), arus (A), daya (W), hambatan (Ω), atau suhu (°C) minimal setara dengan part asli."}, {"label": "5. Posisi Pemasangan", "desc": "Memastikan sisi kiri/kanan, depan/belakang, atau intake/exhaust tidak tertukar."}]}, {"title": "Istilah Filter Belanja Online", "items": [{"label": "Terlaris (Rating 4+)", "cls": "badge-orange", "desc": "Urutan pencarian Shopee dan Tokopedia berdasarkan jumlah terjual tertinggi dengan filter rating minimal bintang 4."}, {"label": "Termurah (Rating 4+)", "cls": "badge-neutral", "desc": "Urutan pencarian dari harga terendah namun tetap menyaring toko dengan rating minimal bintang 4."}, {"label": "Stok & Kompatibilitas", "desc": "Konfirmasi catatan kompatibilitas di deskripsi toko dan foto ulasan pembeli sebelum transaksi."}]}];
+    function escK(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function renderKamusBody() {
+      const el = document.getElementById('kamusBody');
+      if (!el) return;
+      el.innerHTML = KAMUS_SECTIONS.map(sec => `
+        <section class="mia-card p-3.5 space-y-2.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#EA580C]">${escK(sec.title)}</p>
+          <div class="divide-y divide-[#F1F5F9]">
+            ${sec.items.map(it => `
+              <div class="py-2.5 first:pt-0 last:pb-0 space-y-1.5">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-md text-[10.5px] font-bold ${it.cls || 'bg-[#F1F5F9] border border-[#CBD5E1] text-[#1E293B]'}">${escK(it.label)}</span>
+                </div>
+                <p class="text-[12px] text-[#1E293B] leading-relaxed">${escK(it.desc)}</p>
+                ${it.example ? `<p class="text-[11.5px] text-[#475569] bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 leading-snug"><span class="font-bold text-[#1E293B]">Contoh:</span> ${escK(it.example)}</p>` : ''}
+              </div>`).join('')}
+          </div>
+        </section>`).join('');
+    }
+    function openKamus() {
+      renderKamusBody();
+      document.getElementById('kamusModal').classList.remove('hidden');
+    }
+    function closeKamus() {
+      document.getElementById('kamusModal').classList.add('hidden');
+    }
+    function setKamusTab() { renderKamusBody(); }
+    render();
+  </script>
+
+  <!-- Custom Bottom-Sheet Picker Kategori Part -->
+  <div id="miaPartSheet" onclick="if(event.target===this) closePartGroupSheet()" class="fixed inset-0 z-[70] hidden bg-slate-900/40 backdrop-blur-[2px] flex items-end justify-center">
+    <div class="w-full max-w-md rounded-t-[20px] bg-white shadow-[0_-12px_36px_rgba(15,23,42,0.14)] overflow-hidden pb-[max(20px,env(safe-area-inset-bottom))]">
+      <div class="flex justify-center pt-2.5 pb-1"><span class="w-10 h-1 rounded-full bg-[#CBD5E1]"></span></div>
+      <div class="flex items-center justify-between px-4 pt-1.5 pb-3 border-b border-[#EAEEF4]">
+        <h3 class="text-[15px] font-semibold text-[#1E293B]">Pilih Kelompok Part</h3>
+        <button type="button" onclick="closePartGroupSheet()" class="w-8 h-8 rounded-full bg-[#F1F5F9] text-[#475569] flex items-center justify-center" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="miaPartSheetList" class="px-4 py-1.5 divide-y divide-[#F1F5F9]"></div>
+    </div>
+  </div>
+  <script>
+    const PART_GROUP_OPTS = [
+      { value: 'main', label: 'Part Utama / Penggantian' },
+      { value: 'once', label: 'Item Ganti Baru (Sekali Pakai)' }
+    ];
+    window.openPartGroupSheet = () => {
+      const cur = document.getElementById('amGroup').value || 'main';
+      document.getElementById('miaPartSheetList').innerHTML = PART_GROUP_OPTS.map((o) => {
+        const act = o.value === cur;
+        return `<button type="button" onclick="pickPartGroup('${o.value}','${o.label}')" class="w-full py-3.5 px-2 flex items-center justify-between text-left rounded-lg ${act ? 'bg-[#FFF7ED] text-[#C2410C]' : 'text-[#1E293B] active:bg-[#F8FAFC]'}">
+          <span class="text-[14px] ${act ? 'font-semibold' : 'font-medium'}">${o.label}</span>
+          ${act ? '<svg viewBox="0 0 24 24" class="w-4 h-4 text-[#EA580C]" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+        </button>`;
+      }).join('');
+      document.getElementById('miaPartSheet').classList.remove('hidden');
+    };
+    window.closePartGroupSheet = () => document.getElementById('miaPartSheet').classList.add('hidden');
+    window.pickPartGroup = (val, lbl) => {
+      document.getElementById('amGroup').value = val;
+      document.getElementById('amGroupLabel').textContent = lbl;
+      closePartGroupSheet();
+    };
+
+    window.deleteOnceItemByIdx = (idx) => {
+      const list = PART_CASES[currentKey] && PART_CASES[currentKey].onceItems;
+      if (!Array.isArray(list) || !list[idx]) return;
+      const nm = list[idx].name || 'Item';
+      list.splice(idx, 1);
+      if (typeof renderOnce === 'function') renderOnce();
+      if (typeof renderSummary === 'function') renderSummary();
+      showToast(nm + ' dihapus dari daftar.');
+    };
+
+    // Add subtle Hapus action to Item Ganti Baru rows on render
+    const _origRenderOnce = window.renderOnce;
+    if (typeof _origRenderOnce === 'function') {
+      window.renderOnce = function() {
+        _origRenderOnce();
+        const rows = document.querySelectorAll('#onceList > div');
+        rows.forEach((row, i) => {
+          if (row.querySelector('.mia-del-once-btn')) return;
+          const wrap = document.createElement('div');
+          wrap.className = 'flex justify-end gap-2 pt-1';
+          wrap.innerHTML = `<button type="button" onclick="openEditModal('once', (PART_CASES[currentKey].onceItems[${i}]||{}).id)" class="text-[11px] font-semibold text-[#475569] px-2.5 py-1 rounded-md bg-white border border-[#DDE3EC]">Edit</button><button type="button" onclick="deleteOnceItemByIdx(${i})" class="mia-del-once-btn text-[11px] font-semibold text-[#B91C1C] px-2.5 py-1 rounded-md bg-[#FEF2F2]">Hapus</button>`;
+          row.appendChild(wrap);
+        });
+      };
+    }
+    setTimeout(() => { if (typeof renderOnce === 'function') renderOnce(); }, 60);
+  </script>
+<script>
+    // 3 Rekomendasi Merek Terbaik (Setara / Di Atas Original) untuk Part Pendukung / Item Ganti Baru
+    const ONCE_BRAND_RECS = {
+      // Otomotif
+      'oc1': [
+        { brand: 'AHM Genuine', tier: 'Original' },
+        { brand: 'NOK', tier: 'Setara OEM' },
+        { brand: 'SKF', tier: 'Premium' }
+      ],
+      'oc2': [
+        { brand: 'Panduit', tier: 'Premium' },
+        { brand: 'HellermannTyton', tier: 'Setara OEM' },
+        { brand: 'Krisbow', tier: 'Teruji' }
+      ],
+      // Elektronik (Adaptor)
+      'ao1': [
+        { brand: 'Kester', tier: 'Premium' },
+        { brand: 'Alpha', tier: 'Setara OEM' },
+        { brand: 'Goot', tier: 'Teruji' }
+      ],
+      'ao2': [
+        { brand: 'Dow Corning', tier: 'Premium' },
+        { brand: 'Selleys', tier: 'Setara OEM' },
+        { brand: 'Dextone Netral', tier: 'Teruji' }
+      ]
+    };
+    const DEFAULT_ONCE_RECS_BY_DOMAIN = {
+      otomotif: [
+        { brand: 'Original OEM', tier: 'Original' },
+        { brand: 'NOK', tier: 'Setara OEM' },
+        { brand: 'SKF', tier: 'Premium' }
+      ],
+      elektronik: [
+        { brand: 'Original OEM', tier: 'Original' },
+        { brand: 'Panasonic', tier: 'Setara OEM' },
+        { brand: 'Omron', tier: 'Premium' }
+      ]
+    };
+
+    // Enhance renderOnce cleanly to display Top-3 Trusted Brands (kualitas bukan murah)
+    const _origRenderOnce2 = window.renderOnce;
+    if (typeof _origRenderOnce2 === 'function') {
+      window.renderOnce = function() {
+        _origRenderOnce2();
+        const list = (PART_CASES[currentKey] && PART_CASES[currentKey].onceItems) || [];
+        const rows = document.querySelectorAll('#onceList > div');
+        rows.forEach((row, i) => {
+          const item = list[i];
+          if (!item || row.querySelector('.mia-once-brands')) return;
+          const recs = ONCE_BRAND_RECS[item.id];
+          if (!recs) return;
+          const box = document.createElement('div');
+          box.className = 'mia-once-brands mia-accent-strip mia-accent-orange rounded-[10px] bg-[#F8FAFC] pl-3.5 pr-3 py-2 space-y-1.5';
+          box.innerHTML = `
+            <p class="text-[10.5px] font-semibold uppercase tracking-wider text-[#64748B]">Merek Pilihan (Shopee & Tokopedia)</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${recs.map((r) => `<span class="inline-flex items-center px-2.5 py-1 rounded-md bg-white text-[11.5px] font-semibold text-[#1E293B]">${r.brand}</span>`).join('')}
+            </div>
+          `;
+          const delBtn = row.querySelector('.mia-del-once-btn');
+          if (delBtn && delBtn.parentNode) {
+            row.insertBefore(box, delBtn.parentNode);
+          } else {
+            row.appendChild(box);
+          }
+        });
+      };
+    }
+    setTimeout(() => { if (typeof renderOnce === 'function') renderOnce(); }, 80);
+</script>
+<script id="mia-proto-nav-bridge">
+(function () {
+  var ROUTES = {
+    beranda: '/prototypes/beranda.html',
+    analisa: '/prototypes/analisa.html',
+    referensi: '/prototypes/referensi.html',
+    prosedur: '/prototypes/prosedur.html',
+    sparepart: '/prototypes/sparepart.html',
+    aset: '/prototypes/aset.html',
+    katalog: '/prototypes/katalog.html',
+    riwayat: '/prototypes/riwayat.html'
+  };
+  var current = (location.pathname.split('/').pop() || 'beranda.html').replace('.html', '').toLowerCase();
+
+  function go(key) {
+    var target = ROUTES[key];
+    if (!target) return;
+    if (key === current) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    window.location.href = target;
+  }
+
+  function routeFromText(raw) {
+    var s = String(raw || '').toLowerCase();
+    if (!s) return null;
+    if (s.indexOf('aset') !== -1 && (s.indexOf('buka') !== -1 || s.indexOf('tahap berikutnya') !== -1 || s.indexOf('pindah') !== -1 || s === 'aset')) return 'aset';
+    if (s.indexOf('katalog') !== -1 && (s.indexOf('buka') !== -1 || s.indexOf('pindah') !== -1 || s.indexOf('tersinkron') !== -1 || s.indexOf('selesai') !== -1 || s === 'katalog')) return 'katalog';
+    if (s.indexOf('riwayat') !== -1 && (s.indexOf('buka') !== -1 || s.indexOf('pindah') !== -1 || s.indexOf('menyimpan') !== -1 || s.indexOf('tersimpan') !== -1 || s.indexOf('tahap berikutnya') !== -1 || s === 'riwayat')) return 'riwayat';
+    if (s.indexOf('beranda') !== -1 && (s.indexOf('buka') !== -1 || s.indexOf('kembali') !== -1 || s.indexOf('pindah') !== -1 || s === 'beranda')) return 'beranda';
+    if (s.indexOf('analisa') !== -1 && (s.indexOf('buka') !== -1 || s.indexOf('kembali') !== -1 || s.indexOf('disetujui') !== -1 || s.indexOf('loop balik') !== -1 || s === 'analisa')) return 'analisa';
+    if ((s.indexOf('referensi') !== -1 || s.indexOf('tab info') !== -1) && (s.indexOf('buka') !== -1 || s.indexOf('meneruskan') !== -1 || s.indexOf('disetujui') !== -1 || s.indexOf('lanjut') !== -1 || s === 'referensi')) return 'referensi';
+    if ((s.indexOf('prosedur') !== -1 || s.indexOf('panduan') !== -1) && (s.indexOf('buka') !== -1 || s.indexOf('kembali') !== -1 || s.indexOf('meneruskan') !== -1 || s.indexOf('lanjut') !== -1 || s.indexOf('diselaraskan') !== -1 || s === 'prosedur')) return 'prosedur';
+    if ((s.indexOf('sparepart') !== -1 || s.indexOf('tab part') !== -1) && (s.indexOf('buka') !== -1 || s.indexOf('lanjut') !== -1 || s.indexOf('diselaraskan') !== -1 || s.indexOf('dibuat') !== -1 || s === 'sparepart')) return 'sparepart';
+    return null;
+  }
+
+  // Intercept toast/showToast/showNavToast navigation messages
+  ['toast', 'showToast', 'showNavToast'].forEach(function (fnName) {
+    if (typeof window[fnName] === 'function') {
+      var orig = window[fnName];
+      window[fnName] = function (msg) {
+        if (fnName === 'showNavToast') {
+          var key = routeFromText(msg);
+          if (key) { go(key); return; }
+        } else {
+          var r = routeFromText(msg);
+          if (r && r !== current) {
+            go(r);
+            return;
+          }
+        }
+        return orig.apply(this, arguments);
+      };
+    }
+  });
+
+  // Wire bottom nav buttons directly for zero-latency navigation
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('nav button, [data-flow-tab], button') : null;
+    if (!btn) return;
+    var txt = (btn.innerText || btn.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (btn.closest('nav')) {
+      if (txt === 'beranda') { ev.preventDefault(); go('beranda'); return; }
+      if (txt === 'aset') { ev.preventDefault(); go('aset'); return; }
+      if (txt === 'katalog') { ev.preventDefault(); go('katalog'); return; }
+      if (txt === 'riwayat') { ev.preventDefault(); go('riwayat'); return; }
+      if (txt === 'analisa') { ev.preventDefault(); go('analisa'); return; }
+      if (txt === 'referensi') { ev.preventDefault(); go('referensi'); return; }
+      if (txt === 'prosedur') { ev.preventDefault(); go('prosedur'); return; }
+      if (txt === 'sparepart') { ev.preventDefault(); go('sparepart'); return; }
+    }
+    if (current === 'beranda' && txt === 'analisa mia') {
+      setTimeout(function () { go('analisa'); }, 80);
+    }
+  }, true);
+})();
+</script>
+
+</body>
+</html>

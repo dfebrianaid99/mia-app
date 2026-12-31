@@ -1,0 +1,2429 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MIA — Katalog</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style id="mia-industrial-ds">
+    html, body {
+      overflow-x: hidden;
+      font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+    }
+    body > .max-w-md.mx-auto {
+      padding-top: 0 !important;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
+    }
+    .tabular-nums {
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+    }
+    .wrap-anywhere {
+      overflow-wrap: anywhere;
+    }
+    nav[aria-label="Navigasi utama"] > button {
+      position: relative;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+    nav[aria-label="Navigasi utama"] > button.nav-active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 28px;
+      height: 2.5px;
+      border-radius: 0 0 3px 3px;
+      background: #EA580C;
+    }
+    nav[aria-label="Navigasi utama"] > button:active {
+      background: #F8FAFC !important;
+    }
+    nav[aria-label="Navigasi utama"] > button span {
+      letter-spacing: 0.01em;
+      line-height: 1.1;
+    }
+  </style>
+  <style id="mia-pro-theme">
+    /* === MIA v4 Precision Industrial Minimalist — Canonical Pro Theme === */
+    :root {
+      --mia-bg: #F5F7FA;
+      --mia-surface: #FFFFFF;
+      --mia-subtle: #F8FAFC;
+      --mia-rail: #F1F5F9;
+      --mia-border: #E2E8F0;
+      --mia-border-strong: #CBD5E1;
+      --mia-text: #1E293B;
+      --mia-text-2: #334155;
+      --mia-muted: #64748B;
+      --mia-orange: #EA580C;
+      --mia-orange-hover: #C2410C;
+      --mia-orange-soft: #FFF7ED;
+      --mia-orange-border: #FDBA74;
+    }
+
+    html, body {
+      background: var(--mia-bg) !important;
+      color: var(--mia-text) !important;
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums, code, pre, .tabular-nums, .count-pill {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Docked crisp header — no floating blur gap */
+    header {
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 30 !important;
+      background: var(--mia-surface) !important;
+      border: 0 !important;
+      border-bottom: 1px solid var(--mia-border) !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      margin-top: 0 !important;
+    }
+
+    /* Crisp flat cards */
+    .mia-card {
+      background: var(--mia-surface) !important;
+      border: 1px solid var(--mia-border) !important;
+      border-radius: 12px !important;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+    }
+
+    /* Primary CTA & Secondary Buttons */
+    .mia-btn-primary {
+      background: var(--mia-orange) !important;
+      color: #FFFFFF !important;
+      border: 1px solid var(--mia-orange) !important;
+      border-radius: 8px !important;
+      box-shadow: 0 1px 2px rgba(234, 88, 12, 0.18) !important;
+      font-weight: 600 !important;
+      transition: background 0.15s ease, transform 0.1s ease !important;
+    }
+    .mia-btn-primary:active {
+      background: var(--mia-orange-hover) !important;
+      transform: scale(0.99);
+    }
+
+    /* Segmented control rail */
+    .mia-seg-rail {
+      background: var(--mia-rail) !important;
+      border: 1px solid var(--mia-border) !important;
+      border-radius: 10px !important;
+      padding: 3px !important;
+      box-shadow: none !important;
+    }
+    .mia-seg-btn {
+      border-radius: 7px !important;
+      font-weight: 600 !important;
+      color: #475569 !important;
+      border: 1px solid transparent !important;
+      background: transparent !important;
+      transition: background 0.15s ease, color 0.15s ease !important;
+    }
+    .mia-seg-btn.is-active {
+      background: var(--mia-orange) !important;
+      color: #FFFFFF !important;
+      font-weight: 700 !important;
+      border-color: var(--mia-orange) !important;
+      box-shadow: 0 1px 2px rgba(234, 88, 12, 0.25) !important;
+    }
+
+    /* Clean inputs */
+    input[type="text"], input[type="number"], input[type="search"], select, textarea {
+      border: 1px solid var(--mia-border-strong) !important;
+      border-radius: 8px !important;
+      background: var(--mia-surface) !important;
+      color: var(--mia-text) !important;
+      box-shadow: none !important;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none !important;
+      border-color: var(--mia-orange) !important;
+      box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.14) !important;
+    }
+
+    /* Semantic badges — crisp 6px radius */
+    .badge-orange { background: #FFF7ED !important; color: #C2410C !important; border: 1px solid #FDBA74 !important; border-radius: 6px !important; }
+    .badge-green  { background: #ECFDF5 !important; color: #047857 !important; border: 1px solid #6EE7B7 !important; border-radius: 6px !important; }
+    .badge-yellow,
+    .badge-amber  { background: #FFFBEB !important; color: #B45309 !important; border: 1px solid #FCD34D !important; border-radius: 6px !important; }
+    .badge-red    { background: #FEF2F2 !important; color: #B91C1C !important; border: 1px solid #FECACA !important; border-radius: 6px !important; }
+    .badge-blue   { background: #EFF6FF !important; color: #1D4ED8 !important; border: 1px solid #93C5FD !important; border-radius: 6px !important; }
+    .badge-slate  { background: #F1F5F9 !important; color: #475569 !important; border: 1px solid #CBD5E1 !important; border-radius: 6px !important; }
+
+    /* Docked flat bottom nav */
+    nav[aria-label="Navigasi utama"] {
+      position: fixed !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      height: calc(64px + env(safe-area-inset-bottom)) !important;
+      padding: 0 8px env(safe-area-inset-bottom) 8px !important;
+      background: var(--mia-surface) !important;
+      border-top: 1px solid var(--mia-border) !important;
+      box-shadow: none !important;
+      z-index: 30 !important;
+    }
+    nav[aria-label="Navigasi utama"] > button {
+      color: var(--mia-muted) !important;
+      min-height: 48px !important;
+      background: transparent !important;
+      border-radius: 8px !important;
+    }
+    nav[aria-label="Navigasi utama"] > button.nav-active {
+      color: var(--mia-orange) !important;
+      font-weight: 700 !important;
+    }
+    nav[aria-label="Navigasi utama"] svg {
+      stroke-width: 1.75 !important;
+    }
+
+    /* Clean shadows & hairline polish */
+    .shadow-sm, .shadow, .shadow-md {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+    }
+  </style>
+<style id="mia-design-system-v5">
+  
+  /* === KITAB DESAIN RESMI MIA-APP (20 POIN — ZERO-BLACK LIGHT MODE) === */
+  :root {
+    --mia-bg: #F4F6F9;
+    --mia-surface: #FFFFFF;
+    --mia-subtle: #F8FAFC;
+    --mia-rail: #F1F5F9;
+    --mia-border: #EAEEF4;
+    --mia-border-input: #DDE3EC;
+    --mia-border-strong: #CBD5E1;
+    --mia-text: #1E293B;
+    --mia-text-2: #334155;
+    --mia-text-3: #475569;
+    --mia-muted: #64748B;
+    --mia-ph: #94A3B8;
+    --mia-orange: #EA580C;
+    --mia-orange-hover: #C2410C;
+    --mia-orange-soft: #FFF7ED;
+    --mia-orange-border: #FED7AA;
+    --mia-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.025), 0 4px 14px rgba(15, 23, 42, 0.02);
+    --mia-shadow-seg: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 1px rgba(15, 23, 42, 0.04);
+    --mia-shadow-cta: 0 2px 6px rgba(234, 88, 12, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  html, body {
+    background: var(--mia-bg) !important;
+    color: var(--mia-text) !important;
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: 0;
+    font-feature-settings: 'cv01', 'ss01';
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  .tabular-nums, code, pre {
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 6. Cards: Crisp white, hairline border, soft ambient lift */
+  .mia-card {
+    background: var(--mia-surface) !important;
+    border: 1px solid var(--mia-border) !important;
+    border-radius: 14px !important;
+    box-shadow: var(--mia-shadow-card) !important;
+  }
+
+  /* 9. Buttons: Flagship gradient orange CTA */
+  .mia-btn-primary {
+    background: linear-gradient(180deg, #F97316 0%, #EA580C 100%) !important;
+    border: 1px solid #C2410C !important;
+    border-radius: 11px !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    box-shadow: var(--mia-shadow-cta) !important;
+    transition: transform 120ms ease, filter 120ms ease !important;
+  }
+  .mia-btn-primary:active {
+    transform: scale(0.985);
+    filter: brightness(0.96);
+  }
+
+  /* 10. Segmented Control: Pure white elevated pill, ZERO orange border */
+  .mia-seg-rail {
+    background: var(--mia-rail) !important;
+    border: 1px solid var(--mia-border) !important;
+    border-radius: 12px !important;
+    padding: 3px !important;
+  }
+  .mia-seg-btn {
+    border: 0 !important;
+    border-color: transparent !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+    transition: all 150ms cubic-bezier(.2,.8,.2,1) !important;
+  }
+  .mia-seg-btn.is-active {
+    background: #FFFFFF !important;
+    border: 0 !important;
+    color: var(--mia-text) !important;
+    font-weight: 700 !important;
+    box-shadow: var(--mia-shadow-seg) !important;
+  }
+  .mia-seg-btn.is-idle {
+    background: transparent !important;
+    border: 0 !important;
+    color: var(--mia-muted) !important;
+    font-weight: 600 !important;
+  }
+
+  /* 19. Borderless Soft-Tint Badges & Labels (zero noisy 4-sided colored borders) */
+  .badge-orange { background: #FFF7ED !important; color: #C2410C !important; border: 0 !important; border-radius: 6px !important; }
+  .badge-green  { background: #ECFDF5 !important; color: #047857 !important; border: 0 !important; border-radius: 6px !important; }
+  .badge-yellow { background: #FFFBEB !important; color: #92400E !important; border: 0 !important; border-radius: 6px !important; }
+  .badge-red    { background: #FEF2F2 !important; color: #B91C1C !important; border: 0 !important; border-radius: 6px !important; }
+  .badge-slate  { background: #F1F5F9 !important; color: #475569 !important; border: 0 !important; border-radius: 6px !important; }
+
+  /* 15. Clean text colors without harsh pure black */
+  .text-ink-900 { color: #1E293B !important; }
+  .text-ink-800 { color: #334155 !important; }
+  .text-ink-700, .text-ink-600 { color: #475569 !important; }
+  .text-ink-500 { color: #64748B !important; }
+
+  /* 16. Sticky flat white header */
+  header {
+    background: #FFFFFF !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* 17. Docked flat 64px bottom navigation */
+  nav[aria-label="Navigasi utama"] {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+    border-top: 1px solid #E2E8F0 !important;
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+    height: calc(64px + env(safe-area-inset-bottom)) !important;
+    padding: 0 8px env(safe-area-inset-bottom) 8px !important;
+    z-index: 30 !important;
+  }
+  nav[aria-label="Navigasi utama"] > button {
+    border-radius: 0 !important;
+    background: transparent !important;
+    min-height: 60px !important;
+  }
+
+  /* 18. Clean white inputs, selects & search fields */
+  input[type="text"], input[type="search"], input[type="number"], textarea, select {
+    border-color: var(--mia-border-input);
+    border-radius: 10px;
+  }
+  input[type="text"]:focus, input[type="search"]:focus, input[type="number"]:focus, textarea:focus, select:focus {
+    border-color: var(--mia-orange) !important;
+    box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.10) !important;
+    outline: none;
+  }
+
+  /* 1. Toast light mode (ZERO black toast) */
+  #toast, .mia-toast {
+    background: #FFFFFF !important;
+    color: #1E293B !important;
+    border: 1px solid #FED7AA !important;
+    box-shadow: 0 6px 22px rgba(30, 41, 59, 0.10) !important;
+  }
+
+  /* Clean modal backdrop softness */
+  #kamusModal {
+    background: #F4F6F9 !important;
+  }
+
+  /* Outfit heading tuning */
+  h1, h2, h3, h4 {
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+    letter-spacing: -0.015em;
+  }
+  .font-extrabold {
+    font-weight: 700 !important;
+  }
+
+  /* Outfit micro-polish v5.1 */
+  h1, h2 {
+    font-weight: 700 !important;
+    letter-spacing: -0.015em;
+  }
+  h3, h4 {
+    font-weight: 600 !important;
+    letter-spacing: -0.005em;
+  }
+  p, li, .mia-callout {
+    line-height: 1.5;
+  }
+  /* Soften tiny uppercase/micro labels & badges so rounded Outfit stays crisp */
+  .text-\[10px\], .text-\[10\.5px\], .text-\[11px\], .text-xs {
+    letter-spacing: 0.005em;
+  }
+  .text-\[10px\].font-bold, .text-\[10\.5px\].font-bold, .text-\[11px\].font-bold,
+  .badge-orange, .badge-green, .badge-amber, .badge-red, .badge-neutral,
+  .mia-badge, nav.fixed button, nav.sticky button {
+    font-weight: 600 !important;
+  }
+  .uppercase.tracking-wider, .uppercase.tracking-widest {
+    letter-spacing: 0.04em !important;
+    font-weight: 600 !important;
+  }
+  /* Consistent thumb-friendly touch targets for inputs & custom picker triggers */
+  .mia-picker-trigger {
+    min-height: 44px !important;
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+  }
+  input[type="text"], input[type="number"], input[type="search"], textarea {
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+
+  /* Signature Left-Accent Strip (MIA Modern Accent Bar) */
+  .mia-accent-strip {
+    position: relative;
+    overflow: hidden;
+  }
+  .mia-accent-strip::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3.5px;
+    background: var(--mia-accent-bar, #EA580C);
+  }
+  .mia-accent-orange { --mia-accent-bar: #EA580C; }
+  .mia-accent-amber  { --mia-accent-bar: #D97706; }
+  .mia-accent-green  { --mia-accent-bar: #10B981; }
+  .mia-accent-red    { --mia-accent-bar: #DC2626; }
+  .mia-accent-slate  { --mia-accent-bar: #94A3B8; }
+  select.mia-native-hidden { display: none !important; }
+</style>
+</head>
+<body class="bg-[#F5F7FA] text-[#1E293B] antialiased">
+  <div class="max-w-md mx-auto min-h-screen px-4 space-y-3.5">
+    <!-- Header Seragam -->
+    <header class="sticky top-0 z-20 bg-white border-b border-[#E2E8F0] py-2.5 flex items-center justify-between gap-2 -mx-4 px-4">
+      <div class="flex items-center gap-2 min-w-0">
+        <img src="data:image/png;base64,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" alt="Logo MIA" class="w-8 h-8 rounded-lg object-contain shrink-0" />
+        <img src="data:image/png;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCACyAVADASIAAhEBAxEB/8QAHQAAAQMFAQAAAAAAAAAAAAAAAAEHCAIEBQYJA//EAFYQAAEDAwIEAgUFCA0KBAcAAAEAAgMEBQYHEQgSITFBURMiYXGBFDJCsrMVFiNSVGR0kRckJjM2Q2NygpKhscIJGCUoNERTYmXhNXWEwVVWc4OU0fH/xAAbAQEBAAIDAQAAAAAAAAAAAAAAAQIDBAYHBf/EADIRAAICAQIEBAUDBAMBAAAAAAABAgMRBCEFEjFBBhNRcSJhgZGhFDLRI7HB4UNT8PH/2gAMAwEAAhEDEQA/AJlJEqRACVAQeiAEJN0IBUIQgBCEIAQhCAEIQgBCEm6AVCNkhCAVCQFVbIBEIPRIgFQkSoAQhCAEIQgBCTdAQAlQhACEIQAhCEAIQhACEIQAhCEAI2SKodkBpWqOpmL6cUdJPkM83pKx5ZTwQR88j9hu47eQ803U3FRp03oKS+O/9J/3TeceztspxIb/AO61X97VGzfcoCbdr4odNaupEVQbrRNJA9JNSnlHv2KeHG8gsuR2uO5WK5U9wpH9pIXhwHsPkfYVzEPTqtt0qz+/aeZLDdrPUPMBcBV0bnfg6lniCPB3kUB0hQsFgeWWjNMXpMgss4lpahu+x+dG7xY4eBBWcHVACVCEAIQhAIlaUhUfOKPWk4rTvxDFqpv3dnZ+2ahnX5HGf8Z8PLugHG1A1gwLCag0l4vDX1gHWmpm+lkHvA7fFaK/im05adhT3s/+k/7qF8s0k8r5pZHySyOLnve4uc4nuST3KocFMgm1R8UOm080cTm3iEPcGl76T1W7+J69k90MsdRTxzwvD45Gh7HDs5pG4K5YVBLYXEd9iunWDnfDbLv+QQfZtVBrOq+q+K6a/IWZA+qdNW83oYqeLneQ3u4jwHUfrWit4qNOj0FLfP8A8T/um047Gb55jrj/APDp/tGKO3ZATZj4otOXva10F6aCdiTSdB/anksF1oL7ZaS8WucT0dXEJYZB9JpXMMPAIK6C8MzubQzFTv8A7n/iKAcVKgpEAqEiVAC07UPUzC8EgDsjvUFNMRuynaeeV3uaOqtNdc9g080+rb0eV9a4ehooifnyu7fAd1zyvdzuF6u9RdrtVyVdfUPL5ZpDuST4DyA8AgJmt4q9ODV+i+T3r0P/ABvkvT9W6c/T/UTDs6g9Jjl5gqpGjd8BPLKz3tPVc2APFZHHr1c7Bd6e7Wisko62ncHRSxnYj2HzHsQHUTZIVoGhWodNqLglNdwWMr4vwNdC0/MlHc+49wt+CAVCEIAQhCAEIQgBCEIAQhCAEISFARA49QXZdiXso6r6wUcOyklx59MsxP8AQ6r6wUbUAe9L2SBUOcoBzNBNWK7TTJ+ad0k9grHBtwpx15PKZg/GHj5hT7styobvaqa526pjqaSqjEsMsZ3a9pG4IXLUlPtwr6xuwu6xYjkNSfverJdqeZ53FFK4/wBkbj+oqgm8lVMbmvYHsIc0jcEHcEKoIASJVous2pFo01xSS7V5E1XLvHRUjT688m3Qe4dyfAIDX+I7Vul06x75Fb3xzZFXMIpYT1ETexlf7B4eZUEK6rqq6tnrq2okqaqokMs00h3dI89yVfZfkV2yzIqy/wB7qTUVtW/mefosHgxo8GgdliQUBUHKoOXkSgOUBXKwOieP+VdN8LHJiNnHlQwfZtXMkO9R/wDNXTnER+5O0foMH2bVQRQ46n/u9x0f9On+0Yo7uUheO31c9xw+dun+0Yo7lyAHLoLwxdNC8V3/ACP/ABFc+2HdwXQfhpG2hmK/of8AiKgHHKFSqgqBEhdyjcqtNdxKZ8MB04q6qmkaLpW701C3frzuHzvgNygIx8W+oH33ahus1DPz2uyEwt5T6sk5+e74dkzG26893FznSPc97iXPeTuXOJ3JPvKUOQFRVJKXwRsFAOnwx6gvwTUOFtVMW2e5ltPWgnowk+pJ8CugMT2SRNkY4Oa4AgjsR5rlXvspt8IWpn32YicZuk/NeLO0NBces0H0Xe0jsVQP1uhIEqAEIQgBCEIAQhCAEIQgBCEICIHHudsrxMfmlV9YKNocpI8fH8K8T/RKr6wUaSeqArc7yVBck5k6WSaUz/sG4xqZYYZZWS0f+mYG7uLSJHATgeXQBw+KgGtJSd+/bySD3oJ2QEueEXWUVcUGn+T1RNTG3ltdVI799aP4lxP0h4eY6KUAC5U09RLTzxz08j4pY3B8cjDs5jh1BB8CFOLhx1uosvxSeiyWshpr3aKcyVcjyGtnhaP34f4h5qgdfOsotGG4zWZBfKlsFJTM5j+M8+DWjxJPQBc9dWs8u2ouXz365kxxDeOjpd9200W/Rv8AOPcn/wDS2HiI1brNS8nMdHI+LHKF5FDD29MexmcPM+A8B7014coBd9koKoJWWxGwXXKMgpLFZqZ1RW1cgZGwdh5uJ8AB1JQGMKTdbhq9iUWEZxVY1HUOqHUcEHpZT9ORzN3EeQ37e5af0QCPeQx3uXUHDTviVnP5jB9m1cvJerHe5dQcN6YjZx+YwfZtRAihx5bff3jf/l8/2jFHNSK48D+7zHP/AC6f7RijoSqCprtiuhXDQebQvFP0L/EVzx7ldDOGXpoVin6F/iKgHI2R2S+CD1VBS57WMc9xAAG5JUA+J7Pvv51GnbSTc9qtRdS0gB6PcD67/ienwUmuLHP3YVpxNSUEwZd7tvS0ux6sBHrv+A/tUDGnlAHU7efigBwVJKq33WcwLFa/M8tt2OW4H01bKGF3hGzu5x9wUA4ukmjFdmuleQ5SA9lUwFtoZ12lczq8nzB7BM8S4Oc17DG9ri17HDYtcDsQfcV1AxHHqDGcZoLDbYmx0lHA2JgA77DqT7SeqhTxf6fMxLUEX23RBltvhMha3tHOPnD3HumcBJsZMlbJpfltdg+c27JKFzv2vJtPGO0sJ+c0/BaylB67qg6lY3d6G/WOjvFtmbNS1cTZY3A77gj+9ZAqJfBRqUIppdPbrUeq/ee2l58fpxj+8KWQ6oCpCEIAQhCAEIQgBCEIAQhIgIfcfR/dXiX6JVfWCjTupL8fY/dTiR/NKr6wUZSeqAqaCXge0LoPwvUsM3DvilNURtlilt7mvY4bhwMj9wQufEJ/Cs966GcLb99AcQ2/Ij9o9RAitxPaRyadZALraYnOxu4yH0BH+6SHr6I/8p+ifgmZ33XUHNcbtWX4zW4/e6ZtRRVkZY9p7jycD4EHqCuc+rOBXfTjMqnHro1z4uslFVberUw79HD2jsR5qg1dVxySM5vRyPZzsLHcriOZp6Fp27g+S8QVWD0UAHogOQ7qqT5oD1gZLPOyGGN0ssjgxjGDdznE7AAeanlwxaSw6f40263eBrskuDA6dxG5pmHqIh7fM+fTwTecH+i5p2U+oeU0v4Zw57TSyN+YP+M4eZ+j+vyUqCPJUHP/AIsXj9nrIWj8Sm+oU1JKc7ixBHEBkW/4lP8AZpr0AknzHe5dQ8O/gnaP0GD7Nq5dyH1T7l1Fwz+CVn/QYPs2oCJXHoeXPcb9tun+0Yo58ykZx8A/f3jR/wCnz/aMUcN9kB6MPrLolw1gfsGYp+gj6xXOtjhzLopw0nfQzFD+Yj6xUA4ZXnPKyGF8sjg1jGlziewAXsmK4xNQH4np8bJbZ+S7XreCMtPrRxfxj/1dPeVQRe4iNQH6gal1tdDKXWuhJpKAb9C1p9Z/9I/2AJut15MaGNDR2A2CUk7dFAegeN1MXgkwIW+w1Gc3CDaprwYaHmHVsI7uH84/2BRf0nwysz3PLbjdK1wjnk56mQD97hb1e79XT4rpTZbbS2m1Utsoomw01LE2KJgGwDWjYIge1ZVRUlLJUTPDI42lznHwAUXdYHjUOK4R1HqxvG1ET/F8vzT8SnZ1wv3oqOOwU0m0k456gg9meXxTRjYdPBed+K+NzhqI0USxyPL9+32PQvDHBYPTSvuX71he3+yKVZDNSVc1JUsMc8LzHI0+DgvEuKc7XfHPk9bFklLH+Cm2iq9h2d9F3x7Jr/eu7cM18NfpoXx79fk+6OlcQ0U9FqJUS7fldi8stzrbNeaO722UxVlHM2aF4O2zge3x7LpNpBmlDnuCW/IaNwDpmctRHv1ilHzmn4rmd0T68IWpTcQzUY/cp+S03l4Zu4+rFP8ARd7Aey55widSFSHcw3HiqkAIQhACEIQAhCEAiVCEBD3j8O2UYlv+S1X97VGQnZSZ/wAoF/CnER+a1X97VGIlRg9Y3D0jd/NdDuFfY8P+HkfkTvtHrnaOpG3muhvCjv8A5vuIb/kTvtHogOlsm+120xtmp2HSWuoLae4wby2+r23MMm3j5tPYhOD1SgKg5YZFZbljt7rLJeKZ1NX0UpinjPgR2I8wR1B8lYF2y6A6/aHWbU2Nlyp6gWu/wR8kdWGczZm+DJB4jyPcKKN/4eNWLVXGBuOfdKPfZs9HO1zXfrIIQDVknwT6cKWj8mc3xuTX+nd97dBL6jHDb5ZMOvL/ADB4+fZZbTLhZyq610NRmkkdmtoIdJDHIJKiQfijbo337lTFx+y23H7LSWaz0sdLQ0kYihiYNg1o/wDfxJ8SgL2JrI42xxta1jQA1oGwA8l6eCpAQegQHPri0I/Z9yHz5Kb7NNTzJ0+LUEa/5Cf5Om+oU1KgCV3qldScN/gnaNvyGD7Nq5aSAuYdl1Lw71cUtAP5FD9m1ECJ/HuP3bY0f+nz/XYo1O7KSfHw8ffvjQ/6fP8AXYo1FGClztuq6K8MZ30JxQ/mQ/vK51Fu52C6LcMrS3QnEx+Yj+8ogOJV1EVJSSVM7wyKJhe9xPQADclc5ddc5lz/AFGuF7DyaKNxp6FvgIWnv/SO5UmeNPUQ43hUWKW6o5Lle92PLT60dOPnn2b9vioT8w26DYDsFQK4Aqgkg+xBet90HwSXULUSgsvKfkUbhUV7/BsLT1HvcenxUBJ/grwD7gYU/LrjT8txvIBh5h1jpx83+sev6k+uQXWms1oqLjVPDYoWFx9vkFc0dLBR0kVLTRtighYGRsaNg1oGwATQa434VVdFYaeTeGAiSo2Pd3g34d183i/EI8P0srn16L3PqcG4c+IauNXbq/b/ANsaDeLrUXe51Fxqj+FnfzbfijwHwCsXS7JJNgvB3VeLTk7Zuc3ls9pqqjCKjFYSPK80dPd7XUW6raHQzsLHA+Hkfgoz3u3VNnu1TbKppEtO8t3P0m+DviFJou2KbrWrHfltujyClZvPSDkqAB1dEfH4Fdt8J8T/AE2o/TTfwz/D/wB9PsdT8XcJ8/T/AKmC+KHX5r/Qz25RzPBDmPLHtILXA9QR2KXZUnuvTjy46EcLmojc+05pvlUoN3toFNWtJ6kgeq/3EJ2yudHDjn8mn2o1JXTSEWysIpq9u/TkJ6P/AKJXROnniqKeOeF7ZI5GhzHNO4II3BVB6ISBKgBCEIAQhCAEhSpEBDj/ACgDtsuxAH8jqvrBRn236qc/FDotfNULnZLhZLpQUklvilieyqa7ZweQdwR7k0MXCVnQHrX7H/1SKAjzCAZWg+a6IcLAA4f8P2/IT9o9R8h4SM0dMwS5HYooy4cz2xyOLR5geJUsdPMZpMMwu1YvQyyTU9upxC2ST5z/ABLj7ySUQM+jdIhUCnqqdkqCgFb2SlU9koKAQpCd0pCNkBz14uJP9YDIB/JU31CmrB3CmdxE8OdfnuYuyrG7xS0dXURsjq4KtrixxbuA5pHY7HYhNvBwk56Pn36wfqkQEfGdd/cupOKjbF7WPKih+o1RCj4S8252h9/sTW7jmIbJvspjWqmNFaqSiLw8wQMiLgNt+VoG/wDYgIb8fhIz3Gf0Cf67FHEEqcnE3olfNUL3aLpZrtQUbqGCSF7KlrjzcxadwR/NTRf5o2d//Mdh/qyKMEfYerwuiXD5UwUWgWM1VQ9scMVtD3ucdgANySo5R8JWdNP8IbD/AFZE/F704ys6A0OnVivNDTVzKZtLVVUjXcro/phu3Xr2RAhdrZmM2e6k3TInPLqUvMFC0/QgYdm/rO5+K0vdSQfwk5vtsL/YOg2HqyLxHCLnRO5yKw7fzZEBHQnZT04PtPTh2nTLvXwcl3vW08vMPWji/i2fq6/FN3p5wmV9DlFJX5bfaCpt1NI2U01JG7eYg7hri7s3fupYRsbHG1jGhrWjYAdgEBiM2v0OP49U3CRw52t5Ymn6Tz2CjZVVctVUS1NRIXzSuL3uJ7kp7dUsRvuVT0sdFXU0FJBu7kkB3c/z6exaazR6/wDjdLeP6Ll0TxLo+IcQvUKq3yR6fN+p6H4Y1XDdBpua21KcuvXZdl0+o3EsnVUB+6cl2jd+J/8AFbf/AFXKtujN7263Wg/qOXXF4b4j/wBX9jtC8R8KX/Mvz/A2EjlTII5oHwzND4pGlr2nxB7hOg/Ri9ntdbf/AFHKh2i99A6Xe3/1HLOPh3iUXlVv7oS8RcJnFxlcsP3/AIIW5tZXY/kNRb+piB54HH6UZ7fq7LBb7lTB1E4bb/ktDEYLzbIq2nd+Ckcx2xae7T7FoY4RtQN+t/sG3/3F6fw+y+eni744n3/n6nkfE6aKdTKOnlzQ7Nf2+hH0HZTX4L9TDkuMPw+7VHNdLS0egc4+tLT+HvLeybOPhIznl9a/2Df3SLY9NeHHUXCc4tuS0GR2PmpZR6VgEg9JEfnNPvC5hwCWZQk8NilVAIQhACEIQAhIqggKeVHUFNPxB6vy6WuszYrELqbiZRsakRcnIAfI777re8Aym3Znh1uyW2O/a9bCJOUncxu7OYfaDuEBngUhI3TCaycRNHguoEeJ0Nl+60rGRfK5RUiMQvkcA1nY7nY7lPtBIJYWP7FzQ7b3jdAe26TqUnTxOyr8EAgHmlWhUeb102pUuMPo6cU7JHMEoceY7MDvd4rei4HxXG02rr1Kk63+1tP3Ry9XortI4q1fuSkvZ9BShDNitZz7NKHEIaZ9XTVE7qhxawRAeA36krO++uit2WPCRr02mt1VqqpjmT7Gzo3VvRVLauigqmAtbNG2QA9wCAf/AHXqSPNbU01lGmUXF4YpStOxWOyOsloLDW1sHKZYYXPZv23AWhYNmd9u+DX281gpvlVEwugDGEN+YT1Hj1XEv11VNqql1ab+i6nP03DLtRRK+GOVNR+r2Q5zj5JE32FZZfbxgl0u76aGor6Z7hDHG0gO2aCBt8VmtNLnfbvYn1N+pfQTiUtYeQs527d+U9vJY0cQqvcFBP4llbdjPU8Kv00bHNr4HyvffL9DaWoISDuqlzj5hQgdFU7ZUoBSd1UOyoBG/dVghACNlrWdZhQ4nDTyVdPUTGocWsEQHh57rN22sZXW+nrI2uayaNsgDu4BHitEdTVO2VUX8S6r3ORPSXQpjdKOIy6P1wXBCRVg9Eymruvtr0/zqmxmSyz3DeNklVURTtaKcOdsNwR1O3Vbzjj0BVrwo54qqkiqoHh0UrA9jh4gjcL0JA7lAVEoJ3CpStIJ7hAIASl5Smt1W1Yq8KznHsapsUr7o26vAfUxb8rATtsOnUjue3ROmHDlBPT3oBeyQlUvcNt9+gWqYhqHiWV3252SxXVlXXWx3LVxNY4ejO+3cjY9fJAbWqgqR3Vfh0QCIVJKqYQR0O6AELUcr1GxPGsqtmMXa5egutz/ANlhEbnc+527gbDr5rbGncICpG6RyAgIucdMEU150+in5jDNXywyhp2PI4sB2+BKwmjecP0Zvuf6fZM8iG2NluNsL3bCYgdGt/ngtPv3WW47J2svunjS9rdq+R3U7fTjWwcSehFbqXkViv8AYZ6Smn5W01zMx5SYOhEjfN7RuNvaEBF3IbPd6uxWHUK+SvfXZVe55dj/AMNjmnm+J6D2NUi9Xsry7TjXnFLtNfbg/EbrHCyWiL94GEAMkAB8erX/AAKwvGXabdjVq02sdtZHT0dDO6GFm4GzWhg/We/vKdHipw45dohUy00Dpbhao2V1NyDdx5WjnaPe3dAa5xS53kkWXYngGD3eoobncp2y1E1K4F/o3HlY347l3uapC2+F9NQQU8k76h8UTWGV/wA55AALj7TtuohcKNBcNQdXZ88vTWzxWO2wUsLyOhlDOSP4hu7t/MqYh2DenkgGTopP9YCRo/KX/ZBWdyuGX1+p9xs1lvFTG6SR8bGPk/BxM5AS4DwI6kL0trg7iKmbzNJ+USdN+o/BBXmLco19rm7t3Dpj3/kwugxjKSUFJrmuaeHjY9Ok41vzHFScdOmsrKyWVfUZdp/ktCK29TXCGfZzmukLmSN3AcNj1B6jqvPXqhucN1huFRcPT0NS79rU5cd4iG9enhusnxEPYy8WLmc0EtkA3O30mJeIGKZ1nsdQGuMTXlrneAJZ03V1lDjTq9PluMHFrd9+v0Jw69zv0WpcUpWKabwlnHT6/wDwvbLLfsDwSuvN4ugurqhkP3PiLnbR7t2DTv4dR28lrNtospyC2fd2pzqGjqZA58VO6q5D0J6bA7NHsWy3Wsp880wlpLCJZqq1tgMkbmcpc5reob59itExf9jk2tzclpK9tyic4O9G520nlsB2PhsVdXYueupS/p8uU3JpN533XVr0MtDCTruunD+tz4klBSajhY+F4wn3a6m74JlddkGG321XeT0tbSUrz6Uj57NiOu3iD4+KstMmhmlmT/8A0XfZlXmDQY+/FMgutms9fb/2o+Jz6ib0jHjYn1T8OqxunFRH+xTlTg5pDYXdQf5MrKuVjnS7Jcz5J779MPHXBouhWo6hUw5V5le22zys9G1+T106rqij0oySopZnwzRF7mPadi0+jHULJYTmVdRaU3C93CqkrauKpdHCZnbkuIbyj3blYDBXNOjmUvDmkbvG+/T97CoxO01V60auMFC3000Vf6VrGnq/lDSQPbssdPdfXGpVZz5Uml88vsbNXptPZK93pY86Kb+WFnf0LvHbTqHktEchhyCaHdxdC18pa2QjwDR0A36dVc6XZDfqvPaqG83Kqe2OCZ0tO9/qMe0gHYeG3VeeCal09jxplnq6Geaopy5sAjIHNuSeVwPUEElY7S2Wa46j3CWoj9FNVQTuezYjkLiOnXyWvTX1ebp3RbKU2/iTb64/n8GWpovdWrWoqjGEU+RpLOPl9PyXDb9kefZDWQ0eQRWS2QE8m8nJu3fYb9d3E7b+xXuKZHfcazeDGrxc23WjqtmxTh/Pyk/NIPfbfoQVpFltuP2bJqq15zR1TY492xyRuc3Y79HdO7SPFbnhVNp/ccyp4bDZbxI+B4kbVOkd6NhHXdwJ6BTRXX2Wxk54s5t8yefblxjBv19GmqqnBVN08mViEcdNpc+c59THXW55nU6qV9osd4qWufI5kUUkn4KMcg3O3s6le1dUZjgOQ0ZuF6lr4p9nPDpC9koB9YbHsevdXeNua7iArBu0kPk8f+Re/ES8MrrIS4DcSDqfa1Zzrs/S3apTlzRntvtjK7fU0wsjLW6fQuuPJOtN/Cst8r7/AELDWqguouUdyqLh6a31JBpacuJ9EeUb9FvGlFkv1qpJKi63g11NUwxmmiJJ9CNu3VaxrqZGY9Yqjld6JpAe7boCWjbdbppnlNpyGzx0tBM989FBG2oa5hHKdtu/j2X0tFTXDjNrk3lpNb9crf3/AMHyNfdqJ8Cr5Ipxy1JpLZJ7b9m/XubHdK2C3W2oral4jhgjdI9xOwAA3KhTZMSrNYbbqTn8sQkm9IRay4nmBYd9h/QG3xT28Z2YPxvSx9qpJxHXXqUUsYDtncnd5Hw6fFN5p5oprVbcSpGWPUemsVFURicUDY3kMLxuQ7p1Pmu2HRx1+FjMhkOj1KKhxdW2hppahn0tmjdv9nT4JpLbner+q+VXo4fltmxqC2TObS22QD004aSATv3329wVhoDWXbS3iCu+C5FUtqTcIC574WnllkAL2vaD5jcbeatr8zQXP6m9ZBT3y44DfoZnktmf6MTvG/rhg7bkdQCCgHhv+oOoeD8Ps+TZfaKEZPEfQtYx34MknZsjwOg89gtDwav4iLlQWrMLRldjyaCtlb8ptjCxogYT15vxdvZ1CtdK9SKWn0AvcmpNLX5PYYK4UMDzCZHSxu83HwHfcnp2WgZ2NNsQoqHK9H9Ra6G6STse20tmLnMBPUO93bY77oB9tc9QcvxvVvBrFba2npqW5FvyyI07JCSXAENeRuPEdFhNa9T83q9ZGaa4nkFrxWGONpluFc0D0jiN9gT0Hs81rWuNwrbjqzpLX3KIQVlRBDJMwjbZxc0nos1rnddEc11KqMWzVtwsF1oIS37tOHoWE9wzrvzjyJGyA2zBf2fJLLkdlvdXaZqiOn/0Nexyckj/AGtb3G3iUyfDza9TJ9UchZjN8ttNW09S03t8zARUgSetydOnitk4Ta6ut2s15xPG8kqMjxKOnc81Lg70YIHquG/zTv06dCqdBsxx/AtcM4pMnrDQSXCuNPTh0ZPM8ybgHbt3QDs6xz6312Y01jwOOgtFlMAdNd6gtd63iNidxt7B1WsaYaj6jY1rBT6Z6kVdDdzXM3o66maAQT2327g+3qFomoNwoMo4mrjYtTspr7PjlG0ijiZUup4iOXdvUfjdfWWCw2PDIOK/GqbA7hWXCzxVTWNqKipdN6R4aebkc7qWhAbxftTNY7lrzkGAYbWUMwa50dKKinY2OkYACZHO7u28l6YvqJq3p3rFa8N1LuFPd6K7uAjmZG0bcx2D2OG3QHoWleulbG/56mWu3G4il6A9fmhUcVDN+IzTk7/Sb4/ygQGqa/0OoTderFDWXmgkuVRMXWSVkYDaaPn9UP6deqlnprRZTRYhSQZncaa4XpvN8onp27Md16bD3KOXFbcobFr7gd7uDjDQ0zQ+SYtOwAk6+/YeCk3h+TWPLbHHesduMVwoJXOayeIHlJHcdUBl0dEqNkBjrxYbLeHwvu1poq50B5oTUQNkMZ827jp2CvwwNAA7Dsqtvagb+KAxd7x6yXt0DrxaaG4GndzQmpgbJ6M+Y37JqOJDL9QbRGzF8GwyuujrpRPZ90KdnMKZ5PLyhvbfbrueyetUEb//ANQDb8OWn8mnmmdHaq2OJt1qHGpryw77SO+jzePKNh7905CXZCAsmWe1tuJuLbfTCsJJM4jHP2279+yritluirXVsdDTMqnb7zCMB5379e6u0iwVcF2NjusfWT6Y69vT2LO42y3XB8b62hp6l0fzDLGHFvu37L2qKSmqqZ1NU08U0LhsWPaHNPwK90K8kd9upPMnssvbp8i0tdrt1sY9lvooKVryC4RMDeY+1WlbjNgrao1VVaKKWYncvdENz7/NZZCxdNco8risexmtRdGTmpvL75eTx+SUzaM0ggiFOW8vog0Bu3lsrOmslppqSakp7dSxU842liZGA147dR4rJIVdcX2MVbNLCk/uY+kstqpqCWhgt1LHSzfvkTYwGP6bdR4q1udrmpMfqqTGG0tuq3NLoSIRyB/mQs0kWMqYNYSxtjb/AAZx1FilzN53zvun7ruMZS5Jmtqeae64LFcLoxx5K35MA4nwJLRsfeFsOkeKXmmvNXk+QRmCqqA4MidsHesd3OIHbyATpbI2Xy6OD8lsbLLHLl6J4+79Wfb1XiF20zqppjDn2k1np6JN4S+SLC62S03ZjRcrfTVXL830sYJHuK9bXa7fa4TDb6OCmjPdsTA3f3q7HRG6+r5VfPz8qz69z4TvscPL5ny+mdvsY+Kz2uK5OuMVvpmVjt952xgPO/tRdbNarq6J1yt9NVui35DLGHcu/fZZBIr5UMNYWGFfapKXM8rvktquhpKukNJU00U1O4cpjewFpHuXlZrLarO17bZb6ekEm3P6JnLvt5q/Rujrg5c2N/UiusUHBSeH2zsYTJsRxrJJqae/WOguUlKSYHVMIeYz7N+3ZZhjWsaGtAAA2AHgq0izNZrtzwjE7nklPkdfYKCou9Nt6GsfH+FZt22csdf9KNOb9c3XO7YdaKqsc7mdM6DZzj5nbbdbnsl3QGMhx6xw2H7gx2miZauT0fyQQt9Fy+XL2Ws2fSHTO0XRtzt2FWaCra7nbIIN+U+YB6BbzvuhAa/fcNxa+Xeju93sNDW19Ft8mqJouZ8Wx3HKfBWuY6e4VmEsc2TY1brpLGOVkk8XrgeXMNitpQAgMPiWKY5ilCaLHbLRWuBx3cyniDeY+09z8VY3zT3CL1em3u64va6u4sLSKmSAF+47Hfx2Wz7oQGr5fgGF5dLFLkuM226SRDlY+eEFwHluOu3sVVBp/hVBXW6uosXtNPU21nJRyx0zWugHk0jstmRugMJR4pjdDkM+QUlkoYbrUAiarZEBK8Hvu7xVF8xDGb5eKO73ax0NbX0X+zVE0fM+Lrv6p8OqzpQOiAw2V4pjuVUAocis1FdKdruZrKiIO5T5g9x8F741YbPjdpjtNit1Pb6GIksggbysbv36LJ7oQFPN70ocjZGyAUFKqdkqACkS7pEAJUIQAhCEAIQhAIlQhAIlQhAIlQkQCoQhAIhKhACEIQAkSoQCJUIQCFCVIgBCEqARKkSoBEqEIASJUIAQhCARKhCAEIQgBCEIBAlQhACEIQAkQhAKkQhACEIQCoQhACEIQAhCEAIQhAIEqEIAQhCAEiEIBUIQgBCEIAQhCARKhCAEIQgESoQgBCEID//Z" alt="MIA" class="h-5 object-contain shrink-0" />
+        <span class="badge-orange text-[10.5px] font-bold px-2 py-0.5 leading-none shrink-0">Katalog</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="openToolModal()" class="mia-btn-primary h-9 px-3 text-[12px] flex items-center gap-1 shrink-0">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Tambah</span>
+        </button>
+        <button type="button" onclick="openKamus()" aria-label="Kamus Label dan Simbol" class="w-9 h-9 rounded-lg border border-[#FDBA74] bg-[#FFF7ED] text-[#C2410C] text-[14px] font-bold flex items-center justify-center shrink-0">?</button>
+      </div>
+    </header>
+
+    <!-- Ringkasan Mini Perlu Beli & Rusak -->
+    <div id="katalogSummaryStrip" class="hidden rounded-xl mia-card mia-accent-strip mia-accent-amber pl-4 pr-3.5 py-2.5 flex items-center justify-between gap-2">
+      <p id="katalogSummaryText" class="text-[12px] font-semibold text-[#1E293B]"></p>
+      <button type="button" onclick="setStatusFilter('Perlu Beli')" class="shrink-0 text-[11px] font-semibold text-[#C2410C] bg-[#FFF7ED] px-2.5 py-1 rounded-md">Lihat</button>
+    </div>
+
+    <!-- 3 Tab Bersih: Alat Kerja · Alat Ukur · Perlengkapan -->
+    <section class="pt-0.5 space-y-2.5">
+      <div class="mia-seg-rail grid grid-cols-3 gap-1">
+        <button type="button" id="ktab-main-alat" onclick="setMainTab('alat')" class="mia-seg-btn is-active min-h-[38px] text-[12px] whitespace-nowrap">Alat Kerja</button>
+        <button type="button" id="ktab-main-ukur" onclick="setMainTab('ukur')" class="mia-seg-btn min-h-[38px] text-[12px] whitespace-nowrap">Alat Ukur</button>
+        <button type="button" id="ktab-main-perlengkapan" onclick="setMainTab('perlengkapan')" class="mia-seg-btn min-h-[38px] text-[12px] whitespace-nowrap">Perlengkapan</button>
+      </div>
+
+      <!-- Search Bar Katalog -->
+      <div class="relative flex items-center">
+        <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#94A3B8] absolute left-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="katalogSearchInput" type="search" oninput="onKatalogSearch(this.value)" placeholder="Cari nama alat, ukuran, atau merk..." class="w-full min-h-[42px] rounded-[10px] border border-[#DDE3EC] bg-white pl-9 pr-9 text-[13px] text-[#1E293B] placeholder:text-[#94A3B8] outline-none focus:border-[#EA580C] transition" />
+        <button type="button" id="katalogSearchClear" onclick="clearKatalogSearch()" class="hidden absolute right-2.5 w-6 h-6 rounded-full bg-[#F1F5F9] text-[#64748B] flex items-center justify-center text-[13px] font-semibold" aria-label="Bersihkan pencarian">×</button>
+      </div>
+
+      <!-- Filter Pill Status (Soft Borderless) -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" id="kflt-all" onclick="setStatusFilter('all')" class="px-3 py-1.5 rounded-full text-[11.5px] font-semibold bg-[#EA580C] text-white">Semua</button>
+        <button type="button" id="kflt-own" onclick="setStatusFilter('Punya')" class="px-3 py-1.5 rounded-full text-[11.5px] font-semibold bg-white text-[#475569]">Punya</button>
+        <button type="button" id="kflt-buy" onclick="setStatusFilter('Perlu Beli')" class="px-3 py-1.5 rounded-full text-[11.5px] font-semibold bg-white text-[#475569]">Perlu Beli</button>
+        <button type="button" id="kflt-dmg" onclick="setStatusFilter('Rusak')" class="px-3 py-1.5 rounded-full text-[11.5px] font-semibold bg-white text-[#475569]">Rusak</button>
+      </div>
+    </section>
+
+    <!-- Daftar Kelompok Alat / Alat Ukur -->
+    <main id="catalogList" class="space-y-4"></main>
+  </div>
+
+  <!-- Navigasi Bawah Flat 64px -->
+  <nav aria-label="Navigasi utama" class="grid grid-cols-4 items-center">
+    <button type="button" onclick="showToast('Membuka Beranda')" class="flex flex-col items-center justify-center gap-1 py-1 text-[10.5px] font-medium">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/></svg>
+      <span>Beranda</span>
+    </button>
+    <button type="button" onclick="showToast('Membuka Aset')" class="flex flex-col items-center justify-center gap-1 py-1 text-[10.5px] font-medium">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6M7 16h4"/></svg>
+      <span>Aset</span>
+    </button>
+    <button type="button" onclick="closeDetailIfOpen()" class="nav-active flex flex-col items-center justify-center gap-1 py-1 text-[10.5px] font-medium">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <span>Katalog</span>
+    </button>
+    <button type="button" onclick="showToast('Membuka Riwayat')" class="flex flex-col items-center justify-center gap-1 py-1 text-[10.5px] font-medium">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+      <span>Riwayat</span>
+    </button>
+  </nav>
+
+  <!-- Full-Screen Detail Alat -->
+  <div id="detailModal" class="fixed inset-0 z-[45] hidden bg-[#F5F7FA] flex flex-col" style="height: 100dvh;">
+    <div class="bg-white border-b border-[#E2E8F0] shrink-0">
+      <div class="w-full max-w-md mx-auto px-4 py-3 flex items-center gap-2.5">
+        <button type="button" onclick="closeDetail()" aria-label="Kembali ke katalog" class="w-9 h-9 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div class="min-w-0 flex-1">
+          <p id="dtName" class="text-[15px] font-bold text-[#1E293B] leading-tight">Nama Alat</p>
+          <p id="dtCat" class="text-[11px] text-[#64748B] leading-tight mt-0.5">Kategori · Sub Kategori</p>
+        </div>
+        <button type="button" onclick="openEditCurrentTool()" class="h-9 px-3 rounded-lg border border-[#CBD5E1] bg-white text-[#334155] text-[12px] font-semibold shrink-0">Edit</button>
+      </div>
+    </div>
+    <div class="flex-1 overflow-y-auto">
+      <div id="detailBody" class="w-full max-w-md mx-auto px-4 py-3.5 pb-8 space-y-3"></div>
+    </div>
+    <div id="dtBuyBar" class="hidden bg-white border-t border-[#E2E8F0] shrink-0">
+      <div class="w-full max-w-md mx-auto px-4 py-3 grid grid-cols-2 gap-2">
+        <a id="dtShopeeBtn" href="#" target="_blank" rel="noopener noreferrer" class="min-h-[40px] rounded-lg border border-[#FDBA74] bg-[#FFF7ED] text-[#C2410C] text-[12px] font-bold flex items-center justify-center">Cari di Shopee ↗</a>
+        <a id="dtTokpedBtn" href="#" target="_blank" rel="noopener noreferrer" class="min-h-[40px] rounded-lg border border-[#6EE7B7] bg-[#ECFDF5] text-[#047857] text-[12px] font-bold flex items-center justify-center">Cari di Tokopedia ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tambah / Edit Alat -->
+  <div id="toolModal" onclick="if(event.target===this) closeToolModal()" class="fixed inset-0 z-[52] hidden bg-slate-900/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-md bg-white rounded-t-2xl sm:rounded-xl border border-[#E2E8F0] max-h-[92dvh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-[#E2E8F0] flex items-center justify-between shrink-0">
+        <p id="toolModalTitle" class="text-[14.5px] font-bold text-[#1E293B]">Tambah Alat Baru</p>
+        <button type="button" onclick="closeToolModal()" class="w-8 h-8 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] flex items-center justify-center">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-4 text-[12.5px]">
+        <!-- Mode Satuan vs Satu Set -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#F1F5F9] border border-[#E2E8F0]">
+          <button type="button" id="fModeSatuan" onclick="setFormMode('satuan')" class="min-h-[36px] rounded-lg text-[12px] font-bold bg-white text-[#1E293B] shadow-sm">Satuan</button>
+          <button type="button" id="fModeSet" onclick="setFormMode('set')" class="min-h-[36px] rounded-lg text-[12px] font-bold text-[#64748B]">Satu Set</button>
+        </div>
+
+        <!-- Kelompok Label Umum -->
+        <div class="space-y-3">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#EA580C]">Label Umum</p>
+          <div>
+            <label class="block text-[11.5px] font-semibold text-[#334155] mb-1">Nama Alat *</label>
+            <input id="fName" type="text" oninput="nameUserEdited = this.value.trim().length > 0" placeholder="Otomatis terisi dari pilihan di bawah" class="w-full px-3 py-2 text-[13px]" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11.5px] font-semibold text-[#334155] mb-1">Kategori *</label>
+              <select id="fGroup" onchange="syncCategoryOptions()" class="w-full px-2.5 py-2 text-[13px]">
+                <option value="alat">Alat Kerja</option>
+                <option value="ukur">Alat Ukur</option>
+                <option value="perlengkapan">Perlengkapan</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11.5px] font-semibold text-[#334155] mb-1">Sub Kategori *</label>
+              <select id="fSubCat" onchange="syncJenisOptions()" class="w-full px-2.5 py-2 text-[13px]"></select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11.5px] font-semibold text-[#334155] mb-1">Jenis / Turunan</label>
+            <select id="fJenis" onchange="renderSpecChips(); maybeAutoFillName(); maybeAutoFillNotes()" class="w-full px-2.5 py-2 text-[13px]"></select>
+          </div>
+          <div id="fPeruntukanWrap" class="hidden">
+            <label class="block text-[11.5px] font-semibold text-[#334155] mb-1">Peruntukan (Khusus Servis)</label>
+            <select id="fPeruntukanSel" onchange="handleSpecSelect('fPeruntukan')" class="w-full px-2.5 py-2 text-[13px]"></select>
+            <input id="fPeruntukan" type="text" placeholder="Contoh: Honda Vario / Beat / PCX" class="hidden w-full px-3 py-2 text-[13px] mt-1.5" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11.5px] font-semibold text-[#334155] mb-1">Merk</label>
+              <select id="fBrandSel" onchange="handleSpecSelect('fBrand')" class="w-full px-2.5 py-2 text-[13px]"></select>
+              <input id="fBrand" type="text" placeholder="Ketik merk" class="hidden w-full px-3 py-2 text-[13px] mt-1.5" />
+            </div>
+            <div>
+              <label class="block text-[11.5px] font-semibold text-[#334155] mb-1">Tipe / Kode Part</label>
+              <input id="fCode" type="text" placeholder="SC-SE0595" class="w-full px-3 py-2 text-[13px] tabular-nums" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11.5px] font-semibold text-[#334155] mb-1">Status</label>
+            <select id="fStatus" class="w-full px-2.5 py-2 text-[13px]">
+              <option value="Punya">Punya</option>
+              <option value="Perlu Beli">Perlu Beli</option>
+              <option value="Rusak">Rusak</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11.5px] font-semibold text-[#334155] mb-1">Keterangan</label>
+            <textarea id="fNotes" rows="2" oninput="notesUserEdited = this.value.trim().length > 0" placeholder="Otomatis terisi fungsi alat sesuai Jenis / Turunan..." class="w-full px-3 py-2 text-[13px]"></textarea>
+          </div>
+        </div>
+
+        <!-- Kelompok Label Spesifikasi (Dropdown Ringkas Native) -->
+        <div class="space-y-3 pt-3 border-t border-[#E2E8F0]">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#EA580C]">Label Spesifikasi</p>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11.5px] font-semibold text-[#334155] mb-1">Ukuran</label>
+              <select id="fSizeSel" onchange="handleSpecSelect('fSize'); maybeAutoFillName()" class="w-full px-2.5 py-2 text-[13px] tabular-nums"></select>
+              <input id="fSize" type="text" placeholder="Ketik ukuran" class="hidden w-full px-3 py-2 text-[13px] tabular-nums mt-1.5" />
+            </div>
+            <div>
+              <label class="block text-[11.5px] font-semibold text-[#334155] mb-1">Satuan</label>
+              <select id="fUnitSel" onchange="handleSpecSelect('fUnit'); maybeAutoFillName()" class="w-full px-2.5 py-2 text-[13px] tabular-nums"></select>
+              <input id="fUnit" type="text" placeholder="Ketik satuan" class="hidden w-full px-3 py-2 text-[13px] tabular-nums mt-1.5" />
+            </div>
+          </div>
+
+          <details class="rounded-xl bg-[#F8FAFC] border border-[#EAEEF4] px-3 py-2.5 group">
+            <summary class="cursor-pointer list-none flex items-center justify-between text-[12px] font-semibold text-[#475569]">
+              <span>Spesifikasi Tambahan (Opsional)</span>
+              <svg class="w-4 h-4 text-[#94A3B8] transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+            <div class="space-y-3 pt-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11.5px] font-semibold text-[#334155] mb-1">Model / Bentuk</label>
+              <select id="fShapeSel" onchange="handleSpecSelect('fShape')" class="w-full px-2.5 py-2 text-[13px]"></select>
+              <input id="fShape" type="text" placeholder="Ketik model" class="hidden w-full px-3 py-2 text-[13px] mt-1.5" />
+            </div>
+            <div>
+              <label class="block text-[11.5px] font-semibold text-[#334155] mb-1">Drive / Chuck</label>
+              <select id="fDriveSel" onchange="handleSpecSelect('fDrive')" class="w-full px-2.5 py-2 text-[13px] tabular-nums"></select>
+              <input id="fDrive" type="text" placeholder="Ketik drive" class="hidden w-full px-3 py-2 text-[13px] tabular-nums mt-1.5" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11.5px] font-semibold text-[#334155] mb-1">Tenaga / Kapasitas</label>
+              <select id="fPowerCapSel" onchange="handleSpecSelect('fPowerCap')" class="w-full px-2.5 py-2 text-[13px] tabular-nums"></select>
+              <input id="fPowerCap" type="text" placeholder="Ketik kapasitas" class="hidden w-full px-3 py-2 text-[13px] tabular-nums mt-1.5" />
+            </div>
+            <div>
+              <label class="block text-[11.5px] font-semibold text-[#334155] mb-1">Sumber Daya</label>
+              <select id="fPowerSrc" class="w-full px-2.5 py-2 text-[13px]">
+                <option value="Manual">Manual</option>
+                <option value="Baterai">Baterai</option>
+                <option value="Listrik AC">Listrik AC</option>
+                <option value="Angin">Angin</option>
+              </select>
+            </div>
+          </div>
+
+            </div>
+          </details>
+
+          <!-- Panel Isi Set Ringkas (Dropdown Preset + Lipat Pilihan Ukuran) -->
+          <div id="fSetPanel" class="hidden space-y-2.5 pt-3 border-t border-[#E2E8F0]">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-[#EA580C]">Isi Set</p>
+              <button type="button" onclick="clearSetInput()" class="text-[10.5px] font-semibold text-[#B91C1C]">Kosongkan</button>
+            </div>
+            <div>
+              <label class="block text-[11.5px] font-semibold text-[#334155] mb-1">Pilih Paket Ukuran Set</label>
+              <select id="fSetPresetSel" onchange="if(this.value) applySetPreset(this.value)" class="w-full px-2.5 py-2 text-[13px]"></select>
+            </div>
+            <details id="fSetDetails" class="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+              <summary class="px-3 py-2 text-[12px] font-semibold text-[#334155] flex items-center justify-between cursor-pointer select-none list-none">
+                <span>Ubah / Centang Ukuran</span>
+                <span id="fSetCount" class="text-[11px] tabular-nums font-bold text-[#EA580C]">0 dipilih</span>
+              </summary>
+              <div class="px-3 pb-3 pt-1.5 space-y-2 border-t border-[#E2E8F0]">
+                <div id="fSetChips" class="flex flex-wrap gap-1.5"></div>
+                <input id="fSetInput" type="text" oninput="syncSetCountFromInput()" placeholder="Atau ketik pisah koma: 8, 10, 12, 14" class="w-full px-3 py-2 text-[12px] tabular-nums bg-white" />
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+      <div class="px-4 py-3 border-t border-[#E2E8F0] bg-[#F8FAFC] flex items-center gap-2 shrink-0">
+        <button type="button" id="fDeleteBtn" onclick="deleteEditingTool()" class="hidden h-[42px] px-3 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] text-[12px] font-semibold shrink-0">Hapus</button>
+        <button type="button" onclick="saveToolForm()" class="mia-btn-primary flex-1 min-h-[42px] text-[13px]">Simpan Alat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-[84px] z-[70] hidden px-3.5 py-2 rounded-lg mia-btn-primary text-white text-[12px] font-semibold shadow-lg whitespace-nowrap"></div>
+
+  <script>
+    const STORAGE_KEY = 'mia_v4_catalog_state_v8';
+
+    const SUBCATS = {
+      alat: [
+        'Alat Tangan',
+        'Alat Mesin',
+        'Alat Khusus Servis',
+        'Alat Pendukung'
+      ],
+      ukur: [
+        'Alat Ukur Kelistrikan',
+        'Alat Ukur Dimensi & Presisi',
+        'Alat Ukur Tekanan & Suhu',
+        'Alat Ukur Mesin & Mekanik',
+        'Alat Ukur Pendingin & AC'
+      ],
+      perlengkapan: [
+        'Keselamatan Kerja',
+        'Cairan & Pembersih',
+        'Solder & Perekat',
+        'Pengikat & Pelindung'
+      ]
+    };
+
+    const JENIS_MAP = {
+      'Keselamatan Kerja': ['Sarung Tangan Kerja', 'Kacamata Safety', 'Masker Kerja'],
+      'Cairan & Pembersih': ['Contact Cleaner', 'Penetrating Oil', 'Brake Cleaner', 'Lap Microfiber'],
+      'Solder & Perekat': ['Timah Solder', 'Flux Solder', 'Lem Sealant Silikon', 'Lem Epoxy'],
+      'Pengikat & Pelindung': ['Kabel Ties', 'Isolasi Bakar (Heat Shrink)', 'Isolasi Listrik'],
+      'Alat Tangan': [
+        'Kunci Pas',
+        'Kunci Ring',
+        'Kunci Ring Pas',
+        'Kunci Sok',
+        'Kunci T',
+        'Kunci L (Hex)',
+        'Kunci Bintang (Torx)',
+        'Kunci Inggris',
+        'Kunci Pipa',
+        'Kunci Torsi',
+        'Ratchet & Sambungan Sok',
+        'Obeng Plus',
+        'Obeng Minus',
+        'Obeng Ketok',
+        'Obeng Presisi',
+        'Obeng Bintang',
+        'Tang Kombinasi',
+        'Tang Potong',
+        'Tang Lancip',
+        'Tang Buaya',
+        'Tang Snap Ring',
+        'Tang Kupas Kabel',
+        'Tang Rivet',
+        'Palu Besi',
+        'Palu Karet',
+        'Palu Plastik',
+        'Pahat & Penitik',
+        'Cungkil Klip Bodi',
+        'Kikir',
+        'Gergaji Tangan',
+        'Cutter & Pisau Potong',
+        'Gunting Plat / Kabel'
+      ],
+      'Alat Mesin': [
+        'Bor Listrik / Baterai',
+        'Impact Wrench',
+        'Impact Driver',
+        'Gerinda Tangan',
+        'Gerinda Mini / Die Grinder',
+        'Heat Gun',
+        'Hot Air Blower (SMD)',
+        'Solder Listrik',
+        'Solder Station',
+        'Penyedot Timah Elektrik',
+        'Kompresor Angin',
+        'Semprotan Angin (Air Duster)',
+        'Mesin Poles / Buffer',
+        'Vakum Debu Bengkel'
+      ],
+      'Alat Khusus Servis': [
+        'Treker Bearing',
+        'Treker Magnet / Pulley',
+        'Kunci Tahan CVT',
+        'Kunci Mur Kopling CVT',
+        'Kunci Busi',
+        'Kunci Filter Oli',
+        'Kunci Tutup Tangki / Fuel Pump',
+        'Kunci Stelan Klep',
+        'Flaring Tool (Pelebar Pipa)',
+        'Tubing Cutter (Pemotong Pipa)',
+        'Bending Tool (Penekuk Pipa)',
+        'Pompa Vakum AC / Kulkas',
+        'Selang & Adaptor Pengisian Freon',
+        'Pembuka Pentil Ban / AC',
+        'Bleeder Rem',
+        'Pengukur & Pembersih Injektor',
+        'Piston Ring Compressor'
+      ],
+      'Alat Pendukung': [
+        'Dongkrak Buaya / Botol',
+        'Jack Stand',
+        'Paddock Motor',
+        'Wadah Magnet Baut',
+        'Kotak Perkakas (Toolbox)',
+        'Senter / Lampu Kerja',
+        'Headlamp',
+        'Sarung Tangan Kerja',
+        'Kacamata Safety',
+        'Masker Kerja',
+        'Kuas & Sikat Kawat',
+        'Kain Lap Microfiber',
+        'Corong Oli / BBM',
+        'Selang & Kabel Roll',
+        'Lakban / Isolasi Listrik',
+        'Heat Shrink & Kabel Ties'
+      ],
+      'Alat Ukur Kelistrikan': [
+        'Multitester Digital',
+        'Multitester Analog',
+        'Tang Ampere',
+        'Tespen DC',
+        'Tespen AC',
+        'Scanner Injeksi / OBD',
+        'Alat Tes Aki',
+        'Osiloskop'
+      ],
+      'Alat Ukur Dimensi & Presisi': [
+        'Jangka Sorong / Sigmat',
+        'Mikrometer Luar',
+        'Mikrometer Dalam',
+        'Dial Indicator',
+        'Feeler Gauge',
+        'Meteran Gulung',
+        'Penggaris Besi'
+      ],
+      'Alat Ukur Tekanan & Suhu': [
+        'Pengukur Tekanan Ban',
+        'Termometer Infrared',
+        'Termometer Probe',
+        'Pressure Gauge Hidrolik'
+      ],
+      'Alat Ukur Mesin & Mekanik': [
+        'Compression Tester',
+        'Fuel Pressure Gauge',
+        'Timing Light',
+        'Tachometer',
+        'Stetoskop Mekanik'
+      ],
+      'Alat Ukur Pendingin & AC': [
+        'Manifold Gauge',
+        'Vacuum Gauge',
+        'Timbangan Refrigeran',
+        'Leak Detector Freon'
+      ]
+    };
+
+    const DEFAULT_TOOLS = [
+      {
+        id: 't-sok-set-8-24',
+        group: 'alat',
+        mode: 'set',
+        name: 'Kunci Sok Set 8–24 mm',
+        subCat: 'Alat Tangan',
+        jenis: 'Kunci Sok',
+        brand: 'Tekiro',
+        code: 'SC-SE0602',
+        status: 'Punya',
+        photo: '',
+        notes: 'Satu koper sok 1/2 inch untuk baut roda, suspensi, dan rangka.',
+        size: '8–24',
+        unit: 'mm',
+        shape: '6 PT (Hex) Set Koper',
+        drive: '1/2 inch',
+        powerCap: '-',
+        powerSrc: 'Manual',
+        setItems: [
+          { label: '8 mm', status: 'Punya' },
+          { label: '10 mm', status: 'Perlu Beli' },
+          { label: '11 mm', status: 'Punya' },
+          { label: '12 mm', status: 'Punya' },
+          { label: '13 mm', status: 'Punya' },
+          { label: '14 mm', status: 'Punya' },
+          { label: '17 mm', status: 'Punya' },
+          { label: '19 mm', status: 'Punya' },
+          { label: '22 mm', status: 'Punya' },
+          { label: '24 mm', status: 'Punya' }
+        ]
+      },
+      {
+        id: 't-sok-10',
+        group: 'alat',
+        name: 'Kunci Sok 10 mm',
+        subCat: 'Alat Tangan',
+        jenis: 'Kunci Sok',
+        brand: 'Tekiro',
+        code: 'SC-SE0595',
+        status: 'Punya',
+        photo: '',
+        notes: 'Dipakai rutin untuk membuka baut cover bagasi & bodi matic.',
+        size: '10',
+        unit: 'mm',
+        shape: '6 PT (Hex) Standar',
+        drive: '3/8 inch',
+        powerCap: '-',
+        powerSrc: 'Manual'
+      },
+      {
+        id: 't-kunci-ring-12',
+        group: 'alat',
+        name: 'Kunci Ring Pas 12 mm',
+        subCat: 'Alat Tangan',
+        jenis: 'Kunci Ring Pas',
+        brand: 'Tekiro',
+        code: 'WR-CO0032',
+        status: 'Punya',
+        photo: '',
+        notes: 'Baut kaliper, spion, dan baut pembuangan oli.',
+        size: '12',
+        unit: 'mm',
+        shape: 'Ring Pas (Combination)',
+        drive: '-',
+        powerCap: '-',
+        powerSrc: 'Manual'
+      },
+      {
+        id: 't-obeng-ph2',
+        group: 'alat',
+        name: 'Obeng Plus PH2 Magnet',
+        subCat: 'Alat Tangan',
+        jenis: 'Obeng Plus',
+        brand: 'Tekiro',
+        code: 'PH2 × 100',
+        status: 'Punya',
+        photo: '',
+        notes: 'Ujung magnet memudahkan melepas sekrup bodi & evaporator kulkas.',
+        size: 'PH2 × 100',
+        unit: 'mm',
+        shape: 'Plus (Phillips) Bermagnet',
+        drive: '-',
+        powerCap: '-',
+        powerSrc: 'Manual'
+      },
+      {
+        id: 't-obeng-t10',
+        group: 'alat',
+        name: 'Obeng Bintang Torx T10 / T20',
+        subCat: 'Alat Tangan',
+        jenis: 'Obeng Bintang',
+        brand: 'Wipro',
+        code: 'TX-SET-1020',
+        status: 'Perlu Beli',
+        photo: '',
+        notes: 'Untuk sekrup adaptor laptop & modul elektronik berlubang bintang.',
+        size: 'T10 / T20',
+        unit: 'Torx',
+        shape: 'Bintang Berlubang (Security Torx)',
+        drive: '1/4 inch hex',
+        powerCap: '-',
+        powerSrc: 'Manual'
+      },
+      {
+        id: 't-tang-kombinasi',
+        group: 'alat',
+        name: 'Tang Kombinasi 7 Inch',
+        subCat: 'Alat Tangan',
+        jenis: 'Tang Kombinasi',
+        brand: 'Krisbow',
+        code: 'KW01-127',
+        status: 'Punya',
+        photo: '',
+        notes: 'Pegangan isolator karet tebal untuk menjepit & potong kabel.',
+        size: '7',
+        unit: 'inch',
+        shape: 'Kombinasi (Potong + Jepit)',
+        drive: '-',
+        powerCap: 'Kabel tembaga Ø 2,5 mm',
+        powerSrc: 'Manual'
+      },
+      {
+        id: 't-pry-nilon',
+        group: 'alat',
+        name: 'Cungkil Klip Body Nilon',
+        subCat: 'Alat Tangan',
+        jenis: 'Cungkil Klip Bodi',
+        brand: 'Generic',
+        code: 'PRY-4P',
+        status: 'Punya',
+        photo: '',
+        notes: 'Aman untuk membuka klip & cover plastik tanpa meninggalkan baret.',
+        size: '4',
+        unit: 'pcs/set',
+        shape: 'Tuas Pipih & Bercabang',
+        drive: '-',
+        powerCap: '-',
+        powerSrc: 'Manual'
+      },
+      {
+        id: 't-solder-60w',
+        group: 'alat',
+        name: 'Solder Listrik Suhu Stabil',
+        subCat: 'Alat Mesin',
+        jenis: 'Solder Listrik',
+        brand: 'Goot',
+        code: 'KS-60R',
+        status: 'Punya',
+        photo: '',
+        notes: 'Untuk penyolderan konektor DC, kabel, dan komponen PCB.',
+        size: '220',
+        unit: 'V AC',
+        shape: 'Lurus Ujung Runcing',
+        drive: 'Mata solder Ø 5 mm',
+        powerCap: '60 W (maks. ±400°C)',
+        powerSrc: 'Listrik AC'
+      },
+      {
+        id: 't-impact-wrench',
+        group: 'alat',
+        name: 'Impact Wrench Baterai 1/2"',
+        subCat: 'Alat Mesin',
+        jenis: 'Impact Wrench',
+        brand: 'Makita',
+        code: 'DTW300',
+        status: 'Perlu Beli',
+        photo: '',
+        notes: 'Untuk membuka mur puli CVT, roda, dan baut kaki-kaki dengan torsi besar.',
+        size: '1/2',
+        unit: 'inch',
+        shape: 'Pistol Cordless Brushless',
+        drive: '1/2 inch Square Drive',
+        powerCap: '18 V · Maks. 330 Nm',
+        powerSrc: 'Baterai'
+      },
+      {
+        id: 't-kunci-cvt',
+        group: 'alat',
+        name: 'Kunci Tahan CVT Universal',
+        subCat: 'Alat Khusus Servis',
+        jenis: 'Kunci Tahan CVT',
+        peruntukan: 'Motor Matic',
+        brand: 'Tekiro',
+        code: 'AU-CT1020',
+        status: 'Punya',
+        photo: '',
+        notes: 'Menahan rumah roller / kopling sentrifugal saat servis CVT motor matic.',
+        size: 'Universal',
+        unit: 'set',
+        shape: 'Huruf Y Pin Pengunci',
+        drive: '-',
+        powerCap: '-',
+        powerSrc: 'Manual'
+      },
+      {
+        id: 't-treker-3kaki',
+        group: 'alat',
+        name: 'Treker Bearing 3 Kaki 4 Inch',
+        subCat: 'Alat Khusus Servis',
+        jenis: 'Treker Bearing',
+        peruntukan: 'Universal',
+        brand: 'Tekiro',
+        code: 'AU-GP1032',
+        status: 'Perlu Beli',
+        photo: '',
+        notes: 'Menarik laher roda atau puli tanpa memukul dudukan as.',
+        size: '4',
+        unit: 'inch',
+        shape: '3 Kaki (Gear Puller)',
+        drive: '-',
+        powerCap: '-',
+        powerSrc: 'Manual'
+      },
+      {
+        id: 't-sarung-tangan',
+        group: 'perlengkapan',
+        name: 'Sarung Tangan Kerja Nitril',
+        subCat: 'Keselamatan Kerja',
+        jenis: 'Sarung Tangan Kerja',
+        brand: 'Safety First',
+        code: 'NT-L',
+        status: 'Punya',
+        photo: '',
+        notes: 'Melindungi tangan dari oli, debu kisi, dan ujung logam tajam.',
+        size: 'L',
+        unit: 'pasang',
+        shape: 'Full Finger Anti-Slip',
+        drive: '-',
+        powerCap: '-',
+        powerSrc: 'Manual'
+      },
+      {
+        id: 'p-contact-cleaner',
+        group: 'perlengkapan',
+        name: 'Contact Cleaner Elektronik',
+        subCat: 'Cairan & Pembersih',
+        jenis: 'Contact Cleaner',
+        brand: 'WD-40 Specialist',
+        code: 'CC-250',
+        status: 'Perlu Beli',
+        photo: '',
+        notes: 'Cepat kering & aman untuk pin soket sensor maupun PCB.',
+        size: '250',
+        unit: 'ml',
+        shape: 'Aerosol',
+        drive: '-',
+        powerCap: '-',
+        powerSrc: 'Manual'
+      },
+      {
+        id: 'p-timah-solder',
+        group: 'perlengkapan',
+        name: 'Timah Solder Rosin Core',
+        subCat: 'Solder & Perekat',
+        jenis: 'Timah Solder',
+        brand: 'Kester',
+        code: '60/40',
+        status: 'Punya',
+        photo: '',
+        notes: 'Cair rata dan kilap bagus untuk sambungan kabel & papan PCB.',
+        size: '0,8',
+        unit: 'mm',
+        shape: 'Roll',
+        drive: '-',
+        powerCap: '-',
+        powerSrc: 'Manual'
+      },
+      {
+        id: 'p-sealant',
+        group: 'perlengkapan',
+        name: 'Lem Sealant Silikon Netral',
+        subCat: 'Solder & Perekat',
+        jenis: 'Lem Sealant Silikon',
+        brand: 'Dow Corning',
+        code: 'RTV-N',
+        status: 'Punya',
+        photo: '',
+        notes: 'Non-asam dan tidak korosif untuk jalur listrik & casing adaptor.',
+        size: '1',
+        unit: 'tube',
+        shape: 'Tube',
+        drive: '-',
+        powerCap: '-',
+        powerSrc: 'Manual'
+      },
+      {
+        id: 'u-multitester',
+        group: 'ukur',
+        name: 'Multitester Digital (Avometer)',
+        subCat: 'Alat Ukur Kelistrikan',
+        jenis: 'Multitester Digital',
+        brand: 'Zotek',
+        code: 'ZT102',
+        status: 'Punya',
+        photo: '',
+        notes: 'Ukur tegangan aki, output adaptor, resistansi sensor & kontinuitas.',
+        size: '600',
+        unit: 'V AC/DC',
+        shape: 'Genggam Digital',
+        drive: 'Probe 4 mm standar',
+        powerCap: 'Maks. 600 V · 40 MΩ',
+        powerSrc: 'Baterai'
+      },
+      {
+        id: 'u-tang-ampere',
+        group: 'ukur',
+        name: 'Tang Ampere Digital',
+        subCat: 'Alat Ukur Kelistrikan',
+        jenis: 'Tang Ampere',
+        brand: 'Kyoritsu',
+        code: '2007R',
+        status: 'Perlu Beli',
+        photo: '',
+        notes: 'Cek arus kerja kompresor kulkas & AC tanpa memutus kabel.',
+        size: '600',
+        unit: 'A AC',
+        shape: 'Clamp (Penjepit)',
+        drive: 'Rahang Ø 33 mm',
+        powerCap: '0,01 – 600 A True RMS',
+        powerSrc: 'Baterai'
+      },
+      {
+        id: 'u-sigmat',
+        group: 'ukur',
+        name: 'Jangka Sorong / Sigmat',
+        subCat: 'Alat Ukur Dimensi & Presisi',
+        jenis: 'Jangka Sorong / Sigmat',
+        brand: 'Mitutoyo',
+        code: '530-104',
+        status: 'Punya',
+        photo: '',
+        notes: 'Mengukur diameter baut, ID/OD jack DC, dan tebal kampas rem.',
+        size: '0 – 150',
+        unit: 'mm',
+        shape: 'Vernier Analog Stainless',
+        drive: 'Akurasi 0,05 mm',
+        powerCap: '0 – 150 mm',
+        powerSrc: 'Manual'
+      },
+      {
+        id: 'u-feeler',
+        group: 'ukur',
+        name: 'Feeler Gauge (Pengukur Celah)',
+        subCat: 'Alat Ukur Dimensi & Presisi',
+        jenis: 'Feeler Gauge',
+        brand: 'Tekiro',
+        code: 'AU-FG1022',
+        status: 'Punya',
+        photo: '',
+        notes: 'Cek celah busi (0,6–1,1 mm) dan celah klep In/Ex.',
+        size: '0,05 – 1,00',
+        unit: 'mm',
+        shape: 'Bilah Kipas Lipat',
+        drive: '16 bilah baja',
+        powerCap: '0,05 – 1,00 mm',
+        powerSrc: 'Manual'
+      },
+      {
+        id: 'u-ban-psi',
+        group: 'ukur',
+        name: 'Pengukur Tekanan Ban',
+        subCat: 'Alat Ukur Tekanan & Suhu',
+        jenis: 'Pengukur Tekanan Ban',
+        brand: 'Michelin',
+        code: 'MCH-122',
+        status: 'Punya',
+        photo: '',
+        notes: 'Cek tekanan ban depan (28–30 psi) dan belakang (32–36 psi).',
+        size: '0 – 100',
+        unit: 'psi',
+        shape: 'Digital Mini',
+        drive: 'Pentil Schrader standar',
+        powerCap: '5 – 100 psi / 0,35 – 7 bar',
+        powerSrc: 'Baterai'
+      },
+      {
+        id: 'u-thermo-ir',
+        group: 'ukur',
+        name: 'Termometer Infrared',
+        subCat: 'Alat Ukur Tekanan & Suhu',
+        jenis: 'Termometer Infrared',
+        brand: 'Benetech',
+        code: 'GM320',
+        status: 'Perlu Beli',
+        photo: '',
+        notes: 'Ukur suhu permukaan adaptor, mesin, dan ruang freezer/chiller.',
+        size: '-50 – 380',
+        unit: '°C',
+        shape: 'Pistol Laser Non-Kontak',
+        drive: 'Rasio jarak 12:1',
+        powerCap: '-50°C s.d. 380°C',
+        powerSrc: 'Baterai'
+      },
+      {
+        id: 'u-kompresi',
+        group: 'ukur',
+        name: 'Compression Tester Mesin',
+        subCat: 'Alat Ukur Mesin & Mekanik',
+        jenis: 'Compression Tester',
+        brand: 'Tekiro',
+        code: 'AU-CT1001',
+        status: 'Perlu Beli',
+        photo: '',
+        notes: 'Cek tekanan kompresi ruang bakar (motor 11–14 bar, mobil 10–14 bar).',
+        size: '0 – 21',
+        unit: 'bar',
+        shape: 'Manometer Selang',
+        drive: 'Drat busi M10 / M12 / M14',
+        powerCap: '0 – 300 psi / 21 bar',
+        powerSrc: 'Manual'
+      },
+      {
+        id: 'u-manifold',
+        group: 'ukur',
+        name: 'Manifold Gauge AC / Kulkas',
+        subCat: 'Alat Ukur Pendingin & AC',
+        jenis: 'Manifold Gauge',
+        brand: 'Value',
+        code: 'VGM-1A',
+        status: 'Rusak',
+        photo: '',
+        notes: 'Ukur tekanan rendah (30–40 psi) & tinggi (200–250 psi) AC mobil.',
+        size: '0 – 500',
+        unit: 'psi',
+        shape: 'Dual Gauge + Selang',
+        drive: 'Konektor 1/4 inch SAE',
+        powerCap: 'Low / High Pressure',
+        powerSrc: 'Manual'
+      }
+    ];
+
+    let tools = loadTools();
+    let mainTab = 'alat';
+    let activeToolId = null;
+    let editingToolId = null;
+
+    function loadTools() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_TOOLS));
+    }
+
+    function saveTools() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tools)); } catch (e) {}
+    }
+
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+    }
+
+    function statusBadgeClass(st) {
+      if (st === 'Punya') return 'badge-green';
+      if (st === 'Perlu Beli') return 'badge-amber';
+      return 'badge-red';
+    }
+
+    function powerBadgeClass(src) {
+      if (src === 'Baterai') return 'badge-blue';
+      if (src === 'Listrik AC') return 'badge-orange';
+      if (src === 'Angin') return 'badge-amber';
+      return 'badge-slate';
+    }
+
+    let katalogSearch = '';
+    window.onKatalogSearch = (val) => {
+      katalogSearch = (val || '').trim().toLowerCase();
+      const clr = document.getElementById('katalogSearchClear');
+      if (clr) clr.classList.toggle('hidden', !katalogSearch);
+      renderCatalog();
+    };
+    window.clearKatalogSearch = () => {
+      const inp = document.getElementById('katalogSearchInput');
+      if (inp) inp.value = '';
+      onKatalogSearch('');
+    };
+
+    function updateKatalogSummaryStrip() {
+      const strip = document.getElementById('katalogSummaryStrip');
+      const txt = document.getElementById('katalogSummaryText');
+      if (!strip || !txt) return;
+      let buyCnt = 0, dmgCnt = 0;
+      tools.forEach(t => {
+        if (t.status === 'Perlu Beli') buyCnt++;
+        if (t.status === 'Rusak') dmgCnt++;
+      });
+      if (!buyCnt && !dmgCnt) { strip.classList.add('hidden'); return; }
+      const parts = [];
+      if (buyCnt) parts.push(`${buyCnt} perlu beli`);
+      if (dmgCnt) parts.push(`${dmgCnt} rusak`);
+      txt.textContent = parts.join(' · ');
+      strip.classList.remove('hidden');
+    }
+
+    function setMainTab(tab) {
+      mainTab = tab;
+      ['alat', 'ukur', 'perlengkapan'].forEach(k => {
+        const b = document.getElementById('ktab-main-' + k);
+        if (b) b.classList.toggle('is-active', tab === k);
+      });
+      renderCatalog();
+    }
+
+    let statusFilter = 'all';
+    function setStatusFilter(val) {
+      statusFilter = val;
+      const map = { 'all': 'kflt-all', 'Punya': 'kflt-own', 'Perlu Beli': 'kflt-buy', 'Rusak': 'kflt-dmg' };
+      Object.entries(map).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = (k === val)
+          ? 'px-3 py-1.5 rounded-full text-[11.5px] font-semibold bg-[#EA580C] text-white'
+          : 'px-3 py-1.5 rounded-full text-[11.5px] font-semibold bg-white text-[#475569]';
+      });
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      updateKatalogSummaryStrip();
+      const list = tools.filter(t => {
+        if (t.group !== mainTab) return false;
+        if (katalogSearch) {
+          const hay = [t.name, t.brand, t.code, t.size, t.unit, t.jenis, t.subCat, t.notes].join(' ').toLowerCase();
+          if (!hay.includes(katalogSearch)) return false;
+        }
+        if (statusFilter === 'all') return true;
+        if (t.status === statusFilter) return true;
+        if (t.mode === 'set' && Array.isArray(t.setItems) && t.setItems.some(i => i.status === statusFilter)) return true;
+        return false;
+      });
+      const cats = SUBCATS[mainTab];
+      const box = document.getElementById('catalogList');
+      const sections = cats.map(cat => {
+        const items = list.filter(t => t.subCat === cat);
+        if (!items.length) return '';
+        return `
+          <section class="space-y-2">
+            <div class="flex items-center justify-between px-0.5">
+              <h2 class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">${esc(cat)}</h2>
+              <span class="text-[11px] tabular-nums font-semibold text-[#64748B] tabular-nums">${items.length}</span>
+            </div>
+            <div class="space-y-2">
+              ${items.map(renderToolCard).join('')}
+            </div>
+          </section>`;
+      }).filter(Boolean);
+
+      box.innerHTML = sections.length
+        ? sections.join('')
+        : `<div class="mia-card p-6 text-center space-y-1.5">
+            <p class="text-[13.5px] font-bold text-[#1E293B]">Belum ada data</p>
+            <p class="text-[12px] text-[#64748B]">Ketuk tombol <span class="font-semibold text-[#1E293B]">+ Alat</span> di kanan atas untuk mulai menambahkan.</p>
+          </div>`;
+    }
+
+    function renderToolCard(t) {
+      const sizeText = (t.size && t.size !== '-')
+        ? (t.size + (t.unit && t.unit !== '-' ? ' ' + t.unit : ''))
+        : '-';
+      const thumb = t.photo
+        ? `<img src="${t.photo}" alt="${esc(t.name)}" class="w-11 h-11 rounded-lg object-cover border border-[#E2E8F0] shrink-0" />`
+        : `<div class="w-11 h-11 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center shrink-0 text-[#475569]">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${t.group === 'ukur' ? '<circle cx="12" cy="12" r="9"/><path d="M12 12l4-4"/><circle cx="12" cy="12" r="1"/>' : '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>'}</svg>
+          </div>`;
+
+      return `<article onclick="openDetail('${t.id}')" class="mia-card p-3 flex items-start gap-3 active:bg-[#F8FAFC] cursor-pointer">
+        ${thumb}
+        <div class="min-w-0 flex-1 space-y-1">
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="text-[13.5px] font-bold text-[#1E293B] leading-snug wrap-anywhere">${esc(t.name)}</h3>
+            <span class="${statusBadgeClass(t.status)} text-[10px] font-bold px-2 py-0.5 leading-none shrink-0">${esc(t.status)}</span>
+          </div>
+          <p class="text-[11.5px] text-[#64748B] leading-snug">${esc(t.jenis || t.subCat)} · ${esc(t.brand || '-')}${t.code ? ' · <span class="tabular-nums">' + esc(t.code) + '</span>' : ''}</p>
+          <div class="flex items-center flex-wrap gap-1.5 pt-0.5">
+            <span class="px-1.5 py-0.5 rounded bg-[#F1F5F9] border border-[#E2E8F0] tabular-nums text-[10.5px] font-semibold text-[#1E293B] tabular-nums">${esc(sizeText)}</span>
+            ${t.mode === 'set' && Array.isArray(t.setItems) ? `<span class="px-1.5 py-0.5 rounded bg-[#FFF7ED] border border-[#FED7AA] text-[#C2410C] text-[10px] font-bold leading-none">Set · ${t.setItems.length} ukuran</span>` : ''}
+            <span class="${powerBadgeClass(t.powerSrc || 'Manual')} text-[10px] font-bold px-1.5 py-0.5 leading-none">${esc(t.powerSrc || 'Manual')}</span>
+            ${t.mode === 'set' && Array.isArray(t.setItems) && t.setItems.some(i => i.status !== 'Punya') ? `<span class="px-1.5 py-0.5 rounded bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-[10px] font-bold leading-none">${t.setItems.filter(i => i.status !== 'Punya').length} perlu cek</span>` : ''}
+          </div>
+        </div>
+      </article>`;
+    }
+
+    // === Detail Alat ===
+    function openDetail(id) {
+      activeToolId = id;
+      renderDetail();
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function closeDetail() {
+      document.getElementById('detailModal').classList.add('hidden');
+      renderCatalog();
+    }
+
+    function closeDetailIfOpen() {
+      if (!document.getElementById('detailModal').classList.contains('hidden')) closeDetail();
+    }
+
+    function getActiveTool() {
+      return tools.find(t => t.id === activeToolId) || tools[0];
+    }
+
+    function renderKvRows(rows) {
+      return rows.map(([k, v, isMono, isBadge]) => `
+        <div class="py-2 first:pt-0 last:pb-0 grid grid-cols-[124px_1fr] gap-2 text-[12px] items-start">
+          <span class="text-[#64748B] leading-snug">${esc(k)}</span>
+          ${isBadge
+            ? `<div class="text-right"><span class="${isBadge} text-[10.5px] font-bold px-2 py-0.5 leading-none">${esc(v)}</span></div>`
+            : `<span class="${isMono ? 'tabular-nums font-bold' : 'font-semibold'} text-[#1E293B] text-right leading-snug wrap-anywhere tabular-nums">${esc(v || '-')}</span>`}
+        </div>`).join('');
+    }
+
+    function renderDetail() {
+      const t = getActiveTool();
+      if (!t) return;
+      document.getElementById('dtName').textContent = t.name;
+      document.getElementById('dtCat').textContent = (t.group === 'ukur' ? 'Alat Ukur' : 'Alat Kerja') + ' · ' + t.subCat;
+
+      const photoBlock = t.photo
+        ? `<img src="${t.photo}" alt="Foto ${esc(t.name)}" class="w-full h-44 object-cover rounded-lg border border-[#E2E8F0]" />`
+        : `<div class="w-full h-28 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex flex-col items-center justify-center gap-1 text-center px-4">
+            <svg class="w-6 h-6 text-[#64748B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+            <p class="text-[11.5px] font-semibold text-[#334155]">Foto Alat</p>
+            <p class="text-[10.5px] text-[#64748B]">Unggah foto fisik atau label tipe/kode alat.</p>
+          </div>`;
+
+      const umumRows = [
+        ['Nama Alat', t.name, false, null],
+        ['Kategori', t.group === 'ukur' ? 'Alat Ukur' : 'Alat Kerja', false, null],
+        ['Sub Kategori', t.subCat, false, null],
+        ['Jenis / Turunan', t.jenis || '-', false, null],
+        ...(t.subCat === 'Alat Khusus Servis' ? [['Peruntukan', t.peruntukan || 'Universal', false, null]] : []),
+        ['Merk', t.brand || '-', false, null],
+        ['Tipe / Kode Part', t.code || '-', true, null],
+        ['Status', t.status || 'Punya', false, statusBadgeClass(t.status || 'Punya')],
+        ['Keterangan', t.notes || '-', false, null]
+      ];
+
+      const spekRows = [
+        ['Ukuran', t.size || '-', true, null],
+        ['Satuan', t.unit || '-', true, null],
+        ['Model / Bentuk', t.shape || '-', false, null],
+        ['Drive / Chuck', t.drive || '-', true, null],
+        ['Tenaga / Kapasitas', t.powerCap || '-', true, null],
+        ['Sumber Daya', t.powerSrc || 'Manual', false, powerBadgeClass(t.powerSrc || 'Manual')]
+      ];
+
+      document.getElementById('detailBody').innerHTML = `
+        <section class="mia-card p-3.5 space-y-2.5">
+          ${photoBlock}
+          <label class="w-full min-h-[38px] rounded-lg border border-[#CBD5E1] bg-white text-[#334155] text-[12px] font-semibold flex items-center justify-center cursor-pointer active:bg-[#F8FAFC]">
+            <span>${t.photo ? 'Ganti Foto Alat' : 'Unggah Foto Alat'}</span>
+            <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
+          </label>
+        </section>
+
+        <section class="mia-card p-3.5 space-y-2.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#EA580C]">Umum</p>
+          <div class="divide-y divide-[#F1F5F9]">${renderKvRows(umumRows)}</div>
+        </section>
+
+        <section class="mia-card p-3.5 space-y-2.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#EA580C]">Spesifikasi</p>
+          <div class="divide-y divide-[#F1F5F9]">${renderKvRows(spekRows)}</div>
+        </section>
+
+        ${t.mode === 'set' && Array.isArray(t.setItems) && t.setItems.length ? `
+        <section class="mia-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-[#EA580C]">Isi Set (${t.setItems.length} ukuran)</p>
+            <span class="text-[10.5px] text-[#64748B]">Ketuk status untuk ubah</span>
+          </div>
+          <div class="divide-y divide-[#F1F5F9]">
+            ${t.setItems.map((it, idx) => `
+              <div class="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2 text-[12px]">
+                <span class="tabular-nums font-bold text-[#1E293B]">${esc(it.label)}</span>
+                <button type="button" onclick="cycleSetItemStatus(${idx})" class="${statusBadgeClass(it.status)} text-[10.5px] font-bold px-2.5 py-1 leading-none cursor-pointer active:opacity-80">${esc(it.status)}</button>
+              </div>`).join('')}
+          </div>
+          <div class="pt-2 border-t border-[#E2E8F0] flex items-center gap-2">
+            <input id="dtNewSetItem" type="text" placeholder="Tambah ukuran / isi baru (mis. 15 mm)" class="flex-1 px-3 py-2 text-[12px] tabular-nums" />
+            <button type="button" onclick="addSingleSetItem()" class="h-[38px] px-3 rounded-lg mia-btn-primary text-white text-[12px] font-semibold shrink-0">+ Tambah</button>
+          </div>
+        </section>` : ''}`;
+
+      const buyBar = document.getElementById('dtBuyBar');
+      const missingSet = (t.mode === 'set' && Array.isArray(t.setItems)) ? t.setItems.filter(i => i.status === 'Perlu Beli') : [];
+      if (t.status === 'Perlu Beli' || missingSet.length > 0) {
+        const searchTerm = (t.status === 'Perlu Beli')
+          ? (t.name + ' ' + (t.brand || '') + ' ' + (t.code || ''))
+          : ((t.jenis || t.name) + ' ' + missingSet.map(i => i.label).slice(0, 2).join(' ') + ' ' + (t.brand || ''));
+        const q = encodeURIComponent(searchTerm.trim());
+        document.getElementById('dtShopeeBtn').href = 'https://shopee.co.id/search?keyword=' + q + '&sortBy=sales&minRating=4';
+        document.getElementById('dtTokpedBtn').href = 'https://www.tokopedia.com/search?st=product&q=' + q + '&ob=5&rt=4,5';
+        buyBar.classList.remove('hidden');
+      } else {
+        buyBar.classList.add('hidden');
+      }
+    }
+
+    function handlePhotoUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const t = getActiveTool();
+        if (!t) return;
+        t.photo = ev.target.result;
+        saveTools();
+        renderDetail();
+        showToast('Foto alat tersimpan.');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // === Mode Satuan vs Satu Set & Dropdown Spesifikasi ===
+    let formMode = 'satuan';
+    let currentChipPreset = 'sok12';
+
+    const SET_PRESETS = {
+      sok14: ['4 mm','4.5 mm','5 mm','5.5 mm','6 mm','7 mm','8 mm','9 mm','10 mm','11 mm','12 mm','13 mm','14 mm'],
+      sok38: ['8 mm','9 mm','10 mm','11 mm','12 mm','13 mm','14 mm','15 mm','16 mm','17 mm','18 mm','19 mm','21 mm','22 mm'],
+      sok12: ['8 mm','9 mm','10 mm','11 mm','12 mm','13 mm','14 mm','15 mm','16 mm','17 mm','18 mm','19 mm','20 mm','21 mm','22 mm','23 mm','24 mm','27 mm','30 mm','32 mm'],
+      ringpas24: ['6 mm','7 mm','8 mm','9 mm','10 mm','11 mm','12 mm','13 mm','14 mm','15 mm','16 mm','17 mm','18 mm','19 mm','20 mm','21 mm','22 mm','24 mm'],
+      ringpas32: ['6 mm','7 mm','8 mm','9 mm','10 mm','11 mm','12 mm','13 mm','14 mm','15 mm','16 mm','17 mm','18 mm','19 mm','20 mm','21 mm','22 mm','24 mm','27 mm','30 mm','32 mm'],
+      kuncil10: ['1.5 mm','2 mm','2.5 mm','3 mm','4 mm','5 mm','6 mm','8 mm','10 mm'],
+      kuncil19: ['1.5 mm','2 mm','2.5 mm','3 mm','4 mm','5 mm','6 mm','7 mm','8 mm','10 mm','12 mm','14 mm','17 mm','19 mm'],
+      kuncit: ['6 mm','7 mm','8 mm','9 mm','10 mm','11 mm','12 mm','13 mm','14 mm','17 mm','19 mm'],
+      torx: ['T6','T7','T8','T9','T10','T15','T20','T25','T27','T30','T40','T45','T50','T55'],
+      obeng: ['PH0','PH1','PH2','PH3','SL3','SL4','SL5','SL6','SL8'],
+      busi: ['14 mm','16 mm','18 mm','21 mm'],
+      murcvt: ['39 mm','41 mm'],
+      flaring: ['Pemotong Pipa','Flaring Block','Cone Yoke','Reamer','Bending Pipa']
+    };
+
+    const PRESET_META = {
+      sok14: { size: '4–14', unit: 'mm', drive: '1/4 inch', shape: '6 PT Standar' },
+      sok38: { size: '8–22', unit: 'mm', drive: '3/8 inch', shape: '6 PT Standar' },
+      sok12: { size: '8–32', unit: 'mm', drive: '1/2 inch', shape: '6 PT Standar' },
+      ringpas24: { size: '6–24', unit: 'mm', drive: '-', shape: 'Ring Pas Standar' },
+      ringpas32: { size: '6–32', unit: 'mm', drive: '-', shape: 'Ring Pas Standar' },
+      kuncil10: { size: '1.5–10', unit: 'mm', drive: '-', shape: 'L Panjang' },
+      kuncil19: { size: '1.5–19', unit: 'mm', drive: '-', shape: 'L Panjang' },
+      kuncit: { size: '6–19', unit: 'mm', drive: '-', shape: 'T Handle Standar' },
+      torx: { size: 'T6–T55', unit: 'Torx', drive: '-', shape: 'Bintang (Torx)' },
+      obeng: { size: 'PH0–SL8', unit: 'pcs/set', drive: '-', shape: 'Plus / Minus' },
+      busi: { size: '14–21', unit: 'mm', drive: '3/8 inch', shape: '6 PT Deep' },
+      murcvt: { size: '39 & 41', unit: 'mm', drive: '-', shape: 'Kunci Khusus CVT' },
+      flaring: { size: 'Universal', unit: 'pcs/set', drive: '-', shape: 'Set Pipa AC / Kulkas' }
+    };
+
+    function getCascadeContext() {
+      const grp = document.getElementById('fGroup').value || 'alat';
+      const sub = document.getElementById('fSubCat').value || '';
+      const j = (document.getElementById('fJenis').value || '').toLowerCase();
+      return { grp, sub, j };
+    }
+
+    function getBrandOpts() {
+      const { grp, sub } = getCascadeContext();
+      if (grp === 'ukur') {
+        return ['Zotek','Habotest','ANENG','UNI-T','Krisbow','Tekiro','Sunwa','Wipro','Generic'];
+      }
+      if (sub === 'Alat Mesin') {
+        return ['Ryu','INGCO','Mollar','NRT-PRO','JLD','Makita','Bosch','Krisbow','Tekiro','Wipro','Generic'];
+      }
+      if (sub === 'Alat Khusus Servis') {
+        return ['Tekiro','Lippro','Wipro','Kenmaster','Krisbow','Sata','Generic'];
+      }
+      if (sub === 'Alat Pendukung') {
+        return ['Kenmaster','Krisbow','Tekiro','INGCO','Wipro','Safety First','Generic'];
+      }
+      return ['Tekiro','Lippro','Wipro','Krisbow','INGCO','Kenmaster','Sellery','Sata','Generic'];
+    }
+
+    function getUnitOpts() {
+      const { grp, sub, j } = getCascadeContext();
+      if (grp === 'ukur') {
+        if (sub === 'Alat Ukur Kelistrikan') return ['V','V AC/DC','A','Ω','MΩ'];
+        if (sub === 'Alat Ukur Dimensi & Presisi') return ['mm','cm','inch'];
+        if (sub === 'Alat Ukur Tekanan & Suhu') return j.includes('termometer') ? ['°C'] : ['psi','Bar'];
+        if (sub === 'Alat Ukur Mesin & Mekanik') return ['psi','Bar','RPM','-'];
+        if (sub === 'Alat Ukur Pendingin & AC') return ['psi','Bar','kg','g'];
+        return ['-','mm','V','A','psi','°C'];
+      }
+      if (sub === 'Alat Mesin') {
+        if (j.includes('solder') || j.includes('heat gun') || j.includes('blower')) return ['W','V AC','°C'];
+        if (j.includes('impact') || j.includes('bor') || j.includes('gerinda')) return ['inch','mm','V','Nm'];
+        if (j.includes('kompresor')) return ['Liter','HP','psi','Bar'];
+        return ['W','V','inch','mm','-'];
+      }
+      if (sub === 'Alat Pendukung') {
+        if (j.includes('dongkrak') || j.includes('jack')) return ['Ton','kg'];
+        if (j.includes('sarung tangan')) return ['pasang','pcs'];
+        return ['pcs','set','mm','cm','inch','-'];
+      }
+      if (j.includes('tang')) return ['inch','mm'];
+      if (j.includes('obeng')) return ['mm','pcs/set','inch'];
+      if (j.includes('torx') || j.includes('bintang')) return ['Torx','pcs/set','mm'];
+      return ['mm','inch','pcs/set','-'];
+    }
+
+    function getShapeOpts() {
+      const { grp, sub, j } = getCascadeContext();
+      if (grp === 'ukur') {
+        if (sub === 'Alat Ukur Kelistrikan') return ['Genggam Digital','Genggam Analog','Tang Clamp Digital','Otomatis / Auto Range'];
+        if (sub === 'Alat Ukur Dimensi & Presisi') return ['Digital','Vernier / Analog','Bilah Lipat (Feeler)'];
+        if (sub === 'Alat Ukur Tekanan & Suhu') return j.includes('termometer') ? ['Laser Pistol (Infrared)','Jarum / Probe'] : ['Digital','Analog Jarum'];
+        return ['Analog Jarum','Digital','Set Koper'];
+      }
+      if (sub === 'Alat Mesin') {
+        if (j.includes('solder')) return ['Lurus Ujung Runcing','Digital Pengatur Suhu','Station Rework'];
+        if (j.includes('blower') || j.includes('heat gun')) return ['Pistol Panas','Station Blower Digital'];
+        if (j.includes('impact') || j.includes('bor')) return ['Pistol Cordless Brushless','Pistol Kabel Listrik'];
+        return ['Standar Bengkel','Portabel'];
+      }
+      if (sub === 'Alat Khusus Servis') {
+        if (j.includes('treker')) return ['2 Kaki','3 Kaki','Model Baut Drat'];
+        if (j.includes('cv') || j.includes('tahan')) return ['Huruf Y Pin Pengunci','Kunci Flat Ganda'];
+        if (j.includes('busi')) return ['6 PT Deep','Fleksibel / Sendi'];
+        if (j.includes('filter oli')) return ['Mangkuk','Sabuk / Rantai','3 Kaki'];
+        return ['Khusus Servis Standar','Set Koper'];
+      }
+      if (sub === 'Alat Pendukung') {
+        if (j.includes('sarung tangan')) return ['Full Finger Anti-Slip','Nitril / Karet'];
+        if (j.includes('dongkrak')) return ['Buaya / Roda','Botol Hidrolik'];
+        return ['Standar Bengkel'];
+      }
+      if (j.includes('kunci sok')) return ['6 PT Standar','6 PT Deep / Panjang','12 PT (Bi-Hex)','Impact Hitam'];
+      if (j.includes('ring pas')) return ['Ring Pas Standar','Ring Pas Ratchet'];
+      if (j.includes('kunci pas')) return ['Pas Dua Ujung'];
+      if (j.includes('kunci ring')) return ['Ring Dua Ujung','Ring Offset'];
+      if (j.includes('kunci l')) return ['L Pendek','L Panjang (Ball Point)'];
+      if (j.includes('kunci t')) return ['T Handle Standar','T Fleksibel'];
+      if (j.includes('obeng')) return ['Plus (PH)','Minus (SL)','Plus / Minus','Magnetik','Ketok'];
+      if (j.includes('bintang') || j.includes('torx')) return ['Bintang (Torx)','Bintang Berlubang (Tamper)'];
+      if (j.includes('tang')) return ['Kombinasi','Potong','Lancip','Buaya','Snap Ring'];
+      return ['Standar','Set Koper','-'];
+    }
+
+    function getDriveOpts() {
+      const { grp, sub, j } = getCascadeContext();
+      if (grp === 'ukur') {
+        if (sub === 'Alat Ukur Kelistrikan') return ['Probe 4 mm standar','-'];
+        return ['-'];
+      }
+      if (sub === 'Alat Tangan' && (j.includes('kunci sok') || j.includes('ratchet') || j.includes('torsi'))) {
+        return ['1/4 inch','3/8 inch','1/2 inch','3/4 inch'];
+      }
+      if (sub === 'Alat Mesin') {
+        if (j.includes('impact wrench')) return ['1/2 inch Square Drive','3/8 inch Square Drive','3/4 inch Square Drive'];
+        if (j.includes('impact driver')) return ['1/4 inch Hex Bit'];
+        if (j.includes('bor')) return ['10 mm Chuck','13 mm Chuck'];
+        if (j.includes('solder')) return ['Mata solder Ø 5 mm','Ujung T12 / 900M','-'];
+        return ['-'];
+      }
+      if (sub === 'Alat Khusus Servis' && j.includes('busi')) {
+        return ['3/8 inch','1/2 inch'];
+      }
+      return ['-'];
+    }
+
+    function getPowerCapOpts() {
+      const { grp, sub, j } = getCascadeContext();
+      if (grp === 'ukur') {
+        if (sub === 'Alat Ukur Kelistrikan') return ['Maks. 600 V · 10 A','Maks. 1000 V · 20 A','Maks. 600 V · 40 MΩ','-'];
+        if (sub === 'Alat Ukur Tekanan & Suhu') return j.includes('termometer') ? ['-50 – 380°C','-50 – 550°C'] : ['0 – 100 psi','0 – 200 psi','0 – 10 Bar'];
+        if (sub === 'Alat Ukur Mesin & Mekanik') return ['0 – 300 psi (0 – 20 Bar)','0 – 140 psi (0 – 10 Bar)','-'];
+        if (sub === 'Alat Ukur Pendingin & AC') return ['Low 0–220 · High 0–500 psi','Low 0–250 · High 0–500 psi','-'];
+        return ['-'];
+      }
+      if (sub === 'Alat Mesin') {
+        if (j.includes('solder')) return ['40 W','60 W','80 W','100 W'];
+        if (j.includes('blower') || j.includes('heat gun')) return ['300 – 600°C','1500 – 2000 W'];
+        if (j.includes('impact') || j.includes('bor')) return ['12 V','18 V','20 V','21 V · 330 Nm','21 V · 500 Nm'];
+        if (j.includes('kompresor')) return ['0.75 HP · 9 L','1 HP · 24 L','2 HP · 50 L'];
+        return ['220 V AC','18 V','-'];
+      }
+      if (sub === 'Alat Pendukung' && (j.includes('dongkrak') || j.includes('jack'))) {
+        return ['2 Ton','3 Ton','5 Ton'];
+      }
+      return ['-'];
+    }
+
+    function getPowerSrcOpts() {
+      const { grp, sub, j } = getCascadeContext();
+      if (grp === 'ukur') {
+        if (sub === 'Alat Ukur Kelistrikan') return ['Baterai'];
+        if (sub === 'Alat Ukur Dimensi & Presisi') return ['Manual','Baterai'];
+        if (sub === 'Alat Ukur Tekanan & Suhu') return ['Baterai','Manual'];
+        return ['Manual','Baterai'];
+      }
+      if (sub === 'Alat Mesin') {
+        if (j.includes('solder') || j.includes('gerinda') || j.includes('heat gun') || j.includes('blower')) return ['Listrik AC','Baterai'];
+        if (j.includes('kompresor') || j.includes('semprotan')) return ['Listrik AC','Angin'];
+        return ['Baterai','Listrik AC','Angin'];
+      }
+      if (sub === 'Alat Khusus Servis') return ['Manual','Listrik AC','Angin'];
+      return ['Manual'];
+    }
+
+    function fillPowerSrcSelect(currentVal) {
+      const opts = getPowerSrcOpts();
+      const sel = document.getElementById('fPowerSrc');
+      const val = opts.includes(currentVal) ? currentVal : opts[0];
+      sel.innerHTML = opts.map(o => `<option value="${esc(o)}" ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('');
+    }
+
+    function fillPresetDropdown() {
+      const { sub } = getCascadeContext();
+      const sel = document.getElementById('fSetPresetSel');
+      if (!sel) return;
+      let opts = [];
+      if (sub === 'Alat Khusus Servis') {
+        opts = [
+          ['busi', 'Kunci Busi Set (14–21 mm)'],
+          ['murcvt', 'Kunci Mur CVT (39 & 41 mm)'],
+          ['flaring', 'Flaring & Tubing Set AC/Kulkas']
+        ];
+      } else {
+        opts = [
+          ['sok14', 'Kunci Sok 1/4" (4–14 mm)'],
+          ['sok38', 'Kunci Sok 3/8" (8–22 mm)'],
+          ['sok12', 'Kunci Sok 1/2" (8–32 mm)'],
+          ['ringpas24', 'Kunci Ring Pas (6–24 mm)'],
+          ['ringpas32', 'Kunci Ring Pas (6–32 mm)'],
+          ['kuncil10', 'Kunci L (1.5–10 mm)'],
+          ['kuncil19', 'Kunci L (1.5–19 mm)'],
+          ['kuncit', 'Kunci T (6–19 mm)'],
+          ['torx', 'Torx / Bintang (T6–T55)'],
+          ['obeng', 'Obeng Set (PH0–SL8)']
+        ];
+      }
+      const prev = sel.value;
+      sel.innerHTML = `<option value="">-- Pilih paket ukuran set --</option>`
+        + opts.map(([k, lbl]) => `<option value="${k}" ${k === prev ? 'selected' : ''}>${esc(lbl)}</option>`).join('');
+    }
+
+    function getSizeOptsForJenis() {
+      const j = (document.getElementById('fJenis').value || '').toLowerCase();
+      if (j.includes('kunci sok') || j.includes('kunci t')) return ['-','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18','19','21','22','24','27','30','32','4–14','8–22','8–24','8–32'];
+      if (j.includes('ring') || j.includes('kunci pas')) return ['-','6','7','8','9','10','11','12','13','14','15','16','17','18','19','20','21','22','24','27','30','32','6–24','6–32'];
+      if (j.includes('kunci l')) return ['-','1.5','2','2.5','3','4','5','6','7','8','10','12','14','17','19','1.5–10','1.5–19'];
+      if (j.includes('bintang') || j.includes('torx')) return ['-','T6','T8','T10','T15','T20','T25','T27','T30','T40','T45','T50','T55','T6–T55'];
+      if (j.includes('obeng')) return ['-','PH0','PH1','PH2','PH3','SL3','SL4','SL5','SL6','SL8','PH0–SL8'];
+      if (j.includes('tang')) return ['-','4.5','6','7','8','10'];
+      if (j.includes('treker')) return ['-','2 Kaki','3 Kaki','3','4','6','8','#3','#4','#5'];
+      if (j.includes('busi')) return ['-','14','16','18','21','14–21'];
+      if (j.includes('mur kopling cvt')) return ['-','39','41','39 & 41'];
+      if (j.includes('filter oli')) return ['-','Mangkuk','Sabuk','Rantai','3 Kaki'];
+      if (j.includes('multitester')) return ['600','1000','Auto Range'];
+      if (j.includes('tang ampere')) return ['400','600','1000'];
+      if (j.includes('jangka sorong') || j.includes('sigmat')) return ['150','200','300'];
+      if (j.includes('feeler')) return ['0.02–1.00','0.05–1.00'];
+      return ['-','6','8','10','12','14','17','19','22','24','Universal'];
+    }
+
+    function fillSpecSelect(baseId, opts, currentVal) {
+      const sel = document.getElementById(baseId + 'Sel');
+      const inp = document.getElementById(baseId);
+      if (!sel || !inp) return;
+      const val = (currentVal || '').trim();
+      const inList = val && opts.includes(val);
+      sel.innerHTML = opts.map(o => `<option value="${esc(o)}" ${inList && o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')
+        + `<option value="__custom__" ${val && !inList ? 'selected' : ''}>Lainnya (ketik manual)...</option>`;
+      if (val && !inList) {
+        inp.value = val;
+        inp.classList.remove('hidden');
+      } else {
+        inp.value = val || opts[0];
+        inp.classList.add('hidden');
+      }
+    }
+
+    function handleSpecSelect(baseId) {
+      const sel = document.getElementById(baseId + 'Sel');
+      const inp = document.getElementById(baseId);
+      if (sel.value === '__custom__') {
+        inp.classList.remove('hidden');
+        inp.value = '';
+        inp.focus();
+      } else {
+        inp.classList.add('hidden');
+        inp.value = sel.value;
+      }
+    }
+
+    function renderSpecChips() {
+      const curBrand = document.getElementById('fBrand').value;
+      const curSize = document.getElementById('fSize').value;
+      const curUnit = document.getElementById('fUnit').value;
+      const curShape = document.getElementById('fShape').value;
+      const curDrive = document.getElementById('fDrive').value;
+      const curCap = document.getElementById('fPowerCap').value;
+      const curSrc = document.getElementById('fPowerSrc').value;
+
+      fillSpecSelect('fSize', getSizeOptsForJenis(), curSize);
+      fillSpecSelect('fUnit', getUnitOpts(), curUnit);
+      fillSpecSelect('fShape', getShapeOpts(), curShape);
+      fillSpecSelect('fDrive', getDriveOpts(), curDrive);
+      fillSpecSelect('fPowerCap', getPowerCapOpts(), curCap);
+      fillSpecSelect('fBrand', getBrandOpts(), curBrand);
+      fillPowerSrcSelect(curSrc);
+      fillPresetDropdown();
+
+      const isSST = document.getElementById('fSubCat').value === 'Alat Khusus Servis';
+      document.getElementById('fPeruntukanWrap').classList.toggle('hidden', !isSST);
+      if (isSST) fillSpecSelect('fPeruntukan', ['Universal','Motor Matic','Motor Bebek / Sport','Mobil','AC / Kulkas','Elektronik / PCB'], document.getElementById('fPeruntukan').value || 'Universal');
+    }
+
+    function setFormMode(mode) {
+      formMode = mode === 'set' ? 'set' : 'satuan';
+      const b1 = document.getElementById('fModeSatuan');
+      const b2 = document.getElementById('fModeSet');
+      const panel = document.getElementById('fSetPanel');
+      if (formMode === 'set') {
+        b2.className = 'min-h-[36px] rounded-lg text-[12px] font-bold bg-white text-[#1E293B] shadow-sm';
+        b1.className = 'min-h-[36px] rounded-lg text-[12px] font-bold text-[#64748B]';
+        panel.classList.remove('hidden');
+        renderSetChips();
+      } else {
+        b1.className = 'min-h-[36px] rounded-lg text-[12px] font-bold bg-white text-[#1E293B] shadow-sm';
+        b2.className = 'min-h-[36px] rounded-lg text-[12px] font-bold text-[#64748B]';
+        panel.classList.add('hidden');
+      }
+    }
+
+    function parseSetInput() {
+      const raw = document.getElementById('fSetInput').value || '';
+      return raw.split(',').map(s => s.trim()).filter(Boolean);
+    }
+
+    function syncSetCountFromInput() {
+      const items = parseSetInput();
+      document.getElementById('fSetCount').textContent = items.length + ' dipilih';
+      renderSetChips();
+    }
+
+    function clearSetInput() {
+      document.getElementById('fSetInput').value = '';
+      document.getElementById('fSetPresetSel').value = '';
+      syncSetCountFromInput();
+    }
+
+    function renderSetChips() {
+      const selected = new Set(parseSetInput().map(x => x.toLowerCase()));
+      const list = SET_PRESETS[currentChipPreset] || SET_PRESETS.sok12;
+      document.getElementById('fSetChips').innerHTML = list.map(lbl => {
+        const active = selected.has(lbl.toLowerCase());
+        return `<button type="button" onclick="toggleSetChip('${lbl}')" class="px-2 py-1 rounded-md border text-[11px] tabular-nums font-bold ${active ? 'bg-[#EA580C] text-white border-[#EA580C]' : 'bg-white text-[#334155] border-[#CBD5E1]'}">${esc(lbl)}</button>`;
+      }).join('');
+    }
+
+    function applySetPreset(key) {
+      currentChipPreset = key;
+      document.getElementById('fSetInput').value = (SET_PRESETS[key] || []).join(', ');
+      const meta = PRESET_META[key];
+      if (meta) {
+        document.getElementById('fSize').value = meta.size;
+        document.getElementById('fUnit').value = meta.unit;
+        document.getElementById('fDrive').value = meta.drive;
+        document.getElementById('fShape').value = meta.shape;
+      }
+      syncSetCountFromInput();
+      renderSpecChips();
+      maybeAutoFillName();
+    }
+
+    function toggleSetChip(lbl) {
+      const list = parseSetInput();
+      const idx = list.findIndex(x => x.toLowerCase() === lbl.toLowerCase());
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(lbl);
+      document.getElementById('fSetInput').value = list.join(', ');
+      syncSetCountFromInput();
+    }
+
+    let nameUserEdited = false;
+    const JENIS_DESC = {
+      // Alat Tangan
+      'Kunci Pas': 'Membuka dan mengencangkan baut/mur segi enam dari arah samping pada ruang yang sempit.',
+      'Kunci Ring': 'Mengencangkan dan membuka baut/mur dengan cengkeraman melingkar penuh agar kepala baut tidak mudah slek.',
+      'Kunci Ring Pas': 'Kombinasi ujung pas (cepat) dan ujung ring (kuat) untuk pekerjaan baut/mur harian.',
+      'Kunci Sok': 'Membuka dan mengencangkan baut/mur dengan torsi kuat memakai ratchet atau gagang sok.',
+      'Kunci T': 'Membuka baut dengan cepat memakai dua tangan pada area dalam atau mesin motor/mobil.',
+      'Kunci L (Hex)': 'Membuka dan mengencangkan baut tanam berkepala segi enam dalam (allen bolt).',
+      'Kunci Bintang (Torx)': 'Membuka baut berkepala bintang (torx) pada bodi, sensor, atau komponen elektronik.',
+      'Kunci Inggris': 'Membuka baut/mur berbagai ukuran secara cepat dengan rahang yang bisa disetel.',
+      'Kunci Pipa': 'Menjepit dan memutar pipa bulat, sambungan besi, atau baut besar yang aus.',
+      'Kunci Torsi': 'Mengencangkan baut sesuai angka torsi standar pabrik agar tidak kendur atau patah.',
+      'Ratchet & Sambungan Sok': 'Memutar kunci sok secara bolak-balik tanpa mengangkat kunci, plus menjangkau baut dalam.',
+      'Obeng Plus': 'Membuka dan mengencangkan sekrup kepala silang (Phillips) pada bodi, casing, atau panel.',
+      'Obeng Minus': 'Membuka sekrup kepala alur lurus atau membantu mencongkel ringan klip/penutup kecil.',
+      'Obeng Ketok': 'Melepas baut/sekrup yang keras, macet, atau berkarat menggunakan bantuan ketokan palu.',
+      'Obeng Presisi': 'Membuka sekrup berukuran sangat kecil pada laptop, adaptor, PCB, dan modul elektronik.',
+      'Obeng Bintang': 'Membuka sekrup kepala bintang (torx) pada adaptor, alat rumah tangga, dan perangkat otomotif.',
+      'Tang Kombinasi': 'Menjepit benda kerja, memelintir, serta memotong kawat atau kabel berukuran sedang.',
+      'Tang Potong': 'Memotong kabel listrik, kawat pengikat, dan kaki komponen elektronik dengan rapi.',
+      'Tang Lancip': 'Menjepit benda kecil, kabel, atau klip di ruang yang sempit dan dalam.',
+      'Tang Buaya': 'Mengunci dan menjepit baut slek, mur macet, atau plat dengan kuat tanpa pegang terus-menerus.',
+      'Tang Snap Ring': 'Membuka dan memasang klip pengunci (snap ring/circlip) dalam maupun luar.',
+      'Tang Kupas Kabel': 'Mengupas isolator kabel tanpa melukai atau memutus serabut tembaga di dalamnya.',
+      'Tang Rivet': 'Memasang paku keling (rivet) untuk menyambung plat atau komponen bodi.',
+      'Palu Besi': 'Memukul pahat, penitik, atau meluruskan komponen logam yang keras.',
+      'Palu Karet': 'Memukul bodi, ban, atau komponen yang mudah penyok/lecet tanpa merusak permukaan.',
+      'Palu Plastik': 'Membantu pemasangan bearing, cover, atau part presisi tanpa menimbulkan bekas gores.',
+      'Pahat & Penitik': 'Memotong logam tipis, melepas baut patah, atau memberi tanda awal sebelum mengebor.',
+      'Cungkil Klip Bodi': 'Membuka klip plastik, lis, dan cover bodi kendaraan atau elektronik tanpa membaret.',
+      'Kikir': 'Menghaluskan permukaan logam, meratakan tepi tajam, atau menyempurnakan lubang baut.',
+      'Gergaji Tangan': 'Memotong pipa, besi, plastik, atau baut macet secara manual.',
+      'Cutter & Pisau Potong': 'Memotong isolasi, selang tipis, kabel ties, gasket, atau stiker label.',
+      'Gunting Plat / Kabel': 'Memotong plat tipis, selang, atau kabel berukuran besar dengan presisi.',
+      // Alat Mesin
+      'Bor Listrik / Baterai': 'Melubangi logam/plastik serta membantu membuka/memasang sekrup dengan cepat.',
+      'Impact Wrench': 'Membuka dan mengencangkan mur/baut torsi besar seperti roda dan puli CVT.',
+      'Impact Driver': 'Memasang dan melepas sekrup atau baut kecil-menengah secara cepat tanpa merusak kepala.',
+      'Gerinda Tangan': 'Memotong, meratakan, dan mengikis permukaan besi, baut macet, atau karat.',
+      'Gerinda Mini / Die Grinder': 'Mengikis, menghaluskan, atau memodifikasi bagian kecil/presisi di ruang sempit.',
+      'Heat Gun': 'Menyusutkan heat shrink, melunakkan lem/stiker, atau membuka casing yang direkatkan.',
+      'Hot Air Blower (SMD)': 'Melepas dan memasang komponen elektronik tempel (SMD/IC) pada papan PCB.',
+      'Solder Listrik': 'Menyambung kabel, konektor, dan komponen elektronik dengan timah panas.',
+      'Solder Station': 'Penyolderan presisi dengan kontrol suhu stabil untuk perbaikan PCB dan modul elektronik.',
+      'Penyedot Timah Elektrik': 'Menghisap timah cair secara cepat saat melepas komponen dari papan PCB.',
+      'Kompresor Angin': 'Menyediakan tekanan udara untuk mengisi ban, membersihkan debu, dan alat pneumatik.',
+      'Semprotan Angin (Air Duster)': 'Menyemprot debu dan kotoran dari area mesin, filter, evaporator, atau celah komponen.',
+      'Mesin Poles / Buffer': 'Memoles permukaan cat, bodi, atau mika lampu agar bersih dan mengilap.',
+      'Vakum Debu Bengkel': 'Menyedot debu, serbuk kotoran, dan serpihan kerja di sekitar area servis.',
+      // Alat Khusus Servis
+      'Treker Bearing': 'Menarik laher (bearing) atau puli dari dudukannya tanpa memukul as.',
+      'Treker Magnet / Pulley': 'Melepas rotor magnet atau puli mesin sesuai ukuran drat tanpa merusak poros.',
+      'Kunci Tahan CVT': 'Menahan rumah roller atau mangkuk kopling saat melepas mur CVT motor matic.',
+      'Kunci Mur Kopling CVT': 'Membuka mur besar kopling ganda pada transmisi CVT motor matic.',
+      'Kunci Busi': 'Membuka dan memasang busi mesin di lubang yang dalam dan sempit.',
+      'Kunci Filter Oli': 'Membuka dan mengencangkan tabung filter oli yang licin atau sulit dijangkau.',
+      'Kunci Tutup Tangki / Fuel Pump': 'Membuka ring pengunci pompa bensin (fuel pump) tanpa merusak dudukan plastik.',
+      'Kunci Stelan Klep': 'Menyetel celah klep (in/ex) mesin agar kompresi dan suara mesin tetap halus.',
+      'Flaring Tool (Pelebar Pipa)': 'Mengembangkan ujung pipa tembaga AC/kulkas agar rapat pada sambungan flare nut.',
+      'Tubing Cutter (Pemotong Pipa)': 'Memotong pipa tembaga atau aluminium AC/kulkas dengan hasil rata dan bulat.',
+      'Bending Tool (Penekuk Pipa)': 'Menekuk pipa tembaga AC/kulkas tanpa membuat pipa terlipat atau penyok.',
+      'Pompa Vakum AC / Kulkas': 'Mengosongkan udara dan uap air dari jalur pipa sebelum pengisian refrigeran (freon).',
+      'Selang & Adaptor Pengisian Freon': 'Menghubungkan manifold gauge, tabung freon, dan pentil servis AC/kulkas.',
+      'Pembuka Pentil Ban / AC': 'Melepas dan memasang inti pentil (core valve) pada ban maupun jalur AC.',
+      'Bleeder Rem': 'Membuang angin palsu dari jalur minyak rem agar pengereman kembali padat.',
+      'Pengukur & Pembersih Injektor': 'Mengecek semprotan dan membersihkan kotoran pada lubang injektor bahan bakar.',
+      'Piston Ring Compressor': 'Menekan ring piston agar masuk rapi ke dalam silinder saat perakitan mesin.',
+      // Alat Pendukung
+      'Dongkrak Buaya / Botol': 'Mengangkat kendaraan untuk pekerjaan ban, rem, atau kolong dengan aman.',
+      'Jack Stand': 'Menyangga bobot kendaraan secara permanen setelah diangkat dengan dongkrak.',
+      'Paddock Motor': 'Menopang roda depan atau belakang motor agar stabil saat servis.',
+      'Wadah Magnet Baut': 'Menampung baut dan mur yang dilepas agar tidak hilang atau tercecer.',
+      'Kotak Perkakas (Toolbox)': 'Menyimpan dan mengorganisasi perkakas tangan agar rapi dan mudah dibawa.',
+      'Senter / Lampu Kerja': 'Menerangi ruang mesin, kolong, atau bagian dalam perangkat saat perbaikan.',
+      'Headlamp': 'Lampu kepala agar kedua tangan tetap bebas bekerja di area minim cahaya.',
+      'Sarung Tangan Kerja': 'Melindungi tangan dari oli, kotoran, panas ringan, dan goresan logam.',
+      'Kacamata Safety': 'Melindungi mata dari percikan kotoran, debu bertekanan, atau serpihan logam.',
+      'Masker Kerja': 'Melindungi pernapasan dari debu halus, asap solder, dan uap bahan kimia.',
+      'Kuas & Sikat Kawat': 'Membersihkan debu kering, kerak, karat, atau kotoran di sela komponen.',
+      'Kain Lap Microfiber': 'Mengelap oli, cairan pembersih, dan permukaan tanpa meninggalkan goresan.',
+      'Corong Oli / BBM': 'Menuang oli, coolant, atau bahan bakar tanpa tumpah ke luar lubang pengisian.',
+      'Selang & Kabel Roll': 'Menghubungkan sumber listrik AC ke alat kerja pada jarak yang lebih jauh.',
+      'Lakban / Isolasi Listrik': 'Membungkus sambungan kabel untuk mencegah korsleting atau kontak terbuka.',
+      'Heat Shrink & Kabel Ties': 'Merapikan jalur kabel dan mengisolasi sambungan listrik secara permanen.',
+      // Alat Ukur
+      'Multitester Digital': 'Mengukur tegangan AC/DC, arus, hambatan (Ohm), dan kontinuitas jalur kabel/komponen.',
+      'Multitester Analog': 'Mengukur besaran listrik dan membaca perubahan jarum (naik/turun) pada sensor/komponen.',
+      'Tang Ampere': 'Mengukur arus listrik (Ampere) tanpa harus memutus kabel rangkaian.',
+      'Tespen DC': 'Mengecek ada/tidaknya tegangan arus searah (aki/kelistrikan kendaraan) secara cepat.',
+      'Tespen AC': 'Mengecek jalur fasa/setrum listrik rumah 220 V AC dengan aman.',
+      'Scanner Injeksi / OBD': 'Membaca kode kerusakan (DTC), reset sistem, dan memantau data live sensor mesin.',
+      'Alat Tes Aki': 'Mengukur kesehatan (SOH), tegangan, dan kemampuan starter aki.',
+      'Osiloskop': 'Menampilkan grafik gelombang sinyal elektronik/sensor untuk analisa kerusakan lanjut.',
+      'Jangka Sorong / Sigmat': 'Mengukur diameter luar, diameter dalam, kedalaman, dan ketebalan dengan presisi.',
+      'Mikrometer Luar': 'Mengukur ketebalan atau diameter komponen presisi tinggi hingga ketelitian 0.01 mm.',
+      'Mikrometer Dalam': 'Mengukur diameter dalam silinder atau lubang komponen secara presisi.',
+      'Dial Indicator': 'Mengukur kebengkokan (run-out) cakram, as, atau celah komponen bergerak.',
+      'Feeler Gauge': 'Mengukur celah sempit seperti celah klep, celah busi, dan celah kampas.',
+      'Meteran Gulung': 'Mengukur panjang, jarak pemasangan, atau dimensi area kerja.',
+      'Penggaris Besi': 'Mengukur panjang pendek dan memastikan kerataan garis/permukaan.',
+      'Pengukur Tekanan Ban': 'Memeriksa tekanan angin ban dalam satuan psi atau Bar sesuai standar unit.',
+      'Termometer Infrared': 'Mengukur suhu permukaan mesin, radiator, AC, atau komponen tanpa sentuhan.',
+      'Termometer Probe': 'Mengukur suhu udara hembusan AC/kulkas atau suhu cairan secara langsung.',
+      'Pressure Gauge Hidrolik': 'Mengukur tekanan fluida pada sistem hidrolik atau jalur oli.',
+      'Compression Tester': 'Mengukur tekanan kompresi ruang bakar silinder mesin.',
+      'Fuel Pressure Gauge': 'Mengukur tekanan pompa bensin (fuel pump) di jalur injeksi.',
+      'Timing Light': 'Memeriksa ketepatan waktu pengapian (timing) mesin.',
+      'Tachometer': 'Mengukur kecepatan putaran mesin (RPM) saat idle maupun putaran tinggi.',
+      'Stetoskop Mekanik': 'Mendengarkan sumber bunyi abnormal pada bearing, klep, atau blok mesin.',
+      'Manifold Gauge': 'Mengukur tekanan rendah & tinggi refrigeran serta membantu pengisian/vakum AC/kulkas.',
+      'Vacuum Gauge': 'Memantau tingkat kevakuman sistem pendingin atau kevakuman intake mesin.',
+      'Timbangan Refrigeran': 'Menimbang jumlah freon yang diisi ke AC/kulkas sesuai berat standar pabrik.',
+      'Leak Detector Freon': 'Mendeteksi titik kebocoran gas refrigeran pada pipa dan evaporator AC/kulkas.'
+    };
+
+    let notesUserEdited = false;
+    function maybeAutoFillNotes() {
+      if (notesUserEdited || editingToolId) return;
+      const jenis = document.getElementById('fJenis').value || '';
+      if (JENIS_DESC[jenis]) {
+        document.getElementById('fNotes').value = JENIS_DESC[jenis];
+      }
+    }
+
+    function maybeAutoFillName() {
+      if (nameUserEdited || editingToolId) return;
+      const jenis = document.getElementById('fJenis').value || '';
+      const sz = document.getElementById('fSize').value || '';
+      const un = document.getElementById('fUnit').value || '';
+      if (!jenis) return;
+      const suffix = (sz && sz !== '-') ? (' ' + sz + (un && un !== '-' && un !== 'pcs/set' ? ' ' + un : '')) : '';
+      const label = (formMode === 'set' ? (jenis + ' Set') : jenis) + suffix;
+      document.getElementById('fName').value = label.trim();
+    }
+
+    function addSingleSetItem() {
+      const inp = document.getElementById('dtNewSetItem');
+      const val = (inp ? inp.value : '').trim();
+      if (!val) { showToast('Ketik ukuran / isi yang mau ditambahkan.'); return; }
+      const t = getActiveTool();
+      if (!t) return;
+      if (!Array.isArray(t.setItems)) t.setItems = [];
+      t.setItems.push({ label: val, status: 'Punya' });
+      saveTools();
+      renderDetail();
+      showToast(val + ' ditambahkan ke set.');
+    }
+
+    function cycleSetItemStatus(idx) {
+      const t = getActiveTool();
+      if (!t || !Array.isArray(t.setItems) || !t.setItems[idx]) return;
+      const order = ['Punya', 'Perlu Beli', 'Rusak'];
+      const cur = order.indexOf(t.setItems[idx].status);
+      t.setItems[idx].status = order[(cur + 1) % order.length];
+      saveTools();
+      renderDetail();
+      showToast(t.setItems[idx].label + ': ' + t.setItems[idx].status);
+    }
+
+    // === Add / Edit Tool Modal ===
+    function syncCategoryOptions(selectedSub, selectedJenis) {
+      const grp = document.getElementById('fGroup').value;
+      const sel = document.getElementById('fSubCat');
+      const targetSub = (selectedSub && SUBCATS[grp].includes(selectedSub)) ? selectedSub : SUBCATS[grp][0];
+      sel.innerHTML = SUBCATS[grp].map(c => `<option value="${esc(c)}" ${targetSub === c ? 'selected' : ''}>${esc(c)}</option>`).join('');
+      syncJenisOptions(selectedJenis);
+    }
+
+    function syncJenisOptions(selectedJenis) {
+      const sub = document.getElementById('fSubCat').value;
+      const list = JENIS_MAP[sub] || ['Umum'];
+      const sel = document.getElementById('fJenis');
+      sel.innerHTML = list.map(j => `<option value="${esc(j)}" ${selectedJenis === j ? 'selected' : ''}>${esc(j)}</option>`).join('');
+      if (!editingToolId) { document.getElementById('fSize').value=''; document.getElementById('fUnit').value=''; document.getElementById('fShape').value=''; document.getElementById('fDrive').value=''; document.getElementById('fPowerCap').value=''; }
+      renderSpecChips();
+      if (!editingToolId) { maybeAutoFillName(); maybeAutoFillNotes(); }
+    }
+
+    function openToolModal(id) {
+      editingToolId = id || null;
+      const t = editingToolId ? tools.find(x => x.id === editingToolId) : null;
+      document.getElementById('toolModalTitle').textContent = t ? 'Edit Alat' : 'Tambah Alat Baru';
+      nameUserEdited = !!t;
+      notesUserEdited = !!(t && t.notes);
+      document.getElementById('fName').value = t ? t.name : '';
+      document.getElementById('fPeruntukan').value = t ? (t.peruntukan || 'Universal') : 'Universal';
+      document.getElementById('fGroup').value = t ? t.group : mainTab;
+      syncCategoryOptions(t ? t.subCat : SUBCATS[mainTab][0], t ? t.jenis : '');
+      document.getElementById('fBrand').value = t ? (t.brand || '') : '';
+      document.getElementById('fCode').value = t ? (t.code || '') : '';
+      document.getElementById('fStatus').value = t ? (t.status || 'Punya') : 'Punya';
+      document.getElementById('fNotes').value = t ? (t.notes || '') : '';
+      document.getElementById('fSize').value = t ? (t.size || '') : '';
+      document.getElementById('fUnit').value = t ? (t.unit || '') : '';
+      document.getElementById('fShape').value = t ? (t.shape || '') : '';
+      document.getElementById('fDrive').value = t ? (t.drive || '') : '';
+      document.getElementById('fPowerCap').value = t ? (t.powerCap || '') : '';
+      document.getElementById('fPowerSrc').value = t ? (t.powerSrc || 'Manual') : 'Manual';
+      setFormMode(t && t.mode === 'set' ? 'set' : 'satuan');
+      document.getElementById('fSetInput').value = (t && t.mode === 'set' && Array.isArray(t.setItems)) ? t.setItems.map(i => i.label).join(', ') : '';
+      syncSetCountFromInput();
+      renderSpecChips();
+      if (!t) { maybeAutoFillName(); maybeAutoFillNotes(); }
+      document.getElementById('fDeleteBtn').classList.toggle('hidden', !t);
+      document.getElementById('toolModal').classList.remove('hidden');
+    }
+
+    function openEditCurrentTool() {
+      if (activeToolId) openToolModal(activeToolId);
+    }
+
+    function closeToolModal() {
+      document.getElementById('toolModal').classList.add('hidden');
+    }
+
+    function saveToolForm() {
+      const name = document.getElementById('fName').value.trim();
+      if (!name) {
+        showToast('Nama alat wajib diisi.');
+        return;
+      }
+      const payload = {
+        name,
+        group: document.getElementById('fGroup').value,
+        subCat: document.getElementById('fSubCat').value,
+        jenis: document.getElementById('fJenis').value,
+        peruntukan: document.getElementById('fSubCat').value === 'Alat Khusus Servis' ? (document.getElementById('fPeruntukan').value.trim() || 'Universal') : '',
+        brand: document.getElementById('fBrand').value.trim(),
+        code: document.getElementById('fCode').value.trim(),
+        status: document.getElementById('fStatus').value,
+        notes: document.getElementById('fNotes').value.trim(),
+        size: document.getElementById('fSize').value.trim() || '-',
+        unit: document.getElementById('fUnit').value.trim() || '-',
+        shape: document.getElementById('fShape').value.trim() || '-',
+        drive: document.getElementById('fDrive').value.trim() || '-',
+        powerCap: document.getElementById('fPowerCap').value.trim() || '-',
+        powerSrc: document.getElementById('fPowerSrc').value,
+        mode: formMode
+      };
+      if (formMode === 'set') {
+        const prev = (editingToolId && tools.find(x => x.id === editingToolId)) ? (tools.find(x => x.id === editingToolId).setItems || []) : [];
+        const prevMap = new Map(prev.map(i => [i.label.toLowerCase(), i.status]));
+        const parsed = parseSetInput();
+        payload.setItems = parsed.map(lbl => ({ label: lbl, status: prevMap.get(lbl.toLowerCase()) || payload.status }));
+      } else {
+        payload.setItems = [];
+      }
+      if (editingToolId) {
+        const target = tools.find(x => x.id === editingToolId);
+        if (target) Object.assign(target, payload);
+      } else {
+        tools.unshift(Object.assign({ id: 't-' + Date.now(), photo: '' }, payload));
+      }
+      saveTools();
+      closeToolModal();
+      mainTab = payload.group;
+      setMainTab(mainTab);
+      if (!document.getElementById('detailModal').classList.contains('hidden')) renderDetail();
+      showToast(editingToolId ? 'Perubahan alat disimpan.' : 'Alat baru ditambahkan.');
+    }
+
+    function deleteEditingTool() {
+      if (!editingToolId) return;
+      tools = tools.filter(x => x.id !== editingToolId);
+      saveTools();
+      closeToolModal();
+      closeDetail();
+      renderCatalog();
+      showToast('Alat dihapus.');
+    }
+
+    let toastT = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastT);
+      toastT = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    renderCatalog();
+  </script>
+
+  <!-- Full-Screen Canvas Kamus MIA (Seragam Identik di Seluruh Tab) -->
+  <div id="kamusModal" class="fixed inset-0 z-[58] hidden bg-[#F5F7FA] flex flex-col" style="height: 100dvh;">
+    <div class="bg-white border-b border-[#E2E8F0] shrink-0">
+      <div class="w-full max-w-md mx-auto px-4 py-3 flex items-center gap-2.5">
+        <button type="button" onclick="closeKamus()" aria-label="Tutup Kamus" class="w-9 h-9 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div class="min-w-0 flex-1">
+          <p class="text-[15px] font-bold text-[#1E293B] leading-tight">Kamus Katalog</p>
+          <p class="text-[11px] text-[#64748B] leading-tight mt-0.5">Arti istilah ukuran alat, status & mode Satu Set</p>
+        </div>
+      </div>
+    </div>
+    <div class="flex-1 overflow-y-auto">
+      <div id="kamusBody" class="w-full max-w-md mx-auto px-4 py-3.5 pb-6 space-y-3"></div>
+    </div>
+    <div class="bg-white border-t border-[#E2E8F0] shrink-0">
+      <div class="w-full max-w-md mx-auto px-4 py-3">
+        <button type="button" onclick="closeKamus()" class="w-full min-h-[42px] rounded-xl mia-btn-primary text-white text-[13px] font-semibold">Mengerti &amp; Tutup</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    
+    
+    const KAMUS_SECTIONS = [{"title": "5 Kelompok Utama Perkakas", "items": [{"label": "Alat Tangan", "cls": "badge-neutral", "desc": "Perkakas yang digerakkan langsung dengan tenaga tangan tanpa listrik atau angin.", "example": "Kunci pas, kunci ring pas, kunci sok, obeng, tang, palu, cungkil klip bodi."}, {"label": "Alat Mesin", "cls": "badge-neutral", "desc": "Perkakas bertenaga listrik AC, baterai, atau angin kompresor untuk mempercepat kerja atau torsi besar.", "example": "Bor, impact wrench, gerinda, solder listrik, hot air blower, heat gun."}, {"label": "Alat Khusus Servis", "cls": "badge-orange", "desc": "Alat yang dirancang spesifik untuk satu pekerjaan/komponen tertentu (padanan istilah SST).", "example": "Treker bearing, kunci tahan CVT, kunci busi, flaring tool, pompa vakum AC."}, {"label": "Alat Pendukung", "cls": "badge-neutral", "desc": "Perlengkapan bantu kerja, penopang, penyimpanan, dan keselamatan (APD).", "example": "Dongkrak, jack stand, wadah magnet baut, lampu kerja, sarung tangan nitril."}, {"label": "Alat Ukur", "cls": "badge-neutral", "desc": "Instrumen untuk membaca angka fisik, listrik, tekanan, suhu, atau celah komponen.", "example": "Multitester digital, tang ampere, jangka sorong/sigmat, feeler gauge, manifold gauge."}]}, {"title": "Profil Kepala & Bentuk Kunci", "items": [{"label": "6 PT (Hex)", "cls": "tabular-nums bg-[#F1F5F9] border border-[#CBD5E1] text-[#1E293B]", "desc": "Mata kunci sok bersegi 6. Bidang kontak rata dengan sisi baut sehingga cengkeraman paling kuat dan aman untuk baut keras."}, {"label": "12 PT (Bi-Hex)", "cls": "tabular-nums bg-[#F1F5F9] border border-[#CBD5E1] text-[#1E293B]", "desc": "Mata kunci bergerigi 12 sudut; lebih mudah masuk pada sudut sempit untuk baut torsi ringan–sedang."}, {"label": "6 PT Deep (Panjang)", "cls": "tabular-nums bg-[#F1F5F9] border border-[#CBD5E1] text-[#1E293B]", "desc": "Kunci sok berbadan panjang untuk menjangkau mur pada baut berulir panjang atau lubang dalam seperti busi."}, {"label": "Ring Pas (Combination)", "cls": "badge-neutral", "desc": "Satu batang kunci dengan ujung Pas (terbuka untuk akses samping cepat) dan ujung Ring (tertutup untuk cengkeraman kuat)."}, {"label": "Allen / Hex (Kunci L)", "cls": "tabular-nums badge-neutral", "desc": "Kunci berbentuk huruf L berpenampang segi enam untuk baut tanam (socket cap bolt)."}, {"label": "Torx / Bintang (T6–T55)", "cls": "tabular-nums badge-neutral", "desc": "Profil bintang 6 sudut yang tahan torsi tinggi dan tidak mudah selip pada adaptor, sensor, dan bodi."}, {"label": "PH (Plus) / SL (Minus)", "cls": "tabular-nums badge-neutral", "desc": "Kode ujung obeng: PH (Phillips/silang) seperti PH0–PH3, dan SL (Slotted/pipih) seperti SL3–SL8."}]}, {"title": "Ukuran Penggerak & Kapasitas", "items": [{"label": "Drive 1/4 inch", "cls": "tabular-nums badge-neutral", "desc": "Ukuran lubang kotak ratchet kecil untuk baut halus/ringan (umumnya ukuran 4–14 mm)."}, {"label": "Drive 3/8 inch", "cls": "tabular-nums badge-neutral", "desc": "Ukuran lubang kotak ratchet menengah untuk servis harian motor/mobil (umumnya 8–22 mm)."}, {"label": "Drive 1/2 inch", "cls": "tabular-nums badge-neutral", "desc": "Ukuran lubang kotak ratchet besar untuk torsi berat seperti roda dan suspensi (umumnya 8–32 mm)."}, {"label": "Chuck Bor (10 / 13 mm)", "cls": "tabular-nums badge-neutral", "desc": "Diameter maksimal batang mata bor yang dapat dijepit kepala bor."}, {"label": "Nm (Newton meter)", "cls": "tabular-nums badge-neutral", "desc": "Satuan torsi atau kekuatan putar pada kunci torsi dan impact wrench."}]}, {"title": "Status, Mode Set & Peruntukan", "items": [{"label": "Punya", "cls": "bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857]", "desc": "Alat tersedia dan dalam kondisi siap pakai."}, {"label": "Perlu Beli", "cls": "bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309]", "desc": "Alat belum dimiliki atau hilang. Di halaman detail otomatis muncul tombol cari Shopee dan Tokopedia rating 4+."}, {"label": "Rusak", "cls": "bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C]", "desc": "Alat tidak layak pakai dan perlu diperbaiki atau diganti."}, {"label": "Satuan vs Satu Set", "cls": "badge-orange", "desc": "Satuan mencatat 1 alat tunggal. Satu Set merangkum banyak ukuran dalam 1 kartu, dan status tiap ukuran bisa diubah masing-masing."}, {"label": "Peruntukan", "cls": "badge-neutral", "desc": "Keterangan kecocokan unit khusus pada Alat Khusus Servis (Universal, Motor Matic, Motor Bebek/Sport, Mobil, AC/Kulkas, Elektronik/PCB)."}]}, {"title": "Sumber Daya Alat", "items": [{"label": "Manual", "desc": "Dioperasikan sepenuhnya dengan tenaga tangan tanpa sumber listrik atau udara bertekanan."}, {"label": "Baterai", "desc": "Menggunakan daya baterai isi ulang (cordless) atau baterai kering untuk alat ukur portabel."}, {"label": "Listrik AC", "desc": "Terhubung langsung ke sumber listrik stopkontak 220 V AC."}, {"label": "Angin (Pneumatik)", "desc": "Menggunakan tekanan udara dari kompresor untuk menggerakkan alat."}]}];
+    function escK(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function renderKamusBody() {
+      const el = document.getElementById('kamusBody');
+      if (!el) return;
+      el.innerHTML = KAMUS_SECTIONS.map(sec => `
+        <section class="mia-card p-3.5 space-y-2.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#EA580C]">${escK(sec.title)}</p>
+          <div class="divide-y divide-[#F1F5F9]">
+            ${sec.items.map(it => `
+              <div class="py-2.5 first:pt-0 last:pb-0 space-y-1.5">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-md text-[10.5px] font-bold ${it.cls || 'bg-[#F1F5F9] border border-[#CBD5E1] text-[#1E293B]'}">${escK(it.label)}</span>
+                </div>
+                <p class="text-[12px] text-[#1E293B] leading-relaxed">${escK(it.desc)}</p>
+                ${it.example ? `<p class="text-[11.5px] text-[#475569] bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 leading-snug"><span class="font-bold text-[#1E293B]">Contoh:</span> ${escK(it.example)}</p>` : ''}
+              </div>`).join('')}
+          </div>
+        </section>`).join('');
+    }
+    function openKamus() {
+      renderKamusBody();
+      document.getElementById('kamusModal').classList.remove('hidden');
+    }
+    function closeKamus() {
+      document.getElementById('kamusModal').classList.add('hidden');
+    }
+    function setKamusTab() { renderKamusBody(); }
+    
+  </script>
+
+  <!-- Branded Bottom-Sheet Picker (Katalog) -->
+  <div id="miaKatalogSheet" onclick="if(event.target===this) closeKatalogSheet()" class="fixed inset-0 z-[75] hidden bg-slate-900/40 backdrop-blur-[2px] flex items-end justify-center">
+    <div class="w-full max-w-md bg-white rounded-t-2xl max-h-[75vh] flex flex-col overflow-hidden" style="padding-bottom: env(safe-area-inset-bottom);">
+      <div class="px-4 py-3 border-b border-[#EAEEF4] flex items-center justify-between">
+        <p id="miaKatalogSheetTitle" class="text-[14px] font-semibold text-[#1E293B]">Pilih Opsi</p>
+        <button type="button" onclick="closeKatalogSheet()" class="w-8 h-8 rounded-lg bg-[#F1F5F9] text-[#475569] flex items-center justify-center text-[13px] font-semibold">✕</button>
+      </div>
+      <div id="miaKatalogSheetList" class="p-2 overflow-y-auto divide-y divide-[#F1F5F9]"></div>
+    </div>
+  </div>
+  <script>
+    let _activeKatSel = null;
+    window.openKatalogSheetForSelect = (sel) => {
+      if (!sel) return;
+      _activeKatSel = sel;
+      const lblEl = sel.previousElementSibling && sel.previousElementSibling.tagName === 'LABEL'
+        ? sel.previousElementSibling : null;
+      document.getElementById('miaKatalogSheetTitle').textContent = lblEl ? lblEl.textContent.replace('*', '').trim() : 'Pilih Opsi';
+      const cur = sel.value;
+      const opts = Array.from(sel.options);
+      document.getElementById('miaKatalogSheetList').innerHTML = opts.length
+        ? opts.map((o, idx) => {
+            const act = o.value === cur;
+            return `<button type="button" onclick="pickKatalogSheetOpt(${idx})" class="w-full py-3.5 px-3 flex items-center justify-between gap-2 text-left rounded-lg ${act ? 'bg-[#FFF7ED] text-[#C2410C]' : 'text-[#1E293B] active:bg-[#F8FAFC]'}">
+              <span class="text-[13.5px] ${act ? 'font-semibold' : 'font-medium'}">${o.textContent}</span>
+              ${act ? '<svg viewBox="0 0 24 24" class="w-4 h-4 text-[#EA580C] shrink-0" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+            </button>`;
+          }).join('')
+        : '<p class="py-6 text-center text-[12.5px] text-[#64748B]">Tidak ada pilihan</p>';
+      document.getElementById('miaKatalogSheet').classList.remove('hidden');
+    };
+    window.pickKatalogSheetOpt = (idx) => {
+      if (!_activeKatSel) return;
+      const opt = _activeKatSel.options[idx];
+      if (opt) {
+        _activeKatSel.value = opt.value;
+        _activeKatSel.dispatchEvent(new Event('change', { bubbles: true }));
+        enhanceKatalogSelects();
+      }
+      closeKatalogSheet();
+    };
+    window.closeKatalogSheet = () => document.getElementById('miaKatalogSheet').classList.add('hidden');
+
+    function enhanceKatalogSelects() {
+      document.querySelectorAll('#toolModal select').forEach((sel) => {
+        if (sel.classList.contains('mia-native-hidden')) {
+          const btn = sel.nextElementSibling;
+          const sp = btn && btn.classList.contains('mia-kat-sel-btn') && btn.querySelector('span');
+          const opt = sel.options[sel.selectedIndex] || sel.options[0];
+          if (sp) {
+            const nextTxt = opt ? opt.textContent : 'Pilih';
+            if (sp.textContent !== nextTxt) sp.textContent = nextTxt;
+          }
+          return;
+        }
+        sel.classList.add('mia-native-hidden');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mia-kat-sel-btn mia-picker-trigger w-full min-h-[42px] rounded-[10px] border border-[#DDE3EC] bg-white px-3 text-[13px] font-medium text-[#1E293B] flex items-center justify-between gap-2 active:bg-[#F8FAFC]';
+        const curOpt = sel.options[sel.selectedIndex] || sel.options[0];
+        btn.innerHTML = `<span class="text-left truncate">${curOpt ? curOpt.textContent : 'Pilih'}</span><svg viewBox="0 0 24 24" class="w-4 h-4 text-[#64748B] shrink-0" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>`;
+        btn.onclick = () => openKatalogSheetForSelect(sel);
+        sel.parentNode.insertBefore(btn, sel.nextSibling);
+      });
+    }
+
+    ['openToolModal','openEditCurrentTool','syncCategoryOptions','syncJenisOptions','setFormMode'].forEach((fnName) => {
+      const orig = window[fnName];
+      if (typeof orig === 'function') {
+        window[fnName] = function() {
+          const r = orig.apply(this, arguments);
+          setTimeout(enhanceKatalogSelects, 10);
+          return r;
+        };
+      }
+    });
+    window.addEventListener('DOMContentLoaded', enhanceKatalogSelects);
+    try { enhanceKatalogSelects(); } catch (e) {}
+  </script>
+
+<script id="mia-proto-nav-bridge">
+(function () {
+  var ROUTES = {
+    beranda: '/prototypes/beranda.html',
+    analisa: '/prototypes/analisa.html',
+    referensi: '/prototypes/referensi.html',
+    prosedur: '/prototypes/prosedur.html',
+    sparepart: '/prototypes/sparepart.html',
+    aset: '/prototypes/aset.html',
+    katalog: '/prototypes/katalog.html',
+    riwayat: '/prototypes/riwayat.html'
+  };
+  var current = (location.pathname.split('/').pop() || 'beranda.html').replace('.html', '').toLowerCase();
+
+  function go(key) {
+    var target = ROUTES[key];
+    if (!target) return;
+    if (key === current) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    window.location.href = target;
+  }
+
+  function routeFromText(raw) {
+    var s = String(raw || '').toLowerCase();
+    if (!s) return null;
+    if (s.indexOf('aset') !== -1 && (s.indexOf('buka') !== -1 || s.indexOf('tahap berikutnya') !== -1 || s.indexOf('pindah') !== -1 || s === 'aset')) return 'aset';
+    if (s.indexOf('katalog') !== -1 && (s.indexOf('buka') !== -1 || s.indexOf('pindah') !== -1 || s.indexOf('tersinkron') !== -1 || s.indexOf('selesai') !== -1 || s === 'katalog')) return 'katalog';
+    if (s.indexOf('riwayat') !== -1 && (s.indexOf('buka') !== -1 || s.indexOf('pindah') !== -1 || s.indexOf('menyimpan') !== -1 || s.indexOf('tersimpan') !== -1 || s.indexOf('tahap berikutnya') !== -1 || s === 'riwayat')) return 'riwayat';
+    if (s.indexOf('beranda') !== -1 && (s.indexOf('buka') !== -1 || s.indexOf('kembali') !== -1 || s.indexOf('pindah') !== -1 || s === 'beranda')) return 'beranda';
+    if (s.indexOf('analisa') !== -1 && (s.indexOf('buka') !== -1 || s.indexOf('kembali') !== -1 || s.indexOf('disetujui') !== -1 || s.indexOf('loop balik') !== -1 || s === 'analisa')) return 'analisa';
+    if ((s.indexOf('referensi') !== -1 || s.indexOf('tab info') !== -1) && (s.indexOf('buka') !== -1 || s.indexOf('meneruskan') !== -1 || s.indexOf('disetujui') !== -1 || s.indexOf('lanjut') !== -1 || s === 'referensi')) return 'referensi';
+    if ((s.indexOf('prosedur') !== -1 || s.indexOf('panduan') !== -1) && (s.indexOf('buka') !== -1 || s.indexOf('kembali') !== -1 || s.indexOf('meneruskan') !== -1 || s.indexOf('lanjut') !== -1 || s.indexOf('diselaraskan') !== -1 || s === 'prosedur')) return 'prosedur';
+    if ((s.indexOf('sparepart') !== -1 || s.indexOf('tab part') !== -1) && (s.indexOf('buka') !== -1 || s.indexOf('lanjut') !== -1 || s.indexOf('diselaraskan') !== -1 || s.indexOf('dibuat') !== -1 || s === 'sparepart')) return 'sparepart';
+    return null;
+  }
+
+  // Intercept toast/showToast/showNavToast navigation messages
+  ['toast', 'showToast', 'showNavToast'].forEach(function (fnName) {
+    if (typeof window[fnName] === 'function') {
+      var orig = window[fnName];
+      window[fnName] = function (msg) {
+        if (fnName === 'showNavToast') {
+          var key = routeFromText(msg);
+          if (key) { go(key); return; }
+        } else {
+          var r = routeFromText(msg);
+          if (r && r !== current) {
+            go(r);
+            return;
+          }
+        }
+        return orig.apply(this, arguments);
+      };
+    }
+  });
+
+  // Wire bottom nav buttons directly for zero-latency navigation
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('nav button, [data-flow-tab], button') : null;
+    if (!btn) return;
+    var txt = (btn.innerText || btn.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (btn.closest('nav')) {
+      if (txt === 'beranda') { ev.preventDefault(); go('beranda'); return; }
+      if (txt === 'aset') { ev.preventDefault(); go('aset'); return; }
+      if (txt === 'katalog') { ev.preventDefault(); go('katalog'); return; }
+      if (txt === 'riwayat') { ev.preventDefault(); go('riwayat'); return; }
+      if (txt === 'analisa') { ev.preventDefault(); go('analisa'); return; }
+      if (txt === 'referensi') { ev.preventDefault(); go('referensi'); return; }
+      if (txt === 'prosedur') { ev.preventDefault(); go('prosedur'); return; }
+      if (txt === 'sparepart') { ev.preventDefault(); go('sparepart'); return; }
+    }
+    if (current === 'beranda' && txt === 'analisa mia') {
+      setTimeout(function () { go('analisa'); }, 80);
+    }
+  }, true);
+})();
+</script>
+
+</body>
+</html>

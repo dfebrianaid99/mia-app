@@ -1,0 +1,2658 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MIA — Prosedur</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Outfit', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: { 50: '#FFF7ED', 100: '#FFEDD5', 200: '#FED7AA', 400: '#FB923C', 500: '#F97316', 600: '#EA580C', 700: '#C2410C' },
+            ink: { 900: '#16181D', 700: '#374151', 600: '#4B5563', 500: '#596370' }
+          }
+        }
+      }
+    };
+  </script>
+  <style id="mia-industrial-ds">
+    /* ===== PRECISION INDUSTRIAL MINIMALIST ===== */
+    :root {
+      --mia-bg: #F5F7FA;
+      --mia-surface: #FFFFFF;
+      --mia-subtle: #F8FAFC;
+      --mia-border: #E2E8F0;
+      --mia-input-border: #CBD5E1;
+      --mia-ink: #0F172A;
+      --mia-ink-2: #475569;
+      --mia-ink-3: #64748B;
+      --mia-orange: #EA580C;
+      --mia-orange-hover: #C2410C;
+      --mia-orange-soft: #FFF7ED;
+    }
+    * {
+      font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+      box-sizing: border-box;
+    }
+    html, body {
+      overflow-x: hidden;
+      background: #F5F7FA !important;
+      color: #0F172A !important;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-mono, #unitVerif, #removedCount, #reinstalledCount,
+    #safetyBadge, #disasmBadge, #cleanBadge, #replaceBadge, #asmBadge,
+    #recheckBadge, #testBadge, #cleanupBadge, input[type="number"] {
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+      font-variant-numeric: tabular-nums;
+    }
+    h1 { letter-spacing: -0.02em; color: #0F172A; }
+    h2, h3 { letter-spacing: -0.01em; color: #0F172A; }
+
+    .mia-card {
+      background: #FFFFFF !important;
+      border: 1px solid #E2E8F0 !important;
+      border-radius: 12px !important;
+      box-shadow: none !important;
+      min-width: 0;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
+
+    header {
+      border-radius: 0 !important;
+      background: #FFFFFF !important;
+      border: 0 !important;
+      border-bottom: 1px solid #E2E8F0 !important;
+      box-shadow: none !important;
+      top: 0 !important;
+      margin-left: -16px;
+      margin-right: -16px;
+      padding-left: 16px !important;
+      padding-right: 16px !important;
+    }
+    header .w-9.h-9 {
+      border-radius: 8px !important;
+      border: 1px solid #E2E8F0 !important;
+      box-shadow: none !important;
+    }
+
+    .mia-btn-primary {
+      background: #EA580C !important;
+      border: 1px solid #EA580C !important;
+      border-radius: 8px !important;
+      color: #FFFFFF !important;
+      box-shadow: none !important;
+    }
+    .mia-btn-primary:hover:not(:disabled),
+    .mia-btn-primary:active:not(:disabled) {
+      background: #C2410C !important;
+      border-color: #C2410C !important;
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]),
+    textarea, select {
+      min-height: 44px;
+      border: 1px solid #CBD5E1 !important;
+      border-radius: 8px !important;
+      background-color: #FFFFFF;
+      color: #0F172A;
+    }
+    input::placeholder, textarea::placeholder { color: #64748B !important; }
+    input:focus, textarea:focus, select:focus {
+      outline: none !important;
+      border-color: #EA580C !important;
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12) !important;
+    }
+
+    .badge-red { background: #FEF2F2 !important; color: #B91C1C !important; border: 1px solid #DC2626 !important; border-radius: 6px !important; }
+    .badge-yellow { background: #FFFBEB !important; color: #B45309 !important; border: 1px solid #D97706 !important; border-radius: 6px !important; }
+    .badge-green { background: #ECFDF5 !important; color: #047857 !important; border: 1px solid #059669 !important; border-radius: 6px !important; }
+    .badge-orange { background: #FFF7ED !important; color: #C2410C !important; border: 1px solid #EA580C !important; border-radius: 6px !important; }
+    .badge-slate { background: #EFF6FF !important; color: #1D4ED8 !important; border: 1px solid #2563EB !important; border-radius: 6px !important; }
+    .badge-blue { background: #EFF6FF; color: #1D4ED8; border: 1px solid #93C5FD; border-radius: 6px; }
+
+    .count-pill {
+      flex-shrink: 0;
+      white-space: nowrap;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      line-height: 1.2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    svg { stroke-width: 1.75; }
+
+    body > .max-w-md.mx-auto {
+      padding-top: 0 !important;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
+    }
+
+    nav[aria-label="Navigasi utama"] {
+      position: fixed !important;
+      bottom: 0 !important; left: 0 !important; right: 0 !important;
+      height: calc(64px + env(safe-area-inset-bottom)) !important;
+      padding: 0 8px env(safe-area-inset-bottom) 8px !important;
+      background: #FFFFFF !important;
+      border-top: 1px solid #E2E8F0 !important;
+      z-index: 30 !important;
+    }
+    nav[aria-label="Navigasi utama"] > button {
+      border-radius: 0 !important;
+      background: transparent !important;
+      min-height: 60px !important;
+      position: relative;
+      color: #64748B !important;
+    }
+    nav[aria-label="Navigasi utama"] > button.nav-active { color: #EA580C !important; }
+    nav[aria-label="Navigasi utama"] > button.nav-active::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 20%; right: 20%;
+      height: 2px;
+      background: #EA580C;
+    }
+
+    .mia-seg-rail {
+      background: #F1F5F9;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 3px;
+    }
+    .mia-seg-btn {
+      border-radius: 7px;
+      transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+    }
+    .mia-seg-btn.is-active {
+      background: #EA580C;
+      color: #FFFFFF;
+      font-weight: 700;
+      box-shadow: 0 1px 2px rgba(234, 88, 12, 0.25);
+    }
+    .mia-seg-btn.is-idle {
+      background: transparent;
+      color: #64748B;
+      font-weight: 600;
+    }
+
+    /* Peta Tahap 2x5 bersih TANPA nomor di atasnya */
+    .stage-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 32px;
+      padding: 4px 2px;
+      border-radius: 7px;
+      border: 1px solid #E2E8F0;
+      background: #F8FAFC;
+      color: #475569;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: all 140ms ease;
+    }
+    .stage-cell.done {
+      background: #ECFDF5;
+      border-color: #A7F3D0;
+      color: #047857;
+    }
+    .stage-cell.current {
+      background: #FFF7ED;
+      border-color: #EA580C;
+      color: #C2410C;
+      font-weight: 700;
+      box-shadow: 0 0 0 1px rgba(234, 88, 12, 0.14);
+    }
+
+    .text-ink-900 { color: #0F172A !important; }
+    .text-ink-700, .text-ink-600 { color: #475569 !important; }
+    .text-ink-500 { color: #64748B !important; }
+  </style>
+
+  <style id="mia-pro-theme">
+    /* === MIA v4 Precision Industrial Minimalist — Canonical Pro Theme === */
+    :root {
+      --mia-bg: #F5F7FA;
+      --mia-surface: #FFFFFF;
+      --mia-subtle: #F8FAFC;
+      --mia-rail: #F1F5F9;
+      --mia-border: #E2E8F0;
+      --mia-border-strong: #CBD5E1;
+      --mia-text: #1E293B;
+      --mia-text-2: #334155;
+      --mia-muted: #64748B;
+      --mia-orange: #EA580C;
+      --mia-orange-hover: #C2410C;
+      --mia-orange-soft: #FFF7ED;
+      --mia-orange-border: #FDBA74;
+    }
+
+    html, body {
+      background: var(--mia-bg) !important;
+      color: var(--mia-text) !important;
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+    }
+
+    .font-mono, code, pre, .tabular-nums, .count-pill {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Docked crisp header — no floating blur gap */
+    header {
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 30 !important;
+      background: var(--mia-surface) !important;
+      border: 0 !important;
+      border-bottom: 1px solid var(--mia-border) !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      margin-top: 0 !important;
+    }
+
+    /* Crisp flat cards */
+    .mia-card {
+      background: var(--mia-surface) !important;
+      border: 1px solid var(--mia-border) !important;
+      border-radius: 12px !important;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+    }
+
+    /* Primary CTA & Secondary Buttons */
+    .mia-btn-primary {
+      background: var(--mia-orange) !important;
+      color: #FFFFFF !important;
+      border: 1px solid var(--mia-orange) !important;
+      border-radius: 8px !important;
+      box-shadow: 0 1px 2px rgba(234, 88, 12, 0.18) !important;
+      font-weight: 600 !important;
+      transition: background 0.15s ease, transform 0.1s ease !important;
+    }
+    .mia-btn-primary:active {
+      background: var(--mia-orange-hover) !important;
+      transform: scale(0.99);
+    }
+
+    /* Segmented control rail */
+    .mia-seg-rail {
+      background: var(--mia-rail) !important;
+      border: 1px solid var(--mia-border) !important;
+      border-radius: 10px !important;
+      padding: 3px !important;
+      box-shadow: none !important;
+    }
+    .mia-seg-btn {
+      border-radius: 7px !important;
+      font-weight: 600 !important;
+      color: #475569 !important;
+      border: 1px solid transparent !important;
+      background: transparent !important;
+      transition: background 0.15s ease, color 0.15s ease !important;
+    }
+    .mia-seg-btn.is-active {
+      background: var(--mia-orange) !important;
+      color: #FFFFFF !important;
+      font-weight: 700 !important;
+      border-color: var(--mia-orange) !important;
+      box-shadow: 0 1px 2px rgba(234, 88, 12, 0.25) !important;
+    }
+
+    /* Clean inputs */
+    input[type="text"], input[type="number"], input[type="search"], select, textarea {
+      border: 1px solid var(--mia-border-strong) !important;
+      border-radius: 8px !important;
+      background: var(--mia-surface) !important;
+      color: var(--mia-text) !important;
+      box-shadow: none !important;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none !important;
+      border-color: var(--mia-orange) !important;
+      box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.14) !important;
+    }
+
+    /* Semantic badges — crisp 6px radius */
+    .badge-orange { background: #FFF7ED !important; color: #C2410C !important; border: 1px solid #FDBA74 !important; border-radius: 6px !important; }
+    .badge-green  { background: #ECFDF5 !important; color: #047857 !important; border: 1px solid #6EE7B7 !important; border-radius: 6px !important; }
+    .badge-yellow,
+    .badge-amber  { background: #FFFBEB !important; color: #B45309 !important; border: 1px solid #FCD34D !important; border-radius: 6px !important; }
+    .badge-red    { background: #FEF2F2 !important; color: #B91C1C !important; border: 1px solid #FECACA !important; border-radius: 6px !important; }
+    .badge-blue   { background: #EFF6FF !important; color: #1D4ED8 !important; border: 1px solid #93C5FD !important; border-radius: 6px !important; }
+    .badge-slate  { background: #F1F5F9 !important; color: #475569 !important; border: 1px solid #CBD5E1 !important; border-radius: 6px !important; }
+
+    /* Docked flat bottom nav */
+    nav[aria-label="Navigasi utama"] {
+      position: fixed !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      height: calc(64px + env(safe-area-inset-bottom)) !important;
+      padding: 0 8px env(safe-area-inset-bottom) 8px !important;
+      background: var(--mia-surface) !important;
+      border-top: 1px solid var(--mia-border) !important;
+      box-shadow: none !important;
+      z-index: 30 !important;
+    }
+    nav[aria-label="Navigasi utama"] > button {
+      color: var(--mia-muted) !important;
+      min-height: 48px !important;
+      background: transparent !important;
+      border-radius: 8px !important;
+    }
+    nav[aria-label="Navigasi utama"] > button.nav-active {
+      color: var(--mia-orange) !important;
+      font-weight: 700 !important;
+    }
+    nav[aria-label="Navigasi utama"] svg {
+      stroke-width: 1.75 !important;
+    }
+
+    /* Clean shadows & hairline polish */
+    .shadow-sm, .shadow, .shadow-md {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+    }
+  </style>
+<style id="mia-design-system-v5">
+  
+  /* === KITAB DESAIN RESMI MIA-APP (20 POIN — ZERO-BLACK LIGHT MODE) === */
+  :root {
+    --mia-bg: #F4F6F9;
+    --mia-surface: #FFFFFF;
+    --mia-subtle: #F8FAFC;
+    --mia-rail: #F1F5F9;
+    --mia-border: #EAEEF4;
+    --mia-border-input: #DDE3EC;
+    --mia-border-strong: #CBD5E1;
+    --mia-text: #1E293B;
+    --mia-text-2: #334155;
+    --mia-text-3: #475569;
+    --mia-muted: #64748B;
+    --mia-ph: #94A3B8;
+    --mia-orange: #EA580C;
+    --mia-orange-hover: #C2410C;
+    --mia-orange-soft: #FFF7ED;
+    --mia-orange-border: #FED7AA;
+    --mia-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.025), 0 4px 14px rgba(15, 23, 42, 0.02);
+    --mia-shadow-seg: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 1px rgba(15, 23, 42, 0.04);
+    --mia-shadow-cta: 0 2px 6px rgba(234, 88, 12, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  html, body {
+    background: var(--mia-bg) !important;
+    color: var(--mia-text) !important;
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: 0;
+    font-feature-settings: 'cv01', 'ss01';
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  .font-mono, code, pre {
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 6. Cards: Crisp white, hairline border, soft ambient lift */
+  .mia-card {
+    background: var(--mia-surface) !important;
+    border: 1px solid var(--mia-border) !important;
+    border-radius: 14px !important;
+    box-shadow: var(--mia-shadow-card) !important;
+  }
+
+  /* 9. Buttons: Flagship gradient orange CTA */
+  .mia-btn-primary {
+    background: linear-gradient(180deg, #F97316 0%, #EA580C 100%) !important;
+    border: 1px solid #C2410C !important;
+    border-radius: 11px !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    box-shadow: var(--mia-shadow-cta) !important;
+    transition: transform 120ms ease, filter 120ms ease !important;
+  }
+  .mia-btn-primary:active {
+    transform: scale(0.985);
+    filter: brightness(0.96);
+  }
+
+  /* 10. Segmented Control: Pure white elevated pill, ZERO orange border */
+  .mia-seg-rail {
+    background: var(--mia-rail) !important;
+    border: 1px solid var(--mia-border) !important;
+    border-radius: 12px !important;
+    padding: 3px !important;
+  }
+  .mia-seg-btn {
+    border: 0 !important;
+    border-color: transparent !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+    transition: all 150ms cubic-bezier(.2,.8,.2,1) !important;
+  }
+  .mia-seg-btn.is-active {
+    background: #FFFFFF !important;
+    border: 0 !important;
+    color: var(--mia-text) !important;
+    font-weight: 700 !important;
+    box-shadow: var(--mia-shadow-seg) !important;
+  }
+  .mia-seg-btn.is-idle {
+    background: transparent !important;
+    border: 0 !important;
+    color: var(--mia-muted) !important;
+    font-weight: 600 !important;
+  }
+
+  /* 19. Borderless Soft-Tint Badges & Labels (zero noisy 4-sided colored borders) */
+  .badge-orange { background: #FFF7ED !important; color: #C2410C !important; border: 0 !important; border-radius: 6px !important; }
+  .badge-green  { background: #ECFDF5 !important; color: #047857 !important; border: 0 !important; border-radius: 6px !important; }
+  .badge-yellow { background: #FFFBEB !important; color: #92400E !important; border: 0 !important; border-radius: 6px !important; }
+  .badge-red    { background: #FEF2F2 !important; color: #B91C1C !important; border: 0 !important; border-radius: 6px !important; }
+  .badge-slate  { background: #F1F5F9 !important; color: #475569 !important; border: 0 !important; border-radius: 6px !important; }
+
+  /* 15. Clean text colors without harsh pure black */
+  .text-ink-900 { color: #1E293B !important; }
+  .text-ink-800 { color: #334155 !important; }
+  .text-ink-700, .text-ink-600 { color: #475569 !important; }
+  .text-ink-500 { color: #64748B !important; }
+
+  /* 16. Sticky flat white header */
+  header {
+    background: #FFFFFF !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* 17. Docked flat 64px bottom navigation */
+  nav[aria-label="Navigasi utama"] {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+    border-top: 1px solid #E2E8F0 !important;
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+    height: calc(64px + env(safe-area-inset-bottom)) !important;
+    padding: 0 8px env(safe-area-inset-bottom) 8px !important;
+    z-index: 30 !important;
+  }
+  nav[aria-label="Navigasi utama"] > button {
+    border-radius: 0 !important;
+    background: transparent !important;
+    min-height: 60px !important;
+  }
+
+  /* 18. Clean white inputs, selects & search fields */
+  input[type="text"], input[type="search"], input[type="number"], textarea, select {
+    border-color: var(--mia-border-input);
+    border-radius: 10px;
+  }
+  input[type="text"]:focus, input[type="search"]:focus, input[type="number"]:focus, textarea:focus, select:focus {
+    border-color: var(--mia-orange) !important;
+    box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.10) !important;
+    outline: none;
+  }
+
+  /* 1. Toast light mode (ZERO black toast) */
+  #toast, .mia-toast {
+    background: #FFFFFF !important;
+    color: #1E293B !important;
+    border: 1px solid #FED7AA !important;
+    box-shadow: 0 6px 22px rgba(30, 41, 59, 0.10) !important;
+  }
+
+  /* Clean modal backdrop softness */
+  #kamusModal {
+    background: #F4F6F9 !important;
+  }
+
+  /* Outfit heading tuning */
+  h1, h2, h3, h4 {
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+    letter-spacing: -0.015em;
+  }
+  .font-extrabold {
+    font-weight: 700 !important;
+  }
+
+  /* Outfit micro-polish v5.1 */
+  h1, h2 {
+    font-weight: 700 !important;
+    letter-spacing: -0.015em;
+  }
+  h3, h4 {
+    font-weight: 600 !important;
+    letter-spacing: -0.005em;
+  }
+  p, li, .mia-callout {
+    line-height: 1.5;
+  }
+  /* Soften tiny uppercase/micro labels & badges so rounded Outfit stays crisp */
+  .text-\[10px\], .text-\[10\.5px\], .text-\[11px\], .text-xs {
+    letter-spacing: 0.005em;
+  }
+  .text-\[10px\].font-bold, .text-\[10\.5px\].font-bold, .text-\[11px\].font-bold,
+  .badge-orange, .badge-green, .badge-amber, .badge-red, .badge-neutral,
+  .mia-badge, nav.fixed button, nav.sticky button {
+    font-weight: 600 !important;
+  }
+  .uppercase.tracking-wider, .uppercase.tracking-widest {
+    letter-spacing: 0.04em !important;
+    font-weight: 600 !important;
+  }
+  /* Consistent thumb-friendly touch targets for inputs & custom picker triggers */
+  .mia-picker-trigger {
+    min-height: 44px !important;
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+  }
+  input[type="text"], input[type="number"], input[type="search"], textarea {
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+
+  /* Signature Left-Accent Strip (MIA Modern Accent Bar) */
+  .mia-accent-strip {
+    position: relative;
+    overflow: hidden;
+  }
+  .mia-accent-strip::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3.5px;
+    background: var(--mia-accent-bar, #EA580C);
+  }
+  .mia-accent-orange { --mia-accent-bar: #EA580C; }
+  .mia-accent-amber  { --mia-accent-bar: #D97706; }
+  .mia-accent-green  { --mia-accent-bar: #10B981; }
+  .mia-accent-red    { --mia-accent-bar: #DC2626; }
+  .mia-accent-slate  { --mia-accent-bar: #94A3B8; }
+</style>
+</head>
+<body class="min-h-screen">
+  <div class="max-w-md mx-auto px-4 pt-0 pb-[124px] space-y-3.5">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-20 -mx-4 px-4 py-2.5 bg-white border-b border-[#E2E8F0] flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-white border border-[#E2E8F0] flex items-center justify-center overflow-hidden p-1 shrink-0">
+          <img src="data:image/png;base64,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" alt="Logo MIA" class="w-full h-full object-contain" />
+        </div>
+        <div class="flex items-center gap-2 min-w-0">
+          <img src="data:image/png;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCACyAVADASIAAhEBAxEB/8QAHQAAAQMFAQAAAAAAAAAAAAAAAAEHCAIEBQYJA//EAFYQAAEDAwIEAgUFCA0KBAcAAAEAAgMEBQYHEQgSITFBURMiYXGBFDJCsrMVFiNSVGR0kRckJjM2Q2NygpKhscIJGCUoNERTYmXhNXWEwVVWc4OU0fH/xAAbAQEBAAIDAQAAAAAAAAAAAAAAAQIDBAYHBf/EADIRAAICAQIEBAUDBAMBAAAAAAABAgMRBCEFEjFBBhNRcSJhgZGhFDLRI7HB4UNT8PH/2gAMAwEAAhEDEQA/AJlJEqRACVAQeiAEJN0IBUIQgBCEIAQhCAEIQgBCEm6AVCNkhCAVCQFVbIBEIPRIgFQkSoAQhCAEIQgBCTdAQAlQhACEIQAhCEAIQhACEIQAhCEAI2SKodkBpWqOpmL6cUdJPkM83pKx5ZTwQR88j9hu47eQ803U3FRp03oKS+O/9J/3TeceztspxIb/AO61X97VGzfcoCbdr4odNaupEVQbrRNJA9JNSnlHv2KeHG8gsuR2uO5WK5U9wpH9pIXhwHsPkfYVzEPTqtt0qz+/aeZLDdrPUPMBcBV0bnfg6lniCPB3kUB0hQsFgeWWjNMXpMgss4lpahu+x+dG7xY4eBBWcHVACVCEAIQhAIlaUhUfOKPWk4rTvxDFqpv3dnZ+2ahnX5HGf8Z8PLugHG1A1gwLCag0l4vDX1gHWmpm+lkHvA7fFaK/im05adhT3s/+k/7qF8s0k8r5pZHySyOLnve4uc4nuST3KocFMgm1R8UOm080cTm3iEPcGl76T1W7+J69k90MsdRTxzwvD45Gh7HDs5pG4K5YVBLYXEd9iunWDnfDbLv+QQfZtVBrOq+q+K6a/IWZA+qdNW83oYqeLneQ3u4jwHUfrWit4qNOj0FLfP8A8T/um047Gb55jrj/APDp/tGKO3ZATZj4otOXva10F6aCdiTSdB/anksF1oL7ZaS8WucT0dXEJYZB9JpXMMPAIK6C8MzubQzFTv8A7n/iKAcVKgpEAqEiVAC07UPUzC8EgDsjvUFNMRuynaeeV3uaOqtNdc9g080+rb0eV9a4ehooifnyu7fAd1zyvdzuF6u9RdrtVyVdfUPL5ZpDuST4DyA8AgJmt4q9ODV+i+T3r0P/ABvkvT9W6c/T/UTDs6g9Jjl5gqpGjd8BPLKz3tPVc2APFZHHr1c7Bd6e7Wisko62ncHRSxnYj2HzHsQHUTZIVoGhWodNqLglNdwWMr4vwNdC0/MlHc+49wt+CAVCEIAQhCAEIQgBCEIAQhCAEISFARA49QXZdiXso6r6wUcOyklx59MsxP8AQ6r6wUbUAe9L2SBUOcoBzNBNWK7TTJ+ad0k9grHBtwpx15PKZg/GHj5hT7styobvaqa526pjqaSqjEsMsZ3a9pG4IXLUlPtwr6xuwu6xYjkNSfverJdqeZ53FFK4/wBkbj+oqgm8lVMbmvYHsIc0jcEHcEKoIASJVous2pFo01xSS7V5E1XLvHRUjT688m3Qe4dyfAIDX+I7Vul06x75Fb3xzZFXMIpYT1ETexlf7B4eZUEK6rqq6tnrq2okqaqokMs00h3dI89yVfZfkV2yzIqy/wB7qTUVtW/mefosHgxo8GgdliQUBUHKoOXkSgOUBXKwOieP+VdN8LHJiNnHlQwfZtXMkO9R/wDNXTnER+5O0foMH2bVQRQ46n/u9x0f9On+0Yo7uUheO31c9xw+dun+0Yo7lyAHLoLwxdNC8V3/ACP/ABFc+2HdwXQfhpG2hmK/of8AiKgHHKFSqgqBEhdyjcqtNdxKZ8MB04q6qmkaLpW701C3frzuHzvgNygIx8W+oH33ahus1DPz2uyEwt5T6sk5+e74dkzG26893FznSPc97iXPeTuXOJ3JPvKUOQFRVJKXwRsFAOnwx6gvwTUOFtVMW2e5ltPWgnowk+pJ8CugMT2SRNkY4Oa4AgjsR5rlXvspt8IWpn32YicZuk/NeLO0NBces0H0Xe0jsVQP1uhIEqAEIQgBCEIAQhCAEIQgBCEICIHHudsrxMfmlV9YKNocpI8fH8K8T/RKr6wUaSeqArc7yVBck5k6WSaUz/sG4xqZYYZZWS0f+mYG7uLSJHATgeXQBw+KgGtJSd+/bySD3oJ2QEueEXWUVcUGn+T1RNTG3ltdVI799aP4lxP0h4eY6KUAC5U09RLTzxz08j4pY3B8cjDs5jh1BB8CFOLhx1uosvxSeiyWshpr3aKcyVcjyGtnhaP34f4h5qgdfOsotGG4zWZBfKlsFJTM5j+M8+DWjxJPQBc9dWs8u2ouXz365kxxDeOjpd9200W/Rv8AOPcn/wDS2HiI1brNS8nMdHI+LHKF5FDD29MexmcPM+A8B7014coBd9koKoJWWxGwXXKMgpLFZqZ1RW1cgZGwdh5uJ8AB1JQGMKTdbhq9iUWEZxVY1HUOqHUcEHpZT9ORzN3EeQ37e5af0QCPeQx3uXUHDTviVnP5jB9m1cvJerHe5dQcN6YjZx+YwfZtRAihx5bff3jf/l8/2jFHNSK48D+7zHP/AC6f7RijoSqCprtiuhXDQebQvFP0L/EVzx7ldDOGXpoVin6F/iKgHI2R2S+CD1VBS57WMc9xAAG5JUA+J7Pvv51GnbSTc9qtRdS0gB6PcD67/ienwUmuLHP3YVpxNSUEwZd7tvS0ux6sBHrv+A/tUDGnlAHU7efigBwVJKq33WcwLFa/M8tt2OW4H01bKGF3hGzu5x9wUA4ukmjFdmuleQ5SA9lUwFtoZ12lczq8nzB7BM8S4Oc17DG9ri17HDYtcDsQfcV1AxHHqDGcZoLDbYmx0lHA2JgA77DqT7SeqhTxf6fMxLUEX23RBltvhMha3tHOPnD3HumcBJsZMlbJpfltdg+c27JKFzv2vJtPGO0sJ+c0/BaylB67qg6lY3d6G/WOjvFtmbNS1cTZY3A77gj+9ZAqJfBRqUIppdPbrUeq/ee2l58fpxj+8KWQ6oCpCEIAQhCAEIQgBCEIAQhIgIfcfR/dXiX6JVfWCjTupL8fY/dTiR/NKr6wUZSeqAqaCXge0LoPwvUsM3DvilNURtlilt7mvY4bhwMj9wQufEJ/Cs966GcLb99AcQ2/Ij9o9RAitxPaRyadZALraYnOxu4yH0BH+6SHr6I/8p+ifgmZ33XUHNcbtWX4zW4/e6ZtRRVkZY9p7jycD4EHqCuc+rOBXfTjMqnHro1z4uslFVberUw79HD2jsR5qg1dVxySM5vRyPZzsLHcriOZp6Fp27g+S8QVWD0UAHogOQ7qqT5oD1gZLPOyGGN0ssjgxjGDdznE7AAeanlwxaSw6f40263eBrskuDA6dxG5pmHqIh7fM+fTwTecH+i5p2U+oeU0v4Zw57TSyN+YP+M4eZ+j+vyUqCPJUHP/AIsXj9nrIWj8Sm+oU1JKc7ixBHEBkW/4lP8AZpr0AknzHe5dQ8O/gnaP0GD7Nq5dyH1T7l1Fwz+CVn/QYPs2oCJXHoeXPcb9tun+0Yo58ykZx8A/f3jR/wCnz/aMUcN9kB6MPrLolw1gfsGYp+gj6xXOtjhzLopw0nfQzFD+Yj6xUA4ZXnPKyGF8sjg1jGlziewAXsmK4xNQH4np8bJbZ+S7XreCMtPrRxfxj/1dPeVQRe4iNQH6gal1tdDKXWuhJpKAb9C1p9Z/9I/2AJut15MaGNDR2A2CUk7dFAegeN1MXgkwIW+w1Gc3CDaprwYaHmHVsI7uH84/2BRf0nwysz3PLbjdK1wjnk56mQD97hb1e79XT4rpTZbbS2m1Utsoomw01LE2KJgGwDWjYIge1ZVRUlLJUTPDI42lznHwAUXdYHjUOK4R1HqxvG1ET/F8vzT8SnZ1wv3oqOOwU0m0k456gg9meXxTRjYdPBed+K+NzhqI0USxyPL9+32PQvDHBYPTSvuX71he3+yKVZDNSVc1JUsMc8LzHI0+DgvEuKc7XfHPk9bFklLH+Cm2iq9h2d9F3x7Jr/eu7cM18NfpoXx79fk+6OlcQ0U9FqJUS7fldi8stzrbNeaO722UxVlHM2aF4O2zge3x7LpNpBmlDnuCW/IaNwDpmctRHv1ilHzmn4rmd0T68IWpTcQzUY/cp+S03l4Zu4+rFP8ARd7Aey55widSFSHcw3HiqkAIQhACEIQAhCEAiVCEBD3j8O2UYlv+S1X97VGQnZSZ/wAoF/CnER+a1X97VGIlRg9Y3D0jd/NdDuFfY8P+HkfkTvtHrnaOpG3muhvCjv8A5vuIb/kTvtHogOlsm+120xtmp2HSWuoLae4wby2+r23MMm3j5tPYhOD1SgKg5YZFZbljt7rLJeKZ1NX0UpinjPgR2I8wR1B8lYF2y6A6/aHWbU2Nlyp6gWu/wR8kdWGczZm+DJB4jyPcKKN/4eNWLVXGBuOfdKPfZs9HO1zXfrIIQDVknwT6cKWj8mc3xuTX+nd97dBL6jHDb5ZMOvL/ADB4+fZZbTLhZyq610NRmkkdmtoIdJDHIJKiQfijbo337lTFx+y23H7LSWaz0sdLQ0kYihiYNg1o/wDfxJ8SgL2JrI42xxta1jQA1oGwA8l6eCpAQegQHPri0I/Z9yHz5Kb7NNTzJ0+LUEa/5Cf5Om+oU1KgCV3qldScN/gnaNvyGD7Nq5aSAuYdl1Lw71cUtAP5FD9m1ECJ/HuP3bY0f+nz/XYo1O7KSfHw8ffvjQ/6fP8AXYo1FGClztuq6K8MZ30JxQ/mQ/vK51Fu52C6LcMrS3QnEx+Yj+8ogOJV1EVJSSVM7wyKJhe9xPQADclc5ddc5lz/AFGuF7DyaKNxp6FvgIWnv/SO5UmeNPUQ43hUWKW6o5Lle92PLT60dOPnn2b9vioT8w26DYDsFQK4Aqgkg+xBet90HwSXULUSgsvKfkUbhUV7/BsLT1HvcenxUBJ/grwD7gYU/LrjT8txvIBh5h1jpx83+sev6k+uQXWms1oqLjVPDYoWFx9vkFc0dLBR0kVLTRtighYGRsaNg1oGwATQa434VVdFYaeTeGAiSo2Pd3g34d183i/EI8P0srn16L3PqcG4c+IauNXbq/b/ANsaDeLrUXe51Fxqj+FnfzbfijwHwCsXS7JJNgvB3VeLTk7Zuc3ls9pqqjCKjFYSPK80dPd7XUW6raHQzsLHA+Hkfgoz3u3VNnu1TbKppEtO8t3P0m+DviFJou2KbrWrHfltujyClZvPSDkqAB1dEfH4Fdt8J8T/AE2o/TTfwz/D/wB9PsdT8XcJ8/T/AKmC+KHX5r/Qz25RzPBDmPLHtILXA9QR2KXZUnuvTjy46EcLmojc+05pvlUoN3toFNWtJ6kgeq/3EJ2yudHDjn8mn2o1JXTSEWysIpq9u/TkJ6P/AKJXROnniqKeOeF7ZI5GhzHNO4II3BVB6ISBKgBCEIAQhCAEhSpEBDj/ACgDtsuxAH8jqvrBRn236qc/FDotfNULnZLhZLpQUklvilieyqa7ZweQdwR7k0MXCVnQHrX7H/1SKAjzCAZWg+a6IcLAA4f8P2/IT9o9R8h4SM0dMwS5HYooy4cz2xyOLR5geJUsdPMZpMMwu1YvQyyTU9upxC2ST5z/ABLj7ySUQM+jdIhUCnqqdkqCgFb2SlU9koKAQpCd0pCNkBz14uJP9YDIB/JU31CmrB3CmdxE8OdfnuYuyrG7xS0dXURsjq4KtrixxbuA5pHY7HYhNvBwk56Pn36wfqkQEfGdd/cupOKjbF7WPKih+o1RCj4S8252h9/sTW7jmIbJvspjWqmNFaqSiLw8wQMiLgNt+VoG/wDYgIb8fhIz3Gf0Cf67FHEEqcnE3olfNUL3aLpZrtQUbqGCSF7KlrjzcxadwR/NTRf5o2d//Mdh/qyKMEfYerwuiXD5UwUWgWM1VQ9scMVtD3ucdgANySo5R8JWdNP8IbD/AFZE/F704ys6A0OnVivNDTVzKZtLVVUjXcro/phu3Xr2RAhdrZmM2e6k3TInPLqUvMFC0/QgYdm/rO5+K0vdSQfwk5vtsL/YOg2HqyLxHCLnRO5yKw7fzZEBHQnZT04PtPTh2nTLvXwcl3vW08vMPWji/i2fq6/FN3p5wmV9DlFJX5bfaCpt1NI2U01JG7eYg7hri7s3fupYRsbHG1jGhrWjYAdgEBiM2v0OP49U3CRw52t5Ymn6Tz2CjZVVctVUS1NRIXzSuL3uJ7kp7dUsRvuVT0sdFXU0FJBu7kkB3c/z6exaazR6/wDjdLeP6Ll0TxLo+IcQvUKq3yR6fN+p6H4Y1XDdBpua21KcuvXZdl0+o3EsnVUB+6cl2jd+J/8AFbf/AFXKtujN7263Wg/qOXXF4b4j/wBX9jtC8R8KX/Mvz/A2EjlTII5oHwzND4pGlr2nxB7hOg/Ri9ntdbf/AFHKh2i99A6Xe3/1HLOPh3iUXlVv7oS8RcJnFxlcsP3/AIIW5tZXY/kNRb+piB54HH6UZ7fq7LBb7lTB1E4bb/ktDEYLzbIq2nd+Ckcx2xae7T7FoY4RtQN+t/sG3/3F6fw+y+eni744n3/n6nkfE6aKdTKOnlzQ7Nf2+hH0HZTX4L9TDkuMPw+7VHNdLS0egc4+tLT+HvLeybOPhIznl9a/2Df3SLY9NeHHUXCc4tuS0GR2PmpZR6VgEg9JEfnNPvC5hwCWZQk8NilVAIQhACEIQAhIqggKeVHUFNPxB6vy6WuszYrELqbiZRsakRcnIAfI777re8Aym3Znh1uyW2O/a9bCJOUncxu7OYfaDuEBngUhI3TCaycRNHguoEeJ0Nl+60rGRfK5RUiMQvkcA1nY7nY7lPtBIJYWP7FzQ7b3jdAe26TqUnTxOyr8EAgHmlWhUeb102pUuMPo6cU7JHMEoceY7MDvd4rei4HxXG02rr1Kk63+1tP3Ry9XortI4q1fuSkvZ9BShDNitZz7NKHEIaZ9XTVE7qhxawRAeA36krO++uit2WPCRr02mt1VqqpjmT7Gzo3VvRVLauigqmAtbNG2QA9wCAf/AHXqSPNbU01lGmUXF4YpStOxWOyOsloLDW1sHKZYYXPZv23AWhYNmd9u+DX281gpvlVEwugDGEN+YT1Hj1XEv11VNqql1ab+i6nP03DLtRRK+GOVNR+r2Q5zj5JE32FZZfbxgl0u76aGor6Z7hDHG0gO2aCBt8VmtNLnfbvYn1N+pfQTiUtYeQs527d+U9vJY0cQqvcFBP4llbdjPU8Kv00bHNr4HyvffL9DaWoISDuqlzj5hQgdFU7ZUoBSd1UOyoBG/dVghACNlrWdZhQ4nDTyVdPUTGocWsEQHh57rN22sZXW+nrI2uayaNsgDu4BHitEdTVO2VUX8S6r3ORPSXQpjdKOIy6P1wXBCRVg9Eymruvtr0/zqmxmSyz3DeNklVURTtaKcOdsNwR1O3Vbzjj0BVrwo54qqkiqoHh0UrA9jh4gjcL0JA7lAVEoJ3CpStIJ7hAIASl5Smt1W1Yq8KznHsapsUr7o26vAfUxb8rATtsOnUjue3ROmHDlBPT3oBeyQlUvcNt9+gWqYhqHiWV3252SxXVlXXWx3LVxNY4ejO+3cjY9fJAbWqgqR3Vfh0QCIVJKqYQR0O6AELUcr1GxPGsqtmMXa5egutz/ANlhEbnc+527gbDr5rbGncICpG6RyAgIucdMEU150+in5jDNXywyhp2PI4sB2+BKwmjecP0Zvuf6fZM8iG2NluNsL3bCYgdGt/ngtPv3WW47J2svunjS9rdq+R3U7fTjWwcSehFbqXkViv8AYZ6Smn5W01zMx5SYOhEjfN7RuNvaEBF3IbPd6uxWHUK+SvfXZVe55dj/AMNjmnm+J6D2NUi9Xsry7TjXnFLtNfbg/EbrHCyWiL94GEAMkAB8erX/AAKwvGXabdjVq02sdtZHT0dDO6GFm4GzWhg/We/vKdHipw45dohUy00Dpbhao2V1NyDdx5WjnaPe3dAa5xS53kkWXYngGD3eoobncp2y1E1K4F/o3HlY347l3uapC2+F9NQQU8k76h8UTWGV/wA55AALj7TtuohcKNBcNQdXZ88vTWzxWO2wUsLyOhlDOSP4hu7t/MqYh2DenkgGTopP9YCRo/KX/ZBWdyuGX1+p9xs1lvFTG6SR8bGPk/BxM5AS4DwI6kL0trg7iKmbzNJ+USdN+o/BBXmLco19rm7t3Dpj3/kwugxjKSUFJrmuaeHjY9Ok41vzHFScdOmsrKyWVfUZdp/ktCK29TXCGfZzmukLmSN3AcNj1B6jqvPXqhucN1huFRcPT0NS79rU5cd4iG9enhusnxEPYy8WLmc0EtkA3O30mJeIGKZ1nsdQGuMTXlrneAJZ03V1lDjTq9PluMHFrd9+v0Jw69zv0WpcUpWKabwlnHT6/wDwvbLLfsDwSuvN4ugurqhkP3PiLnbR7t2DTv4dR28lrNtospyC2fd2pzqGjqZA58VO6q5D0J6bA7NHsWy3Wsp880wlpLCJZqq1tgMkbmcpc5reob59itExf9jk2tzclpK9tyic4O9G520nlsB2PhsVdXYueupS/p8uU3JpN533XVr0MtDCTruunD+tz4klBSajhY+F4wn3a6m74JlddkGG321XeT0tbSUrz6Uj57NiOu3iD4+KstMmhmlmT/8A0XfZlXmDQY+/FMgutms9fb/2o+Jz6ib0jHjYn1T8OqxunFRH+xTlTg5pDYXdQf5MrKuVjnS7Jcz5J779MPHXBouhWo6hUw5V5le22zys9G1+T106rqij0oySopZnwzRF7mPadi0+jHULJYTmVdRaU3C93CqkrauKpdHCZnbkuIbyj3blYDBXNOjmUvDmkbvG+/T97CoxO01V60auMFC3000Vf6VrGnq/lDSQPbssdPdfXGpVZz5Uml88vsbNXptPZK93pY86Kb+WFnf0LvHbTqHktEchhyCaHdxdC18pa2QjwDR0A36dVc6XZDfqvPaqG83Kqe2OCZ0tO9/qMe0gHYeG3VeeCal09jxplnq6Geaopy5sAjIHNuSeVwPUEElY7S2Wa46j3CWoj9FNVQTuezYjkLiOnXyWvTX1ebp3RbKU2/iTb64/n8GWpovdWrWoqjGEU+RpLOPl9PyXDb9kefZDWQ0eQRWS2QE8m8nJu3fYb9d3E7b+xXuKZHfcazeDGrxc23WjqtmxTh/Pyk/NIPfbfoQVpFltuP2bJqq15zR1TY492xyRuc3Y79HdO7SPFbnhVNp/ccyp4bDZbxI+B4kbVOkd6NhHXdwJ6BTRXX2Wxk54s5t8yefblxjBv19GmqqnBVN08mViEcdNpc+c59THXW55nU6qV9osd4qWufI5kUUkn4KMcg3O3s6le1dUZjgOQ0ZuF6lr4p9nPDpC9koB9YbHsevdXeNua7iArBu0kPk8f+Re/ES8MrrIS4DcSDqfa1Zzrs/S3apTlzRntvtjK7fU0wsjLW6fQuuPJOtN/Cst8r7/AELDWqguouUdyqLh6a31JBpacuJ9EeUb9FvGlFkv1qpJKi63g11NUwxmmiJJ9CNu3VaxrqZGY9Yqjld6JpAe7boCWjbdbppnlNpyGzx0tBM989FBG2oa5hHKdtu/j2X0tFTXDjNrk3lpNb9crf3/AMHyNfdqJ8Cr5Ipxy1JpLZJ7b9m/XubHdK2C3W2oral4jhgjdI9xOwAA3KhTZMSrNYbbqTn8sQkm9IRay4nmBYd9h/QG3xT28Z2YPxvSx9qpJxHXXqUUsYDtncnd5Hw6fFN5p5oprVbcSpGWPUemsVFURicUDY3kMLxuQ7p1Pmu2HRx1+FjMhkOj1KKhxdW2hppahn0tmjdv9nT4JpLbner+q+VXo4fltmxqC2TObS22QD004aSATv3329wVhoDWXbS3iCu+C5FUtqTcIC574WnllkAL2vaD5jcbeatr8zQXP6m9ZBT3y44DfoZnktmf6MTvG/rhg7bkdQCCgHhv+oOoeD8Ps+TZfaKEZPEfQtYx34MknZsjwOg89gtDwav4iLlQWrMLRldjyaCtlb8ptjCxogYT15vxdvZ1CtdK9SKWn0AvcmpNLX5PYYK4UMDzCZHSxu83HwHfcnp2WgZ2NNsQoqHK9H9Ra6G6STse20tmLnMBPUO93bY77oB9tc9QcvxvVvBrFba2npqW5FvyyI07JCSXAENeRuPEdFhNa9T83q9ZGaa4nkFrxWGONpluFc0D0jiN9gT0Hs81rWuNwrbjqzpLX3KIQVlRBDJMwjbZxc0nos1rnddEc11KqMWzVtwsF1oIS37tOHoWE9wzrvzjyJGyA2zBf2fJLLkdlvdXaZqiOn/0Nexyckj/AGtb3G3iUyfDza9TJ9UchZjN8ttNW09S03t8zARUgSetydOnitk4Ta6ut2s15xPG8kqMjxKOnc81Lg70YIHquG/zTv06dCqdBsxx/AtcM4pMnrDQSXCuNPTh0ZPM8ybgHbt3QDs6xz6312Y01jwOOgtFlMAdNd6gtd63iNidxt7B1WsaYaj6jY1rBT6Z6kVdDdzXM3o66maAQT2327g+3qFomoNwoMo4mrjYtTspr7PjlG0ijiZUup4iOXdvUfjdfWWCw2PDIOK/GqbA7hWXCzxVTWNqKipdN6R4aebkc7qWhAbxftTNY7lrzkGAYbWUMwa50dKKinY2OkYACZHO7u28l6YvqJq3p3rFa8N1LuFPd6K7uAjmZG0bcx2D2OG3QHoWleulbG/56mWu3G4il6A9fmhUcVDN+IzTk7/Sb4/ygQGqa/0OoTderFDWXmgkuVRMXWSVkYDaaPn9UP6deqlnprRZTRYhSQZncaa4XpvN8onp27Md16bD3KOXFbcobFr7gd7uDjDQ0zQ+SYtOwAk6+/YeCk3h+TWPLbHHesduMVwoJXOayeIHlJHcdUBl0dEqNkBjrxYbLeHwvu1poq50B5oTUQNkMZ827jp2CvwwNAA7Dsqtvagb+KAxd7x6yXt0DrxaaG4GndzQmpgbJ6M+Y37JqOJDL9QbRGzF8GwyuujrpRPZ90KdnMKZ5PLyhvbfbrueyetUEb//ANQDb8OWn8mnmmdHaq2OJt1qHGpryw77SO+jzePKNh7905CXZCAsmWe1tuJuLbfTCsJJM4jHP2279+yritluirXVsdDTMqnb7zCMB5379e6u0iwVcF2NjusfWT6Y69vT2LO42y3XB8b62hp6l0fzDLGHFvu37L2qKSmqqZ1NU08U0LhsWPaHNPwK90K8kd9upPMnssvbp8i0tdrt1sY9lvooKVryC4RMDeY+1WlbjNgrao1VVaKKWYncvdENz7/NZZCxdNco8risexmtRdGTmpvL75eTx+SUzaM0ggiFOW8vog0Bu3lsrOmslppqSakp7dSxU842liZGA147dR4rJIVdcX2MVbNLCk/uY+kstqpqCWhgt1LHSzfvkTYwGP6bdR4q1udrmpMfqqTGG0tuq3NLoSIRyB/mQs0kWMqYNYSxtjb/AAZx1FilzN53zvun7ruMZS5Jmtqeae64LFcLoxx5K35MA4nwJLRsfeFsOkeKXmmvNXk+QRmCqqA4MidsHesd3OIHbyATpbI2Xy6OD8lsbLLHLl6J4+79Wfb1XiF20zqppjDn2k1np6JN4S+SLC62S03ZjRcrfTVXL830sYJHuK9bXa7fa4TDb6OCmjPdsTA3f3q7HRG6+r5VfPz8qz69z4TvscPL5ny+mdvsY+Kz2uK5OuMVvpmVjt952xgPO/tRdbNarq6J1yt9NVui35DLGHcu/fZZBIr5UMNYWGFfapKXM8rvktquhpKukNJU00U1O4cpjewFpHuXlZrLarO17bZb6ekEm3P6JnLvt5q/Rujrg5c2N/UiusUHBSeH2zsYTJsRxrJJqae/WOguUlKSYHVMIeYz7N+3ZZhjWsaGtAAA2AHgq0izNZrtzwjE7nklPkdfYKCou9Nt6GsfH+FZt22csdf9KNOb9c3XO7YdaKqsc7mdM6DZzj5nbbdbnsl3QGMhx6xw2H7gx2miZauT0fyQQt9Fy+XL2Ws2fSHTO0XRtzt2FWaCra7nbIIN+U+YB6BbzvuhAa/fcNxa+Xeju93sNDW19Ft8mqJouZ8Wx3HKfBWuY6e4VmEsc2TY1brpLGOVkk8XrgeXMNitpQAgMPiWKY5ilCaLHbLRWuBx3cyniDeY+09z8VY3zT3CL1em3u64va6u4sLSKmSAF+47Hfx2Wz7oQGr5fgGF5dLFLkuM226SRDlY+eEFwHluOu3sVVBp/hVBXW6uosXtNPU21nJRyx0zWugHk0jstmRugMJR4pjdDkM+QUlkoYbrUAiarZEBK8Hvu7xVF8xDGb5eKO73ax0NbX0X+zVE0fM+Lrv6p8OqzpQOiAw2V4pjuVUAocis1FdKdruZrKiIO5T5g9x8F741YbPjdpjtNit1Pb6GIksggbysbv36LJ7oQFPN70ocjZGyAUFKqdkqACkS7pEAJUIQAhCEAIQhAIlQhAIlQhAIlQkQCoQhAIhKhACEIQAkSoQCJUIQCFCVIgBCEqARKkSoBEqEIASJUIAQhCARKhCAEIQgBCEIBAlQhACEIQAkQhAKkQhACEIQCoQhACEIQAhCEAIQhAIEqEIAQhCAEiEIBUIQgBCEIAQhCARKhCAEIQgESoQgBCEID//Z" alt="MIA My Intelligent Assistant" class="w-auto object-contain shrink-0" style="height:24px" />
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md badge-orange shrink-0">Prosedur</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="openKamus()" aria-label="Kamus Label dan Simbol" class="w-9 h-9 rounded-lg border border-[#FDBA74] bg-[#FFF7ED] text-[#C2410C] text-[14px] font-bold flex items-center justify-center shrink-0">?</button>
+        <button type="button" onclick="showToast('Kembali ke Beranda.')" class="shrink-0 min-h-[36px] px-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] text-[12px] font-semibold active:scale-[0.98] transition">
+        Ubah Input
+      </button>
+      </div>
+    </header>
+
+    <!-- 4 Sub-Tab Beranda -->
+    <nav aria-label="Sub-tab Beranda" class="mia-seg-rail grid grid-cols-4 gap-1">
+      <button type="button" onclick="showToast('Tab Analisa sudah disetujui dan terkunci.')" class="mia-seg-btn is-idle min-h-[36px] text-[11px]">Analisa</button>
+      <button type="button" onclick="showToast('Tab Info sudah disetujui dan terkunci.')" class="mia-seg-btn is-idle min-h-[36px] text-[11px]">Referensi</button>
+      <button type="button" class="mia-seg-btn is-active min-h-[36px] text-[11px] flex items-center justify-center">Prosedur</button>
+      <button type="button" onclick="showToast('Tab Part akan dibuat setelah Panduan dikunci.')" class="mia-seg-btn is-idle min-h-[36px] text-[11px]">Sparepart</button>
+    </nav>
+
+    <!-- Switcher 3 Contoh Kasus -->
+    <section class="mia-seg-rail grid grid-cols-3 gap-1" aria-label="Contoh kasus">
+      <button type="button" id="caseMotor" onclick="switchCase('motor')" class="mia-seg-btn is-active min-h-[34px] text-[11.5px]">Motor</button>
+      <button type="button" id="caseAdaptor" onclick="switchCase('adaptor')" class="mia-seg-btn is-idle min-h-[34px] text-[11.5px]">Adaptor 19V</button>
+      <button type="button" id="caseKulkas" onclick="switchCase('kulkas')" class="mia-seg-btn is-idle min-h-[34px] text-[11.5px]">Kulkas</button>
+    </section>
+
+    <!-- Ringkasan Unit + Mode Kerja + Peta Tahap Tanpa Nomor -->
+    <section class="rounded-xl mia-card p-3.5 space-y-2.5">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <p id="unitCat" class="text-[11px] font-semibold text-brand-600"></p>
+          <h1 id="unitName" class="text-[15.5px] font-bold text-ink-900 leading-snug"></h1>
+        </div>
+        <span id="unitVerif" class="shrink-0 whitespace-nowrap text-[10.5px] font-semibold px-2.5 py-0.5 rounded-md badge-slate"></span>
+      </div>
+
+
+
+      <!-- Peta Tahap Kerja 2x5 Bersih (tanpa nomor di atas) -->
+      <div class="pt-2 border-t border-[#E2E8F0] space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-ink-500 whitespace-nowrap">Peta Alur Kerja</p>
+          <button type="button" onclick="openWorkMode()" class="shrink-0 whitespace-nowrap min-h-[32px] px-3 rounded-lg mia-btn-primary text-[11.5px] font-semibold inline-flex items-center gap-1.5">
+            <svg class="w-3 h-3 fill-current" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span>Mode Kerja</span>
+          </button>
+        </div>
+        <div id="stagesStrip" class="grid grid-cols-5 gap-1"></div>
+      </div>
+    </section>
+
+    <!-- 4 Fase Alami -->
+    <div class="mia-seg-rail grid grid-cols-4 gap-1" role="tablist" aria-label="Fase panduan kerja">
+      <button type="button" id="fltPrep" onclick="setPhase('prep')" class="mia-seg-btn is-active min-h-[34px] text-[11px] whitespace-nowrap px-1">Persiapan</button>
+      <button type="button" id="fltDisasm" onclick="setPhase('disasm')" class="mia-seg-btn is-idle min-h-[34px] text-[11px] whitespace-nowrap px-1">Bongkar</button>
+      <button type="button" id="fltInspect" onclick="setPhase('inspect')" class="mia-seg-btn is-idle min-h-[34px] text-[11px] whitespace-nowrap px-1">Periksa</button>
+      <button type="button" id="fltVerify" onclick="setPhase('verify')" class="mia-seg-btn is-idle min-h-[34px] text-[11px] whitespace-nowrap px-1">Verifikasi</button>
+    </div>
+
+    <!-- ============ FASE 1: PERSIAPAN (Aman & Siap) ============ -->
+    <div id="phasePrep" class="space-y-3.5">
+      <section class="rounded-xl mia-card p-4 space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-brand-600">Tahap Aman</p>
+            <h2 class="text-[16px] font-bold text-ink-900 leading-snug">Protokol Keselamatan &amp; Diagnosa</h2>
+          </div>
+          <span id="safetyBadge" class="count-pill rounded-md badge-slate">0/2</span>
+        </div>
+        <div id="safetyList" class="space-y-2"></div>
+      </section>
+
+      <section class="rounded-xl mia-card p-4 space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-brand-600">Tahap Siap</p>
+            <h2 class="text-[16px] font-bold text-ink-900 leading-snug">Peralatan, Bahan &amp; Prosedur Aman</h2>
+          </div>
+          <span class="shrink-0 whitespace-nowrap text-[11px] font-medium text-ink-500">Sinkron Katalog</span>
+        </div>
+        <div id="toolsList" class="space-y-2"></div>
+        
+      </section>
+
+      <button type="button" onclick="setPhase('disasm')" class="w-full min-h-[44px] mia-btn-primary text-[13px] font-semibold">
+        Lanjut ke Bongkar &amp; Bersih →
+      </button>
+    </div>
+
+    <!-- ============ FASE 2: BONGKAR (Lepas & Bersih) ============ -->
+    <div id="phaseDisasm" class="space-y-3.5 hidden">
+      <section class="rounded-xl mia-card p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-brand-600">Tahap Lepas</p>
+            <h2 class="text-[16px] font-bold text-ink-900 leading-snug">Langkah Bongkar &amp; Ukuran Pengikat</h2>
+          </div>
+          <span id="disasmBadge" class="count-pill rounded-md badge-slate">0/2</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2">
+          <span class="text-[12px] text-[#475569]">Dilepas: <strong id="removedCount" class="tabular-nums text-[#1E293B]">0/0 pcs</strong></span>
+          <button type="button" onclick="openFastenerModal(null)" class="shrink-0 whitespace-nowrap min-h-[30px] px-2.5 rounded-md border border-[#FDBA74] bg-[#FFF7ED] text-[#C2410C] text-[11px] font-semibold">
+            + Tambah
+          </button>
+        </div>
+
+        <div class="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 space-y-2">
+          <div id="b3RefVideoRow" class="flex items-center gap-2">
+            <button type="button" id="b3YtBtn" onclick="openRefVideoModal()" class="flex-1 min-h-[34px] rounded-lg border border-[#FECACA] bg-white text-[#B91C1C] text-[11.5px] font-semibold flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-[#DC2626] shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>
+              <span>Tonton YouTube</span>
+            </button>
+            <a id="b3TtBtn" href="https://www.tiktok.com/search?q=vario%20160%20throttle%20body" target="_blank" rel="noopener noreferrer" class="flex-1 min-h-[34px] rounded-lg border border-[#CBD5E1] bg-white text-[#1E293B] text-[11.5px] font-semibold flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-[#1E293B] shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M19.6 6.7a4.8 4.8 0 0 1-3.8-4.2V2h-3.4v13.8a2.9 2.9 0 1 1-2-2.8V9.5a6.3 6.3 0 1 0 5.4 6.3V8.9a8.1 8.1 0 0 0 4.7 1.5V7a4.8 4.8 0 0 1-.9-.3Z"/></svg>
+              <span>Cari TikTok</span>
+            </a>
+          </div>
+          <p id="b3YtCaption" class="text-[10.5px] text-[#64748B] leading-snug"></p>
+        </div>
+
+        <div id="disasmList" class="space-y-3"></div>
+      </section>
+
+      <section class="rounded-xl mia-card p-4 space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-brand-600">Tahap Bersih</p>
+            <h2 class="text-[16px] font-bold text-ink-900 leading-snug">Pembersihan Komponen</h2>
+          </div>
+          <span id="cleanBadge" class="count-pill rounded-md badge-slate">0/2</span>
+        </div>
+        <div id="cleanList" class="space-y-2"></div>
+      </section>
+
+      <button type="button" onclick="setPhase('inspect')" class="w-full min-h-[44px] mia-btn-primary text-[13px] font-semibold">
+        Lanjut ke Periksa, Ganti &amp; Pasang →
+      </button>
+    </div>
+
+    <!-- ============ FASE 3: PERIKSA (Periksa, Ganti & Pasang) ============ -->
+    <div id="phaseInspect" class="space-y-3.5 hidden">
+      <section class="rounded-xl mia-card p-4 space-y-2.5">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-brand-600">Tahap Periksa</p>
+          <h2 class="text-[16px] font-bold text-ink-900 leading-snug">Pengukuran &amp; Panduan Alat Ukur</h2>
+            <button type="button" onclick="openKamus()" class="text-[11.5px] font-semibold text-[#EA580C] mt-0.5 inline-flex items-center gap-1">Panduan jenis alat ukur →</button>
+          <p class="text-[12.5px] text-ink-500 mt-0.5">Buka <strong>Cara kalibrasi &amp; titik ukur</strong> bila belum yakin memakai alat ukur pada bagian ini.</p>
+        </div>
+        <div id="specsList" class="space-y-2.5"></div>
+        <button type="button" onclick="showToast('Loop balik aktif: hasil ukur dikirim ke Analisa untuk revisi dugaan.')" class="w-full min-h-[42px] rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] text-ink-900 text-[12.5px] font-semibold flex items-center justify-center gap-1.5 active:scale-[0.99] transition">
+          <svg class="w-4 h-4 text-[#EA580C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          Hasil Ukur Berbeda — Revisi Analisa
+        </button>
+      </section>
+
+      <section class="rounded-xl mia-card p-4 space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-brand-600">Tahap Ganti</p>
+            <h2 class="text-[16px] font-bold text-ink-900 leading-snug">Tindakan Penggantian / Penyetelan</h2>
+          </div>
+          <span id="replaceBadge" class="count-pill rounded-md badge-slate">0/2</span>
+        </div>
+        <div id="replaceList" class="space-y-2"></div>
+      </section>
+
+      <section class="rounded-xl mia-card p-4 space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-brand-600">Tahap Pasang</p>
+            <h2 class="text-[16px] font-bold text-ink-900 leading-snug">Perakitan Ulang &amp; Spesifikasi Torsi</h2>
+          </div>
+          <span id="asmBadge" class="count-pill rounded-md badge-slate">0/3</span>
+        </div>
+        <p class="text-[12px] text-ink-500">Pasang berurutan terbalik dari saat membongkar. Putar baut dengan tangan dulu 2–3 ulir sebelum memakai kunci.</p>
+        <div id="asmList" class="space-y-2"></div>
+        <div class="pt-1 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2">
+            <span class="text-[12px] font-semibold text-[#1E293B]">Checklist Pasang Kembali</span>
+            <strong id="reinstalledCount" class="tabular-nums text-[12px] text-[#EA580C]">0/0 pcs</strong>
+          </div>
+          <div id="reinstallList" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <button type="button" onclick="setPhase('verify')" class="w-full min-h-[44px] mia-btn-primary text-[13px] font-semibold">
+        Lanjut ke Cek, Tes &amp; Catat →
+      </button>
+    </div>
+
+    <!-- ============ FASE 4: VERIFIKASI (Cek, Tes & Catat) ============ -->
+    <div id="phaseVerify" class="space-y-3.5 hidden">
+      <div id="fastenerGateBanner" class="hidden rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] p-3.5 space-y-2">
+        <div class="flex items-start gap-2">
+          <svg class="w-5 h-5 text-[#B91C1C] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <div class="min-w-0">
+            <p class="text-[13px] font-bold text-[#991B1B]">Peringatan Verifikasi Pemasangan</p>
+            <p id="fastenerGateText" class="text-[12px] text-[#B91C1C] mt-0.5 leading-snug"></p>
+          </div>
+        </div>
+        <button type="button" onclick="setPhase('disasm')" class="w-full min-h-[38px] rounded-lg border border-[#DC2626] bg-white text-[#B91C1C] text-[12px] font-semibold">
+          Cek Inventaris Pengikat &amp; Sambungan →
+        </button>
+      </div>
+
+      <section class="rounded-xl mia-card p-4 space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-brand-600">Tahap Cek</p>
+            <h2 class="text-[16px] font-bold text-ink-900 leading-snug">Pemeriksaan Akhir Sebelum Uji</h2>
+          </div>
+          <span id="recheckBadge" class="count-pill rounded-md badge-slate">0/2</span>
+        </div>
+        <div id="recheckList" class="space-y-2"></div>
+      </section>
+
+      <section class="rounded-xl mia-card p-4 space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-brand-600">Tahap Tes</p>
+            <h2 class="text-[16px] font-bold text-ink-900 leading-snug">Uji Fungsi &amp; Performa</h2>
+          </div>
+          <span id="testBadge" class="count-pill rounded-md badge-slate">0/3</span>
+        </div>
+        <div id="testList" class="space-y-2"></div>
+      </section>
+
+      <section class="rounded-xl mia-card p-4 space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-brand-600">Tahap Catat</p>
+            <h2 class="text-[16px] font-bold text-ink-900 leading-snug">Dokumentasi &amp; Perapian Area Kerja</h2>
+          </div>
+          <span id="cleanupBadge" class="count-pill rounded-md badge-slate">0/2</span>
+        </div>
+        <div id="cleanupList" class="space-y-2"></div>
+
+        <div class="pt-2 border-t border-[#E2E8F0] flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[12.5px] font-bold text-ink-900">Foto hasil akhir (opsional)</p>
+            <p class="text-[11px] text-ink-500">Tersimpan di dokumentasi Riwayat servis.</p>
+          </div>
+          <button type="button" onclick="showToast('Di versi live, foto dikompres otomatis lalu disimpan ke Riwayat.')" class="shrink-0 min-h-[36px] px-3 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] text-[12px] font-semibold text-ink-700 inline-flex items-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            Foto
+          </button>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="showToast('Lanjut ke tab Part untuk melihat opsi OEM & substitusi.')" class="min-h-[44px] rounded-lg border border-[#FDBA74] bg-[#FFF7ED] text-[#C2410C] text-[13px] font-semibold">
+          Lanjut ke Part
+        </button>
+        <button type="button" onclick="saveToHistory()" class="min-h-[44px] mia-btn-primary text-[13px] font-semibold">
+          Selesai &amp; Simpan
+        </button>
+      </div>
+    </div>
+
+    <p class="text-[11.5px] text-center text-ink-500 px-2">
+      Prototipe fokus <strong>Prosedur</strong>. Angka standar, torsi, alat, dan daftar baut adalah contoh simulasi sebelum lanjut ke <strong>Sparepart</strong>.
+    </p>
+  </div>
+
+  <!-- Modal Edit / Tambah Pengikat & Sambungan -->
+  <div id="fastenerModal" class="fixed inset-0 z-50 hidden bg-[#0F172A]/45 flex items-end justify-center p-3">
+    <div class="w-full max-w-md bg-white rounded-xl border border-[#E2E8F0] p-4 space-y-3 max-h-[88vh] overflow-y-auto" style="margin-bottom: env(safe-area-inset-bottom);">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="modalTitle" class="text-[15px] font-bold text-ink-900">Edit Pengikat &amp; Sambungan</h3>
+        <button type="button" onclick="closeFastenerModal()" class="w-8 h-8 rounded-lg border border-[#E2E8F0] text-ink-600 flex items-center justify-center">✕</button>
+      </div>
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-[11.5px] font-semibold text-ink-600 mb-1">Masuk ke Langkah Bongkar</label>
+          <input id="fmStep" type="hidden" value="0" />
+          <button type="button" id="fmStepBtn" onclick="openFastenerStepPicker()" class="w-full min-h-[42px] mb-2.5 rounded-[10px] border border-[#DDE3EC] bg-white px-3 text-[13px] font-medium text-[#1E293B] flex items-center justify-between gap-2 active:bg-[#F8FAFC]">
+            <span id="fmStepLabel" class="text-left">Pilih langkah</span>
+            <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#64748B] shrink-0" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <label class="block text-[11.5px] font-semibold text-ink-600 mb-1">Jenis (24 tipe · 5 kategori)</label>
+          <input id="fmType" type="hidden" value="Baut" />
+          <button type="button" id="fmTypeBtn" onclick="openFastenerTypePicker()" class="w-full min-h-[42px] rounded-[10px] border border-[#DDE3EC] bg-white px-3 text-[13px] font-medium text-[#1E293B] flex items-center justify-between gap-2 active:bg-[#F8FAFC]">
+            <span id="fmTypeLabel">Baut</span>
+            <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#64748B] shrink-0" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[11.5px] font-semibold text-ink-600 mb-1">Jumlah (pcs)</label>
+            <input id="fmCount" type="number" min="1" max="50" class="w-full px-3 text-[13px]" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11.5px] font-semibold text-ink-600 mb-1">Ukuran &amp; Kunci (Format Baku)</label>
+            <input id="fmSize" type="text" placeholder="cth: M6 × 25 mm · Kunci 10" class="w-full px-3 text-[13px]" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11.5px] font-semibold text-ink-600 mb-1">Posisi Persis</label>
+          <input id="fmPos" type="text" placeholder="cth: Dudukan cover bagasi depan kiri-kanan" class="w-full px-3 text-[13px]" />
+        </div>
+        <div>
+          <label class="block text-[11.5px] font-semibold text-ink-600 mb-1">Ciri / Penanda Anti-Tertukar</label>
+          <input id="fmMark" type="text" placeholder="cth: Ada ring menyatu, kepala rata" class="w-full px-3 text-[13px]" />
+        </div>
+        <div>
+          <label class="block text-[11.5px] font-semibold text-ink-600 mb-1">Catatan Pasang / Torsi</label>
+          <input id="fmTorque" type="text" placeholder="cth: Putar tangan 2–3 ulir, kencangkan ~4–5 Nm" class="w-full px-3 text-[13px]" />
+        </div>
+        <label class="flex items-center gap-2 rounded-lg border border-[#FCD34D] bg-[#FFFBEB] px-3 py-2 text-[12px] font-medium text-[#92400E]">
+          <input id="fmOnceOnly" type="checkbox" class="w-4 h-4 accent-[#EA580C]" />
+          <span>Item sekali pakai (wajib <strong>Ganti Baru</strong> saat pasang ulang)</span>
+        </label>
+        <p class="text-[11px] text-ink-500">Menyimpan perubahan otomatis mengubah label sumber menjadi <strong>Sumber Teknisi</strong>.</p>
+      </div>
+      <div class="flex items-center gap-2 pt-1">
+        <button type="button" id="deleteFastenerBtn" onclick="deleteFastener()" class="hidden shrink-0 min-h-[42px] px-3 rounded-[10px] bg-[#FEF2F2] text-[#B91C1C] text-[12.5px] font-semibold active:bg-[#FEE2E2]">Hapus</button>
+        <button type="button" onclick="closeFastenerModal()" class="flex-1 min-h-[42px] rounded-[10px] bg-[#F1F5F9] text-[#334155] text-[13px] font-semibold">Batal</button>
+        <button type="button" onclick="saveFastener()" class="flex-1 min-h-[42px] mia-btn-primary text-[13px] font-semibold">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Mode Kerja — Co-Pilot Eksekusi Fokus Aksi (zero-scroll) -->
+  <div id="workModeModal" class="fixed inset-0 z-50 hidden bg-[#F5F7FA] flex flex-col" style="height: 100dvh;">
+    <!-- Top Bar Sticky -->
+    <div class="bg-white border-b border-[#E2E8F0] shrink-0">
+      <div class="w-full max-w-md mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <button type="button" id="wmStageBadge" onclick="openWmJumpSheet()" class="shrink-0 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-md badge-orange whitespace-nowrap flex items-center gap-1" title="Loncat ke langkah lain"><span>Aman</span><svg viewBox="0 0 24 24" class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></button>
+            <p id="wmUnitName" class="text-[12.5px] font-bold text-[#1E293B] leading-snug break-words"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="wmWakeBtn" onclick="toggleWakeLock()" title="Layar tetap menyala" aria-label="Layar tetap menyala" class="w-9 h-9 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569] flex items-center justify-center shrink-0 active:scale-[0.97] transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
+            <span id="wmWakeLbl" class="sr-only">Layar</span>
+          </button>
+          <button type="button" onclick="closeWorkMode()" aria-label="Tutup Mode Kerja" class="w-9 h-9 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569] flex items-center justify-center shrink-0 active:scale-[0.97] transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="w-full h-1 bg-[#E2E8F0]">
+        <div id="wmProgress" class="h-full transition-all duration-200" style="width:0%; background:#EA580C;"></div>
+      </div>
+    </div>
+
+    <!-- One-Screen Focus Body (aman tidak pernah memotong judul atas!) -->
+    <div class="flex-1 overflow-y-auto">
+      <div class="min-h-full w-full max-w-md mx-auto px-4 py-4 pb-6 flex flex-col">
+        <section class="my-auto rounded-xl mia-card p-4 space-y-2.5">
+          <!-- Judul & Instruksi Utama -->
+          <div class="space-y-1.5">
+            <h3 id="wmTitle" class="text-[18.5px] font-bold text-[#1E293B] leading-snug"></h3>
+            <p id="wmDesc" class="text-[14px] text-[#334155] leading-snug"></p>
+          </div>
+
+          <!-- Chip Info Kilat -->
+          <div id="wmChips" class="flex flex-wrap gap-1.5"></div>
+
+          <!-- Kotak Pengukuran & Panduan Kalibrasi (khusus tahap Periksa) -->
+          <div id="wmMeasureBox" class="hidden space-y-2.5"></div>
+
+          <!-- Timer Hitung Mundur Opsional -->
+          <div id="wmTimerBox" class="hidden rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-[#EA580C] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+              <span id="wmTimerDisplay" class="tabular-nums text-[15px] font-bold text-[#1E293B]">02:00</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="wmTimerToggle" onclick="toggleWmTimer()" class="min-h-[30px] px-2.5 rounded-md mia-btn-primary text-[11px] font-semibold">Mulai</button>
+              <button type="button" onclick="resetWmTimer()" class="min-h-[30px] px-2 rounded-md border border-[#CBD5E1] bg-white text-[11px] font-semibold text-[#475569]">Reset</button>
+            </div>
+          </div>
+
+          <!-- Strip Cek Jumlah Baut / Mur / Klip / Soket (tanpa nambah layar!) -->
+          <div id="wmFastenerStrip" class="hidden space-y-2"></div>
+
+          <!-- Kotak Peringatan Keselamatan -->
+          <div id="wmWarn" class="hidden rounded-lg border border-[#FCD34D] bg-[#FFFBEB] px-3.5 py-2.5 text-[12.5px] font-medium text-[#92400E] leading-snug"></div>
+
+          <!-- Baris Catatan Lapangan 1 Baris (Opsional) -->
+          <div class="pt-2 border-t border-[#E2E8F0] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <button type="button" onclick="toggleWmNote()" class="text-[11.5px] font-semibold text-[#475569] inline-flex items-center gap-1">
+                <svg class="w-3.5 h-3.5 text-[#EA580C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                <span id="wmNoteToggleLbl">Tambah catatan lapangan</span>
+              </button>
+              <button type="button" id="wmSkipBtn" onclick="skipWorkMode()" class="text-[11.5px] font-semibold text-[#64748B]">Lewati</button>
+            </div>
+            <input id="wmNoteInput" type="text" oninput="saveWmNote(this.value)" placeholder="cth: baut kiri agak berkarat, soket kendor..." class="hidden w-full px-3 text-[12.5px]" />
+          </div>
+        </section>
+
+        <!-- Pilihan Akhir khusus di langkah terakhir -->
+        <div id="wmFinalChoice" class="hidden mt-3 grid grid-cols-2 gap-2">
+          <button type="button" onclick="finishWorkMode('issue')" class="min-h-[42px] rounded-lg border border-[#DC2626] bg-[#FEF2F2] text-[#B91C1C] text-[12.5px] font-semibold">
+            Masih Bermasalah
+          </button>
+          <button type="button" onclick="finishWorkMode('ok')" class="min-h-[42px] rounded-lg border border-[#059669] bg-[#ECFDF5] text-[#047857] text-[12.5px] font-semibold">
+            Berhasil &amp; Simpan ✓
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Compact Icon Actions -->
+    <div class="bg-white border-t border-[#E2E8F0] shrink-0" style="padding-bottom: env(safe-area-inset-bottom);">
+      <div class="w-full max-w-md mx-auto px-4 py-2 flex items-center justify-between gap-3">
+        <button type="button" id="wmPrev" onclick="stepWorkMode(-1)" aria-label="Langkah sebelumnya" class="w-12 h-11 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] text-[#334155] flex items-center justify-center shrink-0 disabled:opacity-35 active:scale-[0.96] transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button type="button" id="wmNext" onclick="stepWorkMode(1)" aria-label="Selesai dan lanjut" class="w-14 h-11 rounded-lg mia-btn-primary flex items-center justify-center shrink-0 active:scale-[0.96] transition">
+          <svg id="wmNextIcon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Full-Screen Canvas Detail Pengikat & Sambungan di dalam Mode Kerja -->
+  <div id="wmFastenerSheet" class="fixed inset-0 z-[55] hidden bg-[#F5F7FA] flex flex-col" style="height: 100dvh;">
+    <div class="bg-white border-b border-[#E2E8F0] shrink-0">
+      <div class="w-full max-w-md mx-auto px-4 py-3 flex items-center justify-between gap-2.5">
+        <button type="button" onclick="closeWmFastenerSheet()" aria-label="Kembali ke Mode Kerja" class="w-9 h-9 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] flex items-center justify-center shrink-0 active:scale-[0.97] transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div class="min-w-0 flex-1">
+          <p id="wfsTitle" class="text-[14.5px] font-bold text-[#1E293B] leading-snug">Inventaris Pengikat &amp; Sambungan</p>
+          <p id="wfsSub" class="text-[11.5px] text-[#64748B] tabular-nums leading-snug"></p>
+        </div>
+      </div>
+    </div>
+    <div class="flex-1 overflow-y-auto">
+      <div id="wfsBody" class="w-full max-w-md mx-auto px-4 py-3.5 pb-6 space-y-2.5"></div>
+    </div>
+    <div class="bg-white border-t border-[#E2E8F0] shrink-0" style="padding-bottom: env(safe-area-inset-bottom);">
+      <div class="w-full max-w-md mx-auto px-4 py-3">
+        <button type="button" onclick="closeWmFastenerSheet()" class="w-full min-h-[44px] mia-btn-primary text-[13.5px] font-semibold">Selesai Cek</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigasi Bawah -->
+  <nav aria-label="Navigasi utama" class="grid grid-cols-4 gap-1">
+    <button type="button" class="nav-active flex flex-col items-center justify-center gap-0.5 font-semibold text-[11px]">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Beranda</span>
+    </button>
+    <button type="button" onclick="showToast('Membuka halaman Aset.')" class="flex flex-col items-center justify-center gap-0.5 font-medium text-[11px]">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10"/><path d="M7 12h6"/></svg>
+      <span>Aset</span>
+    </button>
+    <button type="button" onclick="showToast('Tab Katalog tersinkron dengan status alat di atas.')" class="flex flex-col items-center justify-center gap-0.5 font-medium text-[11px]">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <span>Katalog</span>
+    </button>
+    <button type="button" onclick="showToast('Tab Riwayat menyimpan Kasus Terverifikasi.')" class="flex flex-col items-center justify-center gap-0.5 font-medium text-[11px]">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+      <span>Riwayat</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="fixed bottom-[76px] left-1/2 -translate-x-1/2 z-[60] hidden max-w-[92%] rounded-lg mia-btn-primary text-white text-[12px] font-medium px-3.5 py-2 shadow-lg text-center leading-snug"></div>
+
+  <script>
+    const STAGES_MAP = [
+      { l: 'Aman', p: 'prep' },
+      { l: 'Siap', p: 'prep' },
+      { l: 'Lepas', p: 'disasm' },
+      { l: 'Bersih', p: 'disasm' },
+      { l: 'Periksa', p: 'inspect' },
+      { l: 'Ganti', p: 'inspect' },
+      { l: 'Pasang', p: 'inspect' },
+      { l: 'Cek', p: 'verify' },
+      { l: 'Tes', p: 'verify' },
+      { l: 'Catat', p: 'verify' }
+    ];
+
+    const GUIDE_CASES = {
+      motor: {
+        cat: 'Otomotif · Matic 160cc',
+        name: 'Honda Vario 160 (K2S)',
+        verif: 'Sumber Teknisi',
+        safety: [
+          { id: 'sf1', title: 'Pastikan mesin dingin & kontak posisi OFF', desc: 'Pasang standar tengah di permukaan datar, cabut kunci kontak, dan pastikan ruangan cukup udara. Tunggu minimal 20–30 menit bila motor baru selesai dipakai.', warn: 'Hindari area knalpot panas dan jauhkan sumber api/rokok dari area injektor & tangki.' },
+          { id: 'sf2', title: 'Cocokkan keluhan dengan hasil diagnosa', desc: 'Periksa kembali apakah gejala utama berupa brebet di tarikan awal, lampu MIL berkedip, atau langsam naik-turun sebelum mulai membongkar cover.' }
+        ],
+        tools: [
+          { kind: 'Hand Tools', name: 'Obeng Plus & Kunci T8', note: 'Buka cover bagasi & baut bodi', status: 'Sudah Punya', safe: 'Tempelkan mata obeng/kunci lurus sejajar kepala baut. Tekan sedikit sambil memutar berlawanan arah jarum jam agar kepala baut tidak dol.' },
+          { kind: 'Hand Tools', name: 'Kunci Bintang Torx T20', note: 'Buka baut pengunci sensor TP', status: 'Sudah Punya', safe: 'Gunakan mata Torx T20 yang presisi (jangan dipaksa pakai obeng minus) agar kepala baut tidak bulat.' },
+          { kind: 'Special Service Tools (SST)', name: 'Congkelan Klip / Trim Tool Plastik', note: 'Lepas push pin & klip bodi tanpa baret', status: 'Belum Punya', safe: 'Selipkan ujung plastik pipih tepat di bawah kepala pin tengah, tarik lurus tanpa mencungkil ke samping.' },
+          { kind: 'Alat Ukur & Diagnostik', name: 'Avometer / Multitester Digital', note: 'Mode DC Volt (skala 20V)', status: 'Sudah Punya', safe: '1) Masukkan probe hitam ke lubang COM dan probe merah ke VΩmA. 2) Pilih skala DC V (simbol V garis lurus) di angka 20V. 3) Layar harus menunjukkan 0,00 V sebelum ditempel ke unit. 4) Jangan menyentuh dua pin soket sekaligus agar tidak korslet.' },
+          { kind: 'Alat Ukur & Diagnostik', name: 'Kunci Torsi / Kunci Momen (2–24 Nm)', note: 'Opsional — cegah baut sensor TP selek', status: 'Belum Punya', safe: 'Atur skala ke 3–4 Nm sebelum mengencangkan baut ulir aluminium; berhenti begitu terdengar bunyi klik.' },
+          { kind: 'Bahan & Consumables', name: 'Contact Cleaner Elektronik', note: 'Bersihkan pin soket sensor TP', status: 'Belum Punya', safe: 'Gunakan hanya saat kontak OFF. Semprot tipis dari jarak ±10 cm, lalu diamkan ±2 menit sampai kering sempurna sebelum soket dipasang kembali.' },
+          { kind: 'APD / Keselamatan', name: 'Sarung Tangan Nitril', note: 'Lindungi kulit dari bensin, oli & cairan cleaner', status: 'Sudah Punya', safe: 'Ganti sarung tangan jika sobek atau basah bahan kimia sebelum menyentuh soket kelistrikan.' }
+        ],
+        disasm: [
+          { id: 'd1', title: 'Buka cover bagasi & akses throttle body', desc: 'Lepas baut cover satu per satu dari sisi kiri ke kanan, lalu angkat cover perlahan ke atas agar pengait plastik tidak patah. Perhatikan ukuran baku setiap baut saat dilepas agar tidak tertukar saat dipasang kembali.' },
+          { id: 'd2', title: 'Lepas soket 3-pin & dudukan sensor TP', desc: 'Tekan penuh lidah pengunci di punggung soket abu-abu sampai terasa mengendur, baru tarik bodi plastiknya lurus ke belakang (dilarang menarik kabel warna-warni).' }
+        ],
+        fasteners: [
+          { id: 'f1', stepId: 'd1', type: 'Baut', count: 2, size: 'M6 × 12 mm · Kunci 10 (Flange)', pos: 'Dudukan depan cover box bagasi (kiri & kanan)', mark: 'Kepala flange (ring menyatu) — cek panjang saat bongkar.', torque: 'Putar tangan dulu; kencangkan ~6–8 Nm.', edited: false, onceOnly: false, removed: true, reinstalled: true },
+          { id: 'f2', stepId: 'd1', type: 'Push Pin', count: 4, size: 'Ø 6 × (ukur mm) · Push Pin', pos: 'Tepi kiri-kanan dek tengah & sambungan bodi', mark: 'Tekan/congkel pin tengah sedikit sebelum ditarik keluar.', torque: 'Tekan bodi klip rata dulu, baru dorong pin tengah hingga rata.', edited: false, onceOnly: false, removed: true, reinstalled: false },
+          { id: 'f3', stepId: 'd2', type: 'Baut', count: 2, size: 'T20 × 10 mm · Bintang (Torx)', pos: 'Pengunci bodi sensor TP pada throttle body', mark: 'Kedua baut memiliki diameter & panjang identik (10 mm).', torque: 'Ulir aluminium mudah selek — kencangkan ringan ~3–4 Nm.', edited: true, onceOnly: false, removed: true, reinstalled: false },
+          { id: 'f4', stepId: 'd2', type: 'O-Ring', count: 1, size: 'ID × Tebal (ukur mm) · NBR', pos: 'Parit melingkar di dudukan belakang sensor TP', mark: 'Melar/gepeng atau retak = wajib ganti baru.', torque: 'Olesi tipis oli bersih, pastikan duduk rata & tidak terjepit.', edited: false, onceOnly: true, removed: true, reinstalled: false },
+          { id: 'f5', stepId: 'd2', type: 'Kabel Ties', count: 1, size: '100 × 2,5 mm · Nilon hitam', pos: 'Pengikat jalur kabel sensor TP ke rangka dalam', mark: 'Diputus saat melepas agar kabel tidak tertekuk.', torque: 'Pasang kabel ties baru, jangan terlalu ketat menekan kabel.', edited: false, onceOnly: true, removed: true, reinstalled: false },
+          { id: 'f6', stepId: 'd2', type: 'Soket', count: 1, size: '3-pin · Kedap air (abu-abu)', pos: 'Punggung belakang sensor TP (jalur ECM)', mark: 'Karet seal oranye di dalam; pengunci menghadap atas.', torque: 'Dorong lurus sampai bunyi "klik", lalu tarik pelan untuk memastikan terkunci.', edited: false, onceOnly: false, removed: true, reinstalled: false }
+        ],
+        clean: [
+          { id: 'cl1', title: 'Bersihkan pin kuningan soket sensor TP', desc: 'Semprot contact cleaner tipis ke dalam soket betina dan pin jantan. Pastikan tidak ada lapisan hijau (karat/oksidasi), kerak debu, atau rembesan oli sebelum dikeringkan.' },
+          { id: 'cl2', title: 'Bersihkan bibir katup kupu-kupu throttle body', desc: 'Semprot cairan pembersih ke kain mikrofiber bersih (jangan disemprot langsung banyak ke sensor), lalu usap kerak hitam di dinding dalam throttle body dengan lembut.' }
+        ],
+        specs: [
+          {
+            id: 's1', name: 'Tegangan aki (kontak OFF)', range: '12,4 – 12,8 V DC', min: 12.4, max: 12.8, unit: 'V', src: 'Estimasi Umum',
+            guide: {
+              mode: 'DC Volt (simbol V⎓), pilih skala 20V',
+              cal: 'Pastikan probe hitam di COM, merah di VΩmA. Saat ujung probe tidak menyentuh apa pun, layar wajib tampil 0,00 V.',
+              probe: 'Probe merah (+) ke baut terminal aki positif (bertutup merah). Probe hitam (−) ke baut terminal aki negatif.',
+              cond: 'Mesin mati & kontak OFF (diam minimal 15 menit setelah motor dipakai).',
+              err: 'Jangan menguji tegangan aki dalam mode Ampere (A) atau Ohm (Ω) karena bisa memutus sekring multimeter.'
+            }
+          },
+          {
+            id: 's2', name: 'Tegangan referensi pin 1 sensor TP', range: '4,8 – 5,2 V DC', min: 4.8, max: 5.2, unit: 'V', src: 'Sumber Teknisi',
+            guide: {
+              mode: 'DC Volt (simbol V⎓), pilih skala 20V',
+              cal: 'Pastikan layar multimeter 0,00 V sebelum menyentuh soket.',
+              probe: 'Probe hitam (−) tempel kuat ke massa bodi/rangka atau aki (−). Probe merah (+) sentuhkan pelan ke terminal pin 1 (kabel oranye/+5V REF) dari sisi belakang soket.',
+              cond: 'Kunci kontak ON, mesin tetap mati.',
+              err: 'Jangan memaksa ujung probe masuk dari depan soket karena bisa melonggarkan jepitan pin kuningan.'
+            }
+          },
+          {
+            id: 's3', name: 'Tegangan pengisian (rpm menengah)', range: '13,5 – 14,8 V DC', min: 13.5, max: 14.8, unit: 'V', src: 'Estimasi Umum',
+            guide: {
+              mode: 'DC Volt (simbol V⎓), pilih skala 20V',
+              cal: 'Cek nol (0,00 V) dan pastikan kabel probe tidak kendor.',
+              probe: 'Probe merah (+) di terminal aki (+), probe hitam (−) di terminal aki (−).',
+              cond: 'Mesin hidup, putar gas perlahan ke rpm menengah stabil (±3000–4000 rpm).',
+              err: 'Jauhkan tangan dan kabel probe dari putaran ban belakang atau kipas radiator.'
+            }
+          }
+        ],
+        replace: [
+          { id: 'rp1', title: 'Periksa & ganti O-ring bila mengeras atau retak', desc: 'Raba karet seal di alur sensor TP. Bila sudah gepeng, keras, atau getas, ganti baru agar tidak terjadi kebocoran udara palsu.' },
+          { id: 'rp2', title: 'Ganti sensor TP hanya jika hasil ukur melenceng', desc: 'Bila setelah pembersihan soket tegangan kembali normal dan sinyal mulus, komponen lama masih layak dipakai.' }
+        ],
+        asm: [
+          { id: 'a1', title: 'Pasang O-ring & sensor TP tepat di dudukannya', desc: 'Pastikan karet seal tidak terjepit atau terlipat. Tekan bodi sensor rata sebelum memasang baut.' },
+          { id: 'a2', title: 'Pasang & kencangkan baut dengan torsi aman', desc: 'Putar kedua baut L dengan jari 2–3 ulir dulu agar tidak miring, lalu kencangkan bergantian secukupnya (~3–4 Nm).', warn: 'Dudukan ulir aluminium sangat mudah rusak bila dipaksa kencang.' },
+          { id: 'a3', title: 'Kunci soket 3-pin & pasang cover bagasi', desc: 'Dorong soket sampai bunyi "klik", cek jalur kabel tidak ketarik, lalu pasang klip dan baut cover.' }
+        ],
+        recheck: [
+          { id: 'rc1', title: 'Pastikan wadah baut kosong & semua terpasang', desc: 'Cocokkan fisik dengan Inventaris Pengikat & Sambungan; tidak boleh ada sisa satu pun.' },
+          { id: 'rc2', title: 'Cek gerak kabel & tuas gas sebelum starter', desc: 'Putar gas penuh lalu lepas; harus kembali cepat. Belokkan setang kiri-kanan untuk memastikan kabel tidak tegang.' }
+        ],
+        tests: [
+          { id: 't1', title: 'Lampu MIL padam / tidak berkedip', desc: 'Nyalakan mesin selama 3 menit dan pastikan tidak muncul kedipan error baru di panel spidometer.' },
+          { id: 't2', title: 'Tarikan gas awal halus & responsif', desc: 'Uji buka gas pelan dari posisi diam baik saat mesin dingin maupun hangat.' },
+          { id: 't3', title: 'Putaran langsam stabil', desc: 'Mesin terdengar rata dan tidak mati mendadak saat tuas gas dilepas penuh.' }
+        ],
+        cleanup: [
+          { id: 'cu1', title: 'Simpan catatan hasil ukur & tindakan ke Riwayat', desc: 'Sangat berguna sebagai patokan kondisi normal saat servis berikutnya.' },
+          { id: 'cu2', title: 'Bersihkan alat, lap sisa cairan & rapikan area', desc: 'Pastikan tidak ada kunci, kain lap, atau klip tertinggal di dekat bodi maupun mesin.' }
+        ]
+      },
+      adaptor: {
+        cat: 'Elektronik · Catu Daya',
+        name: 'Adaptor Laptop 19V 3,42A (65W)',
+        verif: 'Estimasi Umum',
+        safety: [
+          { id: 'sf1', title: 'Cabut steker dari stopkontak PLN 220V', desc: 'Wajib dilepas total sebelum memeriksa kabel atau membuka casing. Diamkan beberapa menit agar sisa muatan berkurang.', warn: 'Kapasitor primer (~400V) dapat menyimpan tegangan berbahaya walau listrik sudah dicabut.' },
+          { id: 'sf2', title: 'Mulai dari pengecekan luar tanpa membongkar', desc: 'Selalu cek kabel AC angka 8 dan pangkal kabel DC terlebih dahulu karena itu penyebab paling sering.' }
+        ],
+        tools: [
+          { kind: 'Hand Tools', name: 'Obeng Presisi PH0 / PH1', note: 'Buka sekrup casing (bila model bersekrup)', status: 'Sudah Punya', safe: 'Gunakan mata obeng presisi yang pas agar kepala sekrup kecil tidak mudah aus.' },
+          { kind: 'Hand Tools', name: 'Kabel AC Angka 8 Cadangan', note: 'Untuk uji silang cepat input 220V', status: 'Habis', safe: 'Pastikan konektor kering, bersih, dan tertancap rapat.' },
+          { kind: 'Special Service Tools (SST)', name: 'Solder Station & Penyedot Timah', note: 'Hanya bila sambungan kabel DC di PCB retak/lepas', status: 'Sudah Punya', safe: 'Atur suhu ±320–350 °C; jangan panaskan pad PCB lebih dari 3–4 detik agar jalur tembaga tidak terkelupas.' },
+          { kind: 'Alat Ukur & Diagnostik', name: 'Avometer / Multitester Digital', note: 'Mode Beep (Kontinuitas) & DC Volt', status: 'Sudah Punya', safe: '1) Gunakan mode Beep/Ohm HANYA saat kabel dilepas dari PLN. 2) Gunakan mode DC Volt (skala 20V–200V) saat mengukur output jack 19V.' },
+          { kind: 'Bahan & Consumables', name: 'Isolasi Bakar (Heatshrink) & Timah', note: 'Pelindung sambungan kabel luar & solder ulang', status: 'Sudah Punya', safe: 'Bungkus kabel (+) dan (−) secara terpisah dulu agar tidak bersentuhan di dalam.' },
+          { kind: 'APD / Keselamatan', name: 'Gelang Anti-Statis (ESD Strap)', note: 'Opsional — cegah listrik statis ke rangkaian PCB', status: 'Belum Punya', safe: 'Lepas gelang anti-statis sebelum adaptor dicolokkan kembali ke listrik PLN 220V.' }
+        ],
+        disasm: [
+          { id: 'd1', title: 'Lepas kabel AC angka 8 dari bodi adaptor', desc: 'Tarik kepala konektor lurus agar soket di dalam adaptor tidak goyang atau retak.' },
+          { id: 'd2', title: 'Buka casing hanya bila bagian dalam wajib diperiksa', desc: 'Catat lokasi sekrup di balik bantalan karet bawah (jika model bersekrup).' }
+        ],
+        fasteners: [
+          { id: 'f1', stepId: 'd1', type: 'Soket', count: 1, size: '2-pin · IEC C7 (angka 8)', pos: 'Port input 220V sisi belakang adaptor', mark: 'Colokan simetris 2 lubang bulat.', torque: 'Dorong lurus sampai rapat tanpa celah logam terlihat.', edited: false, onceOnly: false, removed: true, reinstalled: true },
+          { id: 'f2', stepId: 'd2', type: 'Sekrup', count: 2, size: 'M2.5 × (ukur mm) · Obeng (+)', pos: 'Di balik karet kaki bagian bawah (bila model bersekrup)', mark: 'Simpan bersama karet kaki di wadah kecil.', torque: 'Kencangkan lembut agar ulir plastik tidak pecah.', edited: false, onceOnly: false, removed: false, reinstalled: false },
+          { id: 'f3', stepId: 'd2', type: 'Standoff', count: 2, size: 'Tinggi 4 mm · Plastik internal', pos: 'Sudut dudukan PCB terhadap bodi bawah', mark: 'Pastikan lubang PCB duduk pas sebelum casing ditutup.', torque: 'Jangan ditekan miring agar papan PCB tidak retak.', edited: false, onceOnly: false, removed: false, reinstalled: false },
+          { id: 'f4', stepId: 'd2', type: 'Solder', count: 2, size: 'Ø 0,8 mm · Timah 60/40', pos: 'Pad kabel DC pada sisi sekunder PCB', mark: 'Periksa retak melingkar (cold solder) sebelum disolder ulang.', torque: 'Gunakan timah baru secukupnya hingga hasil mengkilap.', edited: false, onceOnly: true, removed: false, reinstalled: false },
+          { id: 'f5', stepId: 'd2', type: 'Lem', count: 1, size: 'RTV silikon netral (casing)', pos: 'Sambungan tepi bodi & penahan kabel DC', mark: 'Casing lem permanen wajib direkatkan kembali rapat.', torque: 'Tunggu kering sempurna sebelum dipegang & dicolok PLN.', edited: false, onceOnly: true, removed: false, reinstalled: false }
+        ],
+        clean: [
+          { id: 'cl1', title: 'Bersihkan ujung jack DC & port AC', desc: 'Angkat debu atau serpihan kotoran kering dengan sikat halus atau cotton bud kering.' },
+          { id: 'cl2', title: 'Bersihkan sisa lem / isolasi lama pada kabel', desc: 'Pastikan permukaan kabel kering dan tidak licin sebelum diberi heatshrink baru.' }
+        ],
+        specs: [
+          {
+            id: 's1', name: 'Tegangan output DC tanpa beban', range: '18,5 – 19,5 V DC', min: 18.5, max: 19.5, unit: 'V', src: 'Estimasi Umum',
+            guide: {
+              mode: 'DC Volt (simbol V⎓), pilih skala 20V atau 200V',
+              cal: 'Pastikan probe hitam di COM dan merah di VΩmA. Layar harus 0,00 V sebelum menyentuh jack.',
+              probe: 'Probe hitam (−) tempel di selongsong logam luar jack. Probe merah (+) masukkan pelan ke lubang/pin tengah.',
+              cond: 'Adaptor tercolok PLN, namun jack BELUM dicolok ke laptop.',
+              err: 'Hati-hati ujung kedua probe jangan sampai bersentuhan di mulut jack agar tidak short.'
+            }
+          }
+        ],
+        replace: [
+          { id: 'rp1', title: 'Ganti kabel AC / kabel DC bila terbukti putus', desc: 'Pastikan polaritas dalam (+) dan luar (−) sudah diuji sebelum dipasang ke laptop.' },
+          { id: 'rp2', title: 'Ganti adaptor utuh jika bagian primer mati', desc: 'Lebih aman & hemat dibanding memaksa bongkar casing lem permanen.' }
+        ],
+        asm: [
+          { id: 'a1', title: 'Rapikan sambungan & pengaman tarik kabel DC', desc: 'Pastikan kabel tidak terjepit saat casing ditutup.' },
+          { id: 'a2', title: 'Rapatkan casing & pasang sekrup secukupnya', desc: 'Tidak boleh ada celah terbuka yang dapat tersentuh jari.' },
+          { id: 'a3', title: 'Pasang kembali kabel AC angka 8', desc: 'Siap diuji tanpa beban terlebih dahulu.' }
+        ],
+        recheck: [
+          { id: 'rc1', title: 'Pastikan polaritas jack tidak terbalik', desc: 'Bagian dalam wajib positif (+) dan bagian luar negatif (−).' },
+          { id: 'rc2', title: 'Periksa kekokohan fisik casing & kabel', desc: 'Goyangkan pelan pangkal kabel; tegangan tidak boleh putus-nyambung.' }
+        ],
+        tests: [
+          { id: 't1', title: 'Output DC stabil 18,5–19,5 V selama 2 menit', desc: 'Tidak naik-turun saat kabel digerakkan pelan.' },
+          { id: 't2', title: 'Indikator charger di laptop menyala normal', desc: 'Persentase baterai bertambah stabil.' },
+          { id: 't3', title: 'Suhu bodi hangat wajar', desc: 'Tanpa bunyi mendecit atau bau terbakar.' }
+        ],
+        cleanup: [
+          { id: 'cu1', title: 'Catat hasil ukur output di Riwayat', desc: 'Berguna untuk membandingkan kesehatan adaptor di kemudian hari.' },
+          { id: 'cu2', title: 'Rapikan alat & buang potongan isolasi bekas', desc: 'Meja kerja bersih dan aman dari serpihan kawat.' }
+        ]
+      },
+      kulkas: {
+        cat: 'Elektronik · Pendingin',
+        name: 'Kulkas 2 Pintu (No-Frost)',
+        verif: 'Estimasi Umum',
+        safety: [
+          { id: 'sf1', title: 'Cabut steker listrik 220V dari stopkontak', desc: 'Wajib dilakukan sebelum membuka cover freezer atau melepas soket kelistrikan.', warn: 'Ujung sirip aluminium evaporator sangat tajam — berhati-hatilah saat menjangkau bagian dalam.' },
+          { id: 'sf2', title: 'Pastikan gejala sesuai diagnosa awal', desc: 'Periksa apakah freezer masih dingin sementara ruang bawah tidak dingin akibat es menutup jalur udara.' }
+        ],
+        tools: [
+          { kind: 'Hand Tools', name: 'Obeng Plus (+) Stainless', note: 'Buka cover evaporator freezer', status: 'Sudah Punya', safe: 'Gunakan mata obeng yang pas agar sekrup stainless tidak dol.' },
+          { kind: 'Hand Tools', name: 'Tang Cucut / Tang Lancip Kecil', note: 'Bantu lepas klem kabel/selang di celah sempit', status: 'Sudah Punya', safe: 'Jangan menarik langsung isolasi kabel menggunakan gigi tang.' },
+          { kind: 'Alat Ukur & Diagnostik', name: 'Avometer / Multitester Digital', note: 'Mode Ohm (Ω) & Beep (Kontinuitas)', status: 'Sudah Punya', safe: '1) Listrik 220V wajib dicabut. 2) Sentuhkan kedua probe untuk cek nol (0,0 Ω / bunyi beep). 3) Ukur komponen dengan soket terlepas.' },
+          { kind: 'Alat Ukur & Diagnostik', name: 'Termometer Ruang Digital', note: 'Cek suhu ruang bawah pasca perbaikan', status: 'Belum Punya', safe: 'Letakkan di rak tengah, diamkan ±15 menit dengan pintu tertutup.' },
+          { kind: 'Bahan & Consumables', name: 'Kain Lap & Air Hangat', note: 'Cairkan bunga es & bersihkan saluran drain', status: 'Sudah Punya', safe: 'Gunakan air hangat secukupnya — jangan air mendidih agar plastik tidak melengkung.' },
+          { kind: 'APD / Keselamatan', name: 'Sarung Tangan Kerja Tipis', note: 'Lindungi jari dari sirip aluminium evaporator yang tajam', status: 'Sudah Punya', safe: 'Pastikan tangan kering saat memeriksa kabel dan soket.' }
+        ],
+        disasm: [
+          { id: 'd1', title: 'Kosongkan rak freezer & lepas sekrup cover', desc: 'Tarik cover panel perlahan mulai dari sisi bawah agar klip plastik tidak patah.' },
+          { id: 'd2', title: 'Lepas soket kipas & bimetal/thermal fuse', desc: 'Foto posisi kabel terlebih dahulu agar urutan pemasangan kembali tidak tertukar.' }
+        ],
+        fasteners: [
+          { id: 'f1', stepId: 'd1', type: 'Sekrup', count: 2, size: 'M4 × (ukur mm) · Stainless', pos: 'Sisi kiri & kanan cover dalam freezer', mark: 'Tahan karat, biasanya tertutup penutup plastik kecil.', torque: 'Kencangkan ringan agar ulir plastik tidak dol.', edited: false, onceOnly: false, removed: true, reinstalled: false },
+          { id: 'f2', stepId: 'd1', type: 'Klip', count: 4, size: 'Klip panel · 4 titik tepi', pos: 'Mengelilingi tepi cover evaporator', mark: 'Bagian atas berupa lidah masuk miring.', torque: 'Tekan perlahan sampai masuk rata tanpa memaksa.', edited: false, onceOnly: false, removed: true, reinstalled: false },
+          { id: 'f3', stepId: 'd2', type: 'Klem', count: 1, size: 'Klem P · jalur kabel/drain', pos: 'Tepi kanan bawah rangka evaporator', mark: 'Menahan kabel agar tidak turun mengenai elemen heater.', torque: 'Kaitkan rapat, pastikan kabel bebas dari sirip tajam.', edited: false, onceOnly: false, removed: true, reinstalled: false },
+          { id: 'f4', stepId: 'd1', type: 'Spacer', count: 2, size: 'Busa/karet · cek tebal (mm)', pos: 'Belakang sudut atas panel evaporator', mark: 'Mencegah getaran kipas merambat ke bodi freezer.', torque: 'Pastikan bantalan masih utuh & duduk di posisinya.', edited: false, onceOnly: false, removed: true, reinstalled: false },
+          { id: 'f5', stepId: 'd2', type: 'Konektor', count: 2, size: 'Multi-pin · kipas & bimetal', pos: 'Sudut kanan atas belakang evaporator', mark: 'Bentuk & jumlah pin berbeda agar tidak tertukar.', torque: 'Dorong hingga pengait klik dan kabel menjauh dari baling kipas.', edited: false, onceOnly: false, removed: true, reinstalled: false }
+        ],
+        clean: [
+          { id: 'cl1', title: 'Cairkan es & lancarkan saluran drain', desc: 'Tuang air hangat pelan ke lubang pembuangan sampai air mengalir lancar ke nampan belakang di atas kompresor.' },
+          { id: 'cl2', title: 'Lap bersih karet magnet pintu bawah', desc: 'Bersihkan lipatan kotoran & jamur agar daya rekat magnet pintu kembali maksimal.' }
+        ],
+        specs: [
+          {
+            id: 's1', name: 'Suhu ruang bawah setelah normal', range: '2,0 – 6,0 °C', min: 2.0, max: 6.0, unit: '°C', src: 'Estimasi Umum',
+            guide: {
+              mode: 'Termometer ruang/digital',
+              cal: 'Diamkan termometer di rak tengah ruang bawah selama ±15 menit dengan pintu tertutup.',
+              probe: 'Letakkan sensor di tengah rak (tidak menempel langsung dinding belakang atau lubang angin).',
+              cond: 'Kulkas menyala normal minimal 4–6 jam setelah perbaikan.',
+              err: 'Jangan sering membuka pintu saat pembacaan berlangsung karena suhu akan naik.'
+            }
+          },
+          {
+            id: 's2', name: 'Hambatan heater defrost', range: '30 – 80 Ω', min: 30, max: 80, unit: 'Ω', src: 'Estimasi Umum',
+            guide: {
+              mode: 'Ohm (Ω), pilih skala 200 Ω',
+              cal: 'Sentuhkan ujung kedua probe; layar wajib menunjukkan ~0,0–0,3 Ω (nilai nol kabel probe).',
+              probe: 'Tempelkan masing-masing probe ke dua pin soket heater yang sudah dilepas dari rangkaian.',
+              cond: 'Steker listrik 220V WAJIB dicabut total.',
+              err: 'Bila layar tampil OL (putus) berarti elemen heater mati.'
+            }
+          }
+        ],
+        replace: [
+          { id: 'rp1', title: 'Ganti bimetal / thermal fuse bila terbukti putus', desc: 'Pastikan rating suhu (°C) dan arus sama dengan komponen asli.' },
+          { id: 'rp2', title: 'Ganti kipas evaporator jika macet/mati', desc: 'Cek putaran baling terasa ringan tanpa bunyi kasar.' }
+        ],
+        asm: [
+          { id: 'a1', title: 'Pasang soket kipas & bimetal/fuse rapat', desc: 'Ikat/selipkan kabel dengan rapi jauh dari jangkauan baling kipas.' },
+          { id: 'a2', title: 'Tutup cover freezer & kaitkan semua klip', desc: 'Pastikan panel duduk rata tanpa celah penghalang aliran udara.' },
+          { id: 'a3', title: 'Pasang sekrup stainless dengan torsi ringan', desc: 'Tutup kembali penutup plastik sekrup bila ada.' }
+        ],
+        recheck: [
+          { id: 'rc1', title: 'Uji kerapatan karet pintu dengan kertas HVS', desc: 'Jepit selembar kertas di pintu lalu tarik pelan — harus terasa tertahan.' },
+          { id: 'rc2', title: 'Pastikan semua sekrup, klip & soket terpasang', desc: 'Cek ulang Inventaris Pengikat & Sambungan.' }
+        ],
+        tests: [
+          { id: 't1', title: 'Hembusan udara dingin keluar ke ruang bawah', desc: 'Terasa di kisi saluran udara setelah pintu ditutup rapat.' },
+          { id: 't2', title: 'Es tidak menumpuk kembali dalam 3–5 hari', desc: 'Menandakan siklus defrost berjalan normal.' },
+          { id: 't3', title: 'Air pembuangan menetes lancar ke nampan belakang', desc: 'Tidak ada genangan air di dasar freezer atau ruang bawah.' }
+        ],
+        cleanup: [
+          { id: 'cu1', title: 'Catat suhu normal & tindakan di Riwayat', desc: 'Memudahkan pemantauan performa kulkas ke depannya.' },
+          { id: 'cu2', title: 'Keringkan sisa air & pastikan stopkontak kering', desc: 'Bersihkan area lantai sebelum steker dicolok kembali.' }
+        ]
+      }
+    };
+
+    let currentKey = 'motor';
+    let currentPhase = 'prep';
+    let wmIndex = 0;
+    let wmSteps = [];
+    let checks = {};
+    let measured = {};
+    let openSafe = {};
+    let openCal = {};
+    let editingFastenerId = null;
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__tt);
+      window.__tt = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function toolBadgeCls(status) {
+      const s = status.toLowerCase();
+      if (s.includes('belum') || s.includes('habis')) return 'badge-red';
+      if (s.includes('sudah')) return 'badge-green';
+      return 'badge-slate';
+    }
+
+    const WM_META = {
+      motor: {
+        safety_0: { chips: ['Kontak OFF', 'Standar tengah'], timer: 0 },
+        safety_1: { chips: ['Cek brebet / MIL'], timer: 0 },
+        disasm_0: { chips: ['Kunci T8', 'Obeng (+)'], fasteners: 'remove' },
+        disasm_1: { chips: ['Tekan pengunci dulu'], fasteners: 'remove' },
+        clean_0: { chips: ['Contact Cleaner', 'Tunggu kering'], timer: 120 },
+        clean_1: { chips: ['Kain mikrofiber'], timer: 0 },
+        replace_0: { chips: ['Cek O-ring / seal'], optional: true },
+        replace_1: { chips: ['Normal: 4,8–5,2 V'], optional: true },
+        asm_0: { chips: ['O-ring rata'], fasteners: 'install' },
+        asm_1: { chips: ['Torsi ringan 3–4 Nm'], fasteners: 'install' },
+        asm_2: { chips: ['Sampai bunyi klik'], fasteners: 'install' },
+        recheck_0: { chips: ['Cek wadah baut kosong'], fasteners: 'summary' },
+        recheck_1: { chips: ['Uji balik tuas gas'], fasteners: 'summary' },
+        tests_0: { chips: ['Nyalakan mesin 3 mnt'], timer: 180, fasteners: 'summary' },
+        tests_1: { chips: ['Dingin & hangat'], timer: 0 },
+        tests_2: { chips: ['Langsam stabil'], timer: 0 },
+        cleanup_0: { chips: ['Simpan ke Riwayat'], timer: 0 },
+        cleanup_1: { chips: ['Cek alat tertinggal'], timer: 0 }
+      },
+      adaptor: {
+        safety_0: { chips: ['Cabut PLN 220V'], timer: 120 },
+        safety_1: { chips: ['Cek luar dulu'], timer: 0 },
+        disasm_0: { chips: ['Tarik lurus'], fasteners: 'remove' },
+        disasm_1: { chips: ['Bila perlu saja'], fasteners: 'remove', optional: true },
+        clean_0: { chips: ['Kuas / cotton bud kering'], timer: 0 },
+        clean_1: { chips: ['Heatshrink'], timer: 0 },
+        replace_0: { chips: ['Cek polaritas (+) / (−)'], optional: true },
+        replace_1: { chips: ['Ganti utuh jika primer mati'], optional: true },
+        asm_0: { chips: ['Isolasi terpisah'], fasteners: 'install' },
+        asm_1: { chips: ['Tutup rapat'], fasteners: 'install' },
+        asm_2: { chips: ['Pasang kabel AC'], fasteners: 'install' },
+        recheck_0: { chips: ['Dalam (+) / Luar (−)'], fasteners: 'summary' },
+        recheck_1: { chips: ['Cek celah casing'], fasteners: 'summary' },
+        tests_0: { chips: ['Normal: 18,5–19,5 V'], timer: 120, fasteners: 'summary' },
+        tests_1: { chips: ['Indikator cas nyala'], timer: 0 },
+        tests_2: { chips: ['Bodi hangat wajar'], timer: 0 },
+        cleanup_0: { chips: ['Catat tegangan output'], timer: 0 },
+        cleanup_1: { chips: ['Rapikan meja kerja'], timer: 0 }
+      },
+      kulkas: {
+        safety_0: { chips: ['Cabut PLN 220V', 'Sirip tajam'], timer: 0 },
+        safety_1: { chips: ['Cek gejala bawah'], timer: 0 },
+        disasm_0: { chips: ['Obeng (+)'], fasteners: 'remove' },
+        disasm_1: { chips: ['Foto posisi kabel'], fasteners: 'remove' },
+        clean_0: { chips: ['Air hangat (bukan mendidih)'], timer: 180 },
+        clean_1: { chips: ['Lap karet magnet'], timer: 0 },
+        replace_0: { chips: ['Cek bimetal/fuse'], optional: true },
+        replace_1: { chips: ['Normal heater: 30–80 Ω'], optional: true },
+        asm_0: { chips: ['Jauh dari baling kipas'], fasteners: 'install' },
+        asm_1: { chips: ['Panel duduk rata'], fasteners: 'install' },
+        asm_2: { chips: ['Torsi ringan plastik'], fasteners: 'install' },
+        recheck_0: { chips: ['Tes jepit kertas HVS'], fasteners: 'summary' },
+        recheck_1: { chips: ['Cek wadah sekrup'], fasteners: 'summary' },
+        tests_0: { chips: ['Hembusan dingin bawah'], timer: 0, fasteners: 'summary' },
+        tests_1: { chips: ['Normal: 2,0–6,0 °C'], timer: 0 },
+        tests_2: { chips: ['Air drain lancar'], timer: 0 },
+        cleanup_0: { chips: ['Catat suhu normal'], timer: 0 },
+        cleanup_1: { chips: ['Keringkan stopkontak'], timer: 0 }
+      }
+    };
+
+    let wmNotes = {};
+    let wmSkipped = {};
+    let wmFastenerOpen = false;
+    let wmTimerSec = 0;
+    let wmTimerBase = 0;
+    let wmTimerHandle = null;
+    let wakeLockSentinel = null;
+
+    function formatTimer(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function stopWmTimer() {
+      if (wmTimerHandle) { clearInterval(wmTimerHandle); wmTimerHandle = null; }
+      const btn = document.getElementById('wmTimerToggle');
+      if (btn) btn.textContent = 'Mulai';
+    }
+
+    function toggleWmTimer() {
+      if (wmTimerHandle) { stopWmTimer(); return; }
+      if (wmTimerSec <= 0) wmTimerSec = wmTimerBase;
+      document.getElementById('wmTimerToggle').textContent = 'Jeda';
+      wmTimerHandle = setInterval(() => {
+        wmTimerSec = Math.max(0, wmTimerSec - 1);
+        document.getElementById('wmTimerDisplay').textContent = formatTimer(wmTimerSec);
+        if (wmTimerSec === 0) {
+          stopWmTimer();
+          showToast('Waktu tunggu selesai — silakan lanjut!');
+        }
+      }, 1000);
+    }
+
+    function resetWmTimer() {
+      stopWmTimer();
+      wmTimerSec = wmTimerBase;
+      document.getElementById('wmTimerDisplay').textContent = formatTimer(wmTimerSec);
+    }
+
+    async function toggleWakeLock() {
+      const lbl = document.getElementById('wmWakeLbl');
+      const btn = document.getElementById('wmWakeBtn');
+      if (wakeLockSentinel) {
+        try { await wakeLockSentinel.release(); } catch (_) {}
+        wakeLockSentinel = null;
+        lbl.textContent = 'Layar';
+        btn.className = 'h-9 px-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569] text-[10.5px] font-semibold inline-flex items-center gap-1 whitespace-nowrap';
+        showToast('Penguncian layar dimatikan.');
+        return;
+      }
+      if ('wakeLock' in navigator) {
+        try {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          lbl.textContent = 'Nyala';
+          btn.className = 'h-9 px-2.5 rounded-lg bg-[#FFF7ED] border border-[#FDBA74] text-[#C2410C] text-[10.5px] font-semibold inline-flex items-center gap-1 whitespace-nowrap';
+          showToast('Layar dijaga tetap menyala selama Mode Kerja.');
+          return;
+        } catch (_) {}
+      }
+      showToast('Di browser HP, layar akan dijaga tetap menyala.');
+    }
+
+    function buildWorkModeSteps() {
+      const c = GUIDE_CASES[currentKey];
+      const meta = WM_META[currentKey] || {};
+      wmSteps = [];
+      const addGroup = (arr, group, stageLabel, phase) => {
+        arr.forEach((item, idx) => {
+          const m = meta[`${group}_${idx}`] || {};
+          wmSteps.push({ ...item, group, stageLabel, phase, chips: m.chips || [], timer: m.timer || 0, fasteners: m.fasteners || null, optional: !!m.optional });
+        });
+      };
+      addGroup(c.safety, 'safety', 'Aman', 'prep');
+      addGroup(c.disasm, 'disasm', 'Lepas', 'disasm');
+      addGroup(c.clean, 'clean', 'Bersih', 'disasm');
+      // Sertakan tahap Periksa (pengukuran + panduan alat ukur & kalibrasi)
+      c.specs.forEach(sp => {
+        wmSteps.push({
+          id: sp.id,
+          title: `Ukur: ${sp.name}`,
+          desc: `Nilai normal: ${sp.range}. Cek nol alat ukur terlebih dahulu.`,
+          warn: sp.guide.err,
+          group: 'specs',
+          stageLabel: 'Periksa',
+          phase: 'inspect',
+          chips: [`Nilai normal: ${sp.range}`, sp.src],
+          timer: 0,
+          fasteners: null,
+          optional: false,
+          spec: sp
+        });
+      });
+      addGroup(c.replace, 'replace', 'Ganti', 'inspect');
+      addGroup(c.asm, 'asm', 'Pasang', 'inspect');
+      addGroup(c.recheck, 'recheck', 'Cek', 'verify');
+      addGroup(c.tests, 'tests', 'Tes', 'verify');
+      addGroup(c.cleanup, 'cleanup', 'Catat', 'verify');
+    }
+
+    function openWorkMode() {
+      buildWorkModeSteps();
+      wmFastenerOpen = false;
+      const firstUndone = wmSteps.findIndex(s => !checks[`${s.group}:${s.id}`] && !wmSkipped[`${s.group}:${s.id}`]);
+      wmIndex = firstUndone >= 0 ? firstUndone : 0;
+      document.body.style.overflow = 'hidden';
+      document.getElementById('workModeModal').classList.remove('hidden');
+      renderWorkMode();
+    }
+
+    function closeWorkMode() {
+      stopWmTimer();
+      if (wakeLockSentinel) { try { wakeLockSentinel.release(); } catch (_) {} wakeLockSentinel = null; }
+      document.body.style.overflow = '';
+      document.getElementById('wmFastenerSheet').classList.add('hidden');
+      document.getElementById('workModeModal').classList.add('hidden');
+      renderAllChecklists(); renderFasteners();
+      renderFasteners();
+      renderFastenerGate();
+      renderSpecs();
+    }
+
+    let wmFastenerSheetField = 'removed';
+
+    function openWmFastenerSheet(field) {
+      wmFastenerSheetField = field || 'removed';
+      renderWmFastenerSheet();
+      document.getElementById('wmFastenerSheet').classList.remove('hidden');
+    }
+
+    function closeWmFastenerSheet() {
+      document.getElementById('wmFastenerSheet').classList.add('hidden');
+      renderWmFasteners();
+      renderFasteners();
+      renderFastenerGate();
+    }
+
+    function toggleWmFastenerDrawer() {
+      const s = wmSteps[wmIndex];
+      const field = s && s.fasteners === 'remove' ? 'removed' : 'reinstalled';
+      openWmFastenerSheet(field);
+    }
+
+    function toggleFastenerFromWM(id, field) {
+      toggleFastener(id, field);
+      renderWmFastenerSheet();
+      renderWmFasteners();
+    }
+
+    const TOOL_CATEGORIES = [
+      'Hand Tools',
+      'Power Tools',
+      'Special Service Tools (SST)',
+      'Alat Ukur & Diagnostik',
+      'Bahan & Consumables',
+      'APD / Keselamatan'
+    ];
+
+    const MEASURE_TOOLS_CATALOG = [
+      {
+        group: 'Ukur Listrik & Sinyal',
+        items: ['Avometer / Multitester', 'Tang Ampere (Clamp Meter)', 'Test Pen DC / LED', 'Tester Aki', 'ESR Meter (cek elco)', 'Osiloskop']
+      },
+      {
+        group: 'Ukur Panjang, Celah & Dimensi',
+        items: ['Sigmat / Jangka Sorong', 'Mikrometer', 'Fuller Gauge / Feeler Gauge', 'Dial Indicator (cek oleng)', 'Mistar Baja / Meteran']
+      },
+      {
+        group: 'Ukur Torsi & Tekanan',
+        items: ['Kunci Torsi / Kunci Momen', 'Alat Cek Tekanan Bensin (Fuel Pressure)', 'Alat Cek Kompresi', 'Manifold Gauge (cek freon)', 'Pengukur Angin Ban', 'Vacuum Gauge']
+      },
+      {
+        group: 'Ukur Suhu & Putaran',
+        items: ['Termogun (Tembak Suhu IR)', 'Termometer Probe Digital', 'Tachometer (ukur RPM)', 'Timing Light (cek pengapian)']
+      },
+      {
+        group: 'Scanner & Cek Khusus',
+        items: ['Scanner Injeksi / OBD', 'Hidrometer Aki (cek air aki)', 'Detektor Bocor Freon', 'Endoskop / Kamera Ular']
+      }
+    ];
+
+    let measureCatalogOpen = false;
+    function toggleMeasureCatalog() {
+      measureCatalogOpen = !measureCatalogOpen;
+      const box = document.getElementById('measureCatalogBox');
+      const chev = document.getElementById('measureCatChevron');
+      if (measureCatalogOpen) {
+        box.innerHTML = MEASURE_TOOLS_CATALOG.map(g => `
+          <div class="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 space-y-1.5">
+            <p class="text-[11px] font-bold text-ink-900">${g.group}</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${g.items.map(name => `<span class="text-[11px] font-medium text-ink-700 bg-white border border-[#CBD5E1] rounded-md px-2 py-0.5 leading-snug">${name}</span>`).join('')}
+            </div>
+          </div>
+        `).join('');
+        box.classList.remove('hidden');
+        chev.classList.add('rotate-180');
+      } else {
+        box.classList.add('hidden');
+        chev.classList.remove('rotate-180');
+      }
+    }
+
+    const FASTENER_GROUPS = {
+      'Pengikat Ulir': ['Baut', 'Mur', 'Sekrup', 'Stud', 'Rivnut'],
+      'Pengunci & Penahan': ['Klip', 'Push Pin', 'Ring', 'Pin', 'Spi', 'Snap Ring', 'Rivet', 'Klem', 'Kabel Ties'],
+      'Jarak & Peredam': ['Standoff', 'Spacer', 'Mounting'],
+      'Seal & Perapat': ['Seal', 'O-Ring'],
+      'Kelistrikan & Sambungan': ['Konektor', 'Terminal', 'Soket', 'Solder', 'Lem']
+    };
+
+    function getFastenerGroup(type) {
+      for (const [grp, items] of Object.entries(FASTENER_GROUPS)) {
+        if (items.includes(type)) return grp;
+      }
+      return 'Pengikat Lainnya';
+    }
+
+    function renderWmFastenerSheet() {
+      const list = GUIDE_CASES[currentKey].fasteners;
+      const field = wmFastenerSheetField;
+      const isInstall = field === 'reinstalled';
+      const total = list.reduce((a, f) => a + f.count, 0);
+      const countNow = list.filter(f => f[field]).reduce((a, f) => a + f.count, 0);
+
+      document.getElementById('wfsTitle').textContent = isInstall
+        ? 'Checklist Pengikat & Sambungan (Pasang)'
+        : 'Checklist Pengikat & Sambungan (Lepas)';
+      document.getElementById('wfsSub').textContent = `${isInstall ? 'Terpasang' : 'Dilepas'}: ${countNow}/${total} pcs · Ketuk item untuk menandai`;
+
+      document.getElementById('wfsBody').innerHTML = list.map(f => {
+        const on = !!f[field];
+        return `
+          <div class="rounded-lg border p-3 space-y-2 transition ${on ? (isInstall ? 'bg-[#ECFDF5] border-[#059669]' : 'bg-[#FFF7ED] border-[#FDBA74]') : 'bg-[#F8FAFC] border-[#E2E8F0]'}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center flex-wrap gap-1.5 min-w-0">
+                <p class="text-[13.5px] font-bold text-[#1E293B] leading-snug">${f.type} <span class="tabular-nums text-[#EA580C]">×${f.count}</span></p>
+                <span class="shrink-0 whitespace-nowrap text-[10px] font-semibold px-1.5 py-0.5 rounded-md badge-slate">${getFastenerGroup(f.type)}</span>
+                ${f.onceOnly ? '<span class="shrink-0 whitespace-nowrap text-[10px] font-bold px-1.5 py-0.5 rounded-md badge-red">Ganti Baru</span>' : ''}
+                <span class="shrink-0 whitespace-nowrap text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${f.edited ? 'badge-blue' : 'badge-yellow'}">${f.edited ? 'Sumber Teknisi' : 'Estimasi Umum'}</span>
+              </div>
+              <button type="button" onclick="toggleFastenerFromWM('${f.id}','${field}')" aria-label="Tandai ${f.type}" class="shrink-0 min-h-[32px] px-2.5 rounded-lg border text-[11px] font-bold whitespace-nowrap transition ${on ? (isInstall ? 'bg-[#059669] border-[#059669] text-white' : 'bg-[#EA580C] border-[#EA580C] text-white') : 'bg-white border-[#CBD5E1] text-[#334155]'}">
+                ${on ? '✓ ' + (isInstall ? 'Terpasang' : 'Dilepas') : 'Tandai'}
+              </button>
+            </div>
+            <p class="w-full tabular-nums text-[11.5px] font-semibold text-[#1E293B] bg-white border border-[#CBD5E1] rounded-md px-2.5 py-1 leading-snug">${f.size}</p>
+            <div class="rounded-md bg-white border border-[#E2E8F0] px-2.5 py-2 space-y-1 text-[12px] leading-snug text-[#475569]">
+              <p><strong class="text-[#1E293B]">Posisi:</strong> ${f.pos}</p>
+              ${isInstall
+                ? `<p><strong class="text-[#1E293B]">Pasang / Torsi:</strong> ${f.torque}</p>`
+                : `<p><strong class="text-[#1E293B]">Ciri Lepas:</strong> ${f.mark}</p>`}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    const CHEVRON_SVG = (open) =>
+      `<svg class="w-4 h-4 shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+
+    function renderWmFasteners() {
+      const box = document.getElementById('wmFastenerStrip');
+      const s = wmSteps[wmIndex];
+      const list = GUIDE_CASES[currentKey].fasteners;
+      if (!s.fasteners) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      box.classList.remove('hidden');
+
+      const total = list.reduce((a, f) => a + f.count, 0);
+      const removed = list.filter(f => f.removed).reduce((a, f) => a + f.count, 0);
+      const installed = list.filter(f => f.reinstalled).reduce((a, f) => a + f.count, 0);
+
+      if (s.fasteners === 'summary') {
+        const ok = installed === total;
+        box.innerHTML = `
+          <button type="button" onclick="openWmFastenerSheet('reinstalled')" class="w-full rounded-lg border px-3 py-2.5 flex items-center justify-between gap-2 transition ${ok ? 'bg-[#ECFDF5] border-[#6EE7B7] text-[#047857]' : 'bg-[#FEF2F2] border-[#FCA5A5] text-[#991B1B]'}">
+            <span class="text-[12px] font-bold leading-snug text-left">${ok ? '✓ Semua Pengikat & Sambungan Terpasang' : 'Pengikat & Sambungan Belum Lengkap'}</span>
+            <span class="shrink-0 flex items-center gap-1.5">
+              <span class="tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded bg-white/90 border ${ok ? 'border-[#A7F3D0] text-[#047857]' : 'border-[#FECACA] text-[#B91C1C]'} whitespace-nowrap">${installed}/${total}</span>
+              ${CHEVRON_SVG(false)}
+            </span>
+          </button>`;
+        return;
+      }
+
+      const isInstall = s.fasteners === 'install';
+      const field = isInstall ? 'reinstalled' : 'removed';
+      const countNow = isInstall ? installed : removed;
+      const doneAll = countNow === total;
+      box.innerHTML = `
+        <button type="button" onclick="openWmFastenerSheet('${field}')" class="w-full rounded-lg border px-3 py-2.5 flex items-center justify-between gap-2 transition ${doneAll ? 'bg-[#ECFDF5] border-[#6EE7B7] text-[#047857]' : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#1E293B]'}">
+          <span class="text-[12px] font-bold leading-snug text-left">${isInstall ? 'Detail Pengikat & Sambungan Terpasang' : 'Detail Pengikat & Sambungan Dilepas'}</span>
+          <span class="shrink-0 flex items-center gap-1.5">
+            <span class="tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded bg-white border ${doneAll ? 'border-[#A7F3D0] text-[#047857]' : 'border-[#CBD5E1] text-[#C2410C]'} whitespace-nowrap">${countNow}/${total}</span>
+            ${CHEVRON_SVG(false)}
+          </span>
+        </button>`;
+    }
+
+    function updateMeasureFromWM(id, val) {
+      measured[id] = val;
+      renderSpecs();
+      const sp = GUIDE_CASES[currentKey].specs.find(x => x.id === id);
+      const badge = document.getElementById('wmSpecBadge');
+      if (badge && sp) {
+        const num = parseFloat(val);
+        if (val === '' || Number.isNaN(num)) { badge.textContent = 'Belum Diisi'; badge.className = 'shrink-0 whitespace-nowrap text-[11px] font-semibold px-2 py-0.5 rounded-md badge-slate'; }
+        else if (num >= sp.min && num <= sp.max) { badge.textContent = 'Normal'; badge.className = 'shrink-0 whitespace-nowrap text-[11px] font-semibold px-2 py-0.5 rounded-md badge-green'; }
+        else { badge.textContent = 'Di Luar Batas'; badge.className = 'shrink-0 whitespace-nowrap text-[11px] font-semibold px-2 py-0.5 rounded-md badge-red'; }
+      }
+    }
+
+    function renderWmMeasure(sp) {
+      const box = document.getElementById('wmMeasureBox');
+      if (!sp) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      box.classList.remove('hidden');
+      const g = sp.guide;
+      const raw = measured[sp.id] ?? '';
+      const num = parseFloat(raw);
+      let stText = 'Belum Diisi', stCls = 'badge-slate';
+      if (raw !== '' && !Number.isNaN(num)) {
+        if (num >= sp.min && num <= sp.max) { stText = 'Normal'; stCls = 'badge-green'; }
+        else { stText = 'Di Luar Batas'; stCls = 'badge-red'; }
+      }
+      box.innerHTML = `
+        <div class="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] p-2.5 space-y-1 text-[11.5px] leading-[1.35] text-[#334155]">
+          <p><strong class="text-[#1E293B]">Mode:</strong> ${g.mode}</p>
+          <p><strong class="text-[#1E293B]">Cek Nol:</strong> ${g.cal}</p>
+          <p><strong class="text-[#1E293B]">Probe:</strong> ${g.probe}</p>
+          <p><strong class="text-[#1E293B]">Kondisi:</strong> ${g.cond}</p>
+        </div>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10.5px] font-semibold uppercase tracking-wide text-[#64748B]">Input Hasil Ukur</span>
+            <span id="wmSpecBadge" class="shrink-0 whitespace-nowrap text-[10.5px] font-semibold px-2 py-0.5 rounded-md ${stCls}">${stText}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="number" step="0.01" value="${raw}" oninput="updateMeasureFromWM('${sp.id}', this.value)" placeholder="Angka hasil ukur..." class="flex-1 px-3 text-[13.5px]" style="min-height:40px" />
+            <span class="shrink-0 text-[13px] font-bold text-[#475569] tabular-nums pr-1">${sp.unit}</span>
+          </div>
+        </div>`;
+    }
+
+    function toggleWmNote() {
+      const inp = document.getElementById('wmNoteInput');
+      inp.classList.toggle('hidden');
+      if (!inp.classList.contains('hidden')) inp.focus();
+    }
+
+    function saveWmNote(val) {
+      const s = wmSteps[wmIndex];
+      wmNotes[`${s.group}:${s.id}`] = val;
+    }
+
+    function skipWorkMode() {
+      const s = wmSteps[wmIndex];
+      wmSkipped[`${s.group}:${s.id}`] = true;
+      showToast('Langkah ditandai dilewati.');
+      if (wmIndex < wmSteps.length - 1) {
+        wmIndex += 1;
+        wmFastenerOpen = false;
+        setPhaseQuiet(wmSteps[wmIndex].phase);
+        renderWorkMode();
+      }
+    }
+
+    function finishWorkMode(outcome) {
+      const c = GUIDE_CASES[currentKey];
+      const cur = wmSteps[wmIndex];
+      checks[`${cur.group}:${cur.id}`] = true;
+      closeWorkMode();
+      if (outcome === 'ok') {
+        const missing = c.fasteners.filter(f => !f.reinstalled).reduce((a, f) => a + f.count, 0);
+        showToast(missing > 0
+          ? `Catatan: masih ada ${missing} pengikat/sambungan belum ditandai Terpasang.`
+          : 'Berhasil! Semua proses tersimpan ke Riwayat servis.');
+      } else {
+        showToast('Silakan cek hasil ukur di tab Periksa atau revisi di Analisa.');
+      }
+    }
+
+    function renderWorkMode() {
+      const c = GUIDE_CASES[currentKey];
+      const s = wmSteps[wmIndex];
+      const total = wmSteps.length;
+      const isLast = wmIndex === total - 1;
+      stopWmTimer();
+
+      document.getElementById('wmStageBadge').textContent = s.stageLabel;
+      // Step number removed from header for clean layout
+      document.getElementById('wmUnitName').textContent = c.name;
+      document.getElementById('wmProgress').style.width = `${Math.round(((wmIndex + 1) / total) * 100)}%`;
+
+      document.getElementById('wmTitle').textContent = s.title;
+      const wmDescEl = document.getElementById('wmDesc');
+      if (s.spec) {
+        wmDescEl.classList.add('hidden');
+        wmDescEl.textContent = '';
+      } else {
+        wmDescEl.classList.remove('hidden');
+        wmDescEl.textContent = s.desc;
+      }
+
+      // Quick info chips
+      document.getElementById('wmChips').innerHTML = (s.chips || []).map(ch =>
+        `<span class="text-[11.5px] font-semibold px-2.5 py-0.5 rounded-md badge-slate">${ch}</span>`
+      ).join('');
+
+      // Panduan alat ukur & kalibrasi (khusus tahap Periksa)
+      renderWmMeasure(s.spec || null);
+
+      // Timer
+      const tBox = document.getElementById('wmTimerBox');
+      if (s.timer && s.timer > 0) {
+        wmTimerBase = s.timer;
+        wmTimerSec = s.timer;
+        document.getElementById('wmTimerDisplay').textContent = formatTimer(wmTimerSec);
+        tBox.classList.remove('hidden');
+      } else {
+        tBox.classList.add('hidden');
+      }
+
+      // Fastener quick strip (compact, expands cleanly in place)
+      renderWmFasteners();
+
+      // Safety warning
+      const warnEl = document.getElementById('wmWarn');
+      if (s.warn) { warnEl.textContent = `Hati-hati: ${s.warn}`; warnEl.classList.remove('hidden'); }
+      else { warnEl.classList.add('hidden'); }
+
+      // Optional 1-line note
+      const noteVal = wmNotes[`${s.group}:${s.id}`] || '';
+      const noteInp = document.getElementById('wmNoteInput');
+      noteInp.value = noteVal;
+      noteInp.classList.toggle('hidden', !noteVal);
+      document.getElementById('wmNoteToggleLbl').textContent = noteVal ? 'Ubah catatan lapangan' : 'Tambah catatan lapangan';
+
+      document.getElementById('wmSkipBtn').classList.toggle('hidden', isLast);
+      document.getElementById('wmFinalChoice').classList.toggle('hidden', !isLast);
+      document.getElementById('wmPrev').disabled = wmIndex === 0;
+      document.getElementById('wmNext').innerHTML = isLast
+        ? '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+        : '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
+    }
+
+    function stepWorkMode(dir) {
+      if (dir > 0) {
+        const cur = wmSteps[wmIndex];
+        checks[`${cur.group}:${cur.id}`] = true;
+        delete wmSkipped[`${cur.group}:${cur.id}`];
+        renderAllChecklists(); renderFasteners();
+        if (wmIndex === wmSteps.length - 1) {
+          finishWorkMode('ok');
+          return;
+        }
+        wmIndex += 1;
+        wmFastenerOpen = false;
+        setPhaseQuiet(wmSteps[wmIndex].phase);
+      } else if (wmIndex > 0) {
+        wmIndex -= 1;
+        wmFastenerOpen = false;
+        setPhaseQuiet(wmSteps[wmIndex].phase);
+      }
+      renderWorkMode();
+    }
+
+    function setPhaseQuiet(p) {
+      currentPhase = p;
+      const map = { prep: ['fltPrep', 'phasePrep'], disasm: ['fltDisasm', 'phaseDisasm'], inspect: ['fltInspect', 'phaseInspect'], verify: ['fltVerify', 'phaseVerify'] };
+      Object.entries(map).forEach(([k, [btnId, panelId]]) => {
+        document.getElementById(btnId).className = 'mia-seg-btn min-h-[34px] text-[11px] whitespace-nowrap px-1 ' + (k === p ? 'is-active' : 'is-idle');
+        document.getElementById(panelId).classList.toggle('hidden', k !== p);
+      });
+      renderStagesStrip();
+      renderFastenerGate();
+    }
+
+    function switchCase(key) {
+      currentKey = key;
+      checks = {}; measured = {}; openSafe = {}; openCal = {};
+      ['motor', 'adaptor', 'kulkas'].forEach(k => {
+        const btn = document.getElementById('case' + k.charAt(0).toUpperCase() + k.slice(1));
+        btn.className = 'mia-seg-btn min-h-[34px] text-[11.5px] ' + (k === key ? 'is-active' : 'is-idle');
+      });
+      render();
+    }
+
+    function setPhase(p) {
+      currentPhase = p;
+      const map = { prep: ['fltPrep', 'phasePrep'], disasm: ['fltDisasm', 'phaseDisasm'], inspect: ['fltInspect', 'phaseInspect'], verify: ['fltVerify', 'phaseVerify'] };
+      Object.entries(map).forEach(([k, [btnId, panelId]]) => {
+        document.getElementById(btnId).className = 'mia-seg-btn min-h-[34px] text-[11px] whitespace-nowrap px-1 ' + (k === p ? 'is-active' : 'is-idle');
+        document.getElementById(panelId).classList.toggle('hidden', k !== p);
+      });
+      renderStagesStrip();
+      renderFastenerGate();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderStagesStrip() {
+      const labels = { prep: 'Persiapan', disasm: 'Bongkar & Bersih', inspect: 'Periksa & Pasang', verify: 'Verifikasi' };
+      const ranges = { prep: [0, 1], disasm: [2, 3], inspect: [4, 6], verify: [7, 9] };
+      const [s, e] = ranges[currentPhase];
+      const sc = document.getElementById('stageCounter');
+      if (sc) sc.textContent = labels[currentPhase];
+      document.getElementById('stagesStrip').innerHTML = STAGES_MAP.map((st, i) => {
+        const cls = i < s ? 'done' : (i >= s && i <= e) ? 'current' : '';
+        return `<button type="button" onclick="setPhase('${st.p}')" class="stage-cell ${cls}">${st.l}</button>`;
+      }).join('');
+    }
+
+    function toggleSafe(i) { openSafe[i] = !openSafe[i]; renderTools(); }
+    function toggleCal(id) { openCal[id] = !openCal[id]; renderSpecs(); }
+
+    function toggleCheck(group, id) {
+      const key = `${group}:${id}`;
+      checks[key] = !checks[key];
+      renderAllChecklists(); renderFasteners();
+    }
+
+    function renderCheckGroup(items, group, listId, badgeId) {
+      const done = items.filter(x => checks[`${group}:${x.id}`]).length;
+      const b = document.getElementById(badgeId);
+      b.textContent = `${done}/${items.length}`;
+      b.className = 'count-pill rounded-md ' + (done === items.length ? 'badge-green' : 'badge-slate');
+      document.getElementById(listId).innerHTML = items.map(s => {
+        const on = !!checks[`${group}:${s.id}`];
+        return `
+          <button type="button" onclick="toggleCheck('${group}','${s.id}')" class="w-full text-left rounded-lg border p-3 flex items-start gap-2.5 transition ${on ? 'bg-[#ECFDF5] border-[#6EE7B7]' : 'bg-[#F8FAFC] border-[#E2E8F0]'}">
+            <span class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${on ? 'bg-[#059669] border-[#059669] text-white' : 'bg-white border-[#CBD5E1]'}">
+              ${on ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+            </span>
+            <div class="min-w-0">
+              <p class="text-[13px] font-semibold text-ink-900 leading-snug">${s.title}</p>
+              <p class="text-[12px] text-ink-600 mt-0.5 leading-snug">${s.desc}</p>
+              ${s.warn ? `<p class="text-[11.5px] font-medium text-[#92400E] bg-[#FFFBEB] border border-[#FCD34D] rounded-md px-2.5 py-1.5 mt-2 leading-snug">Hati-hati: ${s.warn}</p>` : ''}
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderAllChecklists() {
+      const c = GUIDE_CASES[currentKey];
+      renderCheckGroup(c.safety, 'safety', 'safetyList', 'safetyBadge');
+      renderFasteners();
+      renderCheckGroup(c.clean, 'clean', 'cleanList', 'cleanBadge');
+      renderCheckGroup(c.replace, 'replace', 'replaceList', 'replaceBadge');
+      renderCheckGroup(c.asm, 'asm', 'asmList', 'asmBadge');
+      renderCheckGroup(c.recheck, 'recheck', 'recheckList', 'recheckBadge');
+      renderCheckGroup(c.tests, 'tests', 'testList', 'testBadge');
+      renderCheckGroup(c.cleanup, 'cleanup', 'cleanupList', 'cleanupBadge');
+    }
+
+    function renderTools() {
+      const c = GUIDE_CASES[currentKey];
+      const presentKinds = [];
+      TOOL_CATEGORIES.forEach(k => { if (c.tools.some(t => t.kind === k)) presentKinds.push(k); });
+      c.tools.forEach(t => { if (!presentKinds.includes(t.kind)) presentKinds.push(t.kind); });
+
+      document.getElementById('toolsList').innerHTML = presentKinds.map(kind => {
+        const items = c.tools.map((t, i) => ({ t, i })).filter(x => x.t.kind === kind);
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <p class="text-[11px] font-bold uppercase tracking-wide text-ink-500">${kind}</p>
+              <span class="shrink-0 whitespace-nowrap text-[10px] font-semibold text-ink-500 tabular-nums">${items.length} item</span>
+            </div>
+            <div class="space-y-2">
+              ${items.map(({ t, i }) => `
+                <div class="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 space-y-2">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-[13px] font-semibold text-ink-900 leading-snug">${t.name}</p>
+                      <p class="text-[11.5px] text-ink-600">${t.note}</p>
+                    </div>
+                    <span class="shrink-0 whitespace-nowrap text-[10.5px] font-semibold px-2 py-0.5 rounded-md ${toolBadgeCls(t.status)}">${t.status}</span>
+                  </div>
+                  <button type="button" onclick="toggleSafe(${i})" class="text-[11.5px] font-semibold text-[#EA580C] flex items-center gap-1">
+                    <span>${openSafe[i] ? 'Tutup prosedur pakai aman' : 'Prosedur pakai aman'}</span>
+                    <svg class="w-3.5 h-3.5 transition-transform ${openSafe[i] ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                  ${openSafe[i] ? `<p class="text-[11.5px] text-ink-700 bg-white border border-[#E2E8F0] rounded-md px-2.5 py-2 leading-snug">${t.safe}</p>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function updateMeasure(id, val) { measured[id] = val; renderSpecs(); }
+
+    function renderSpecs() {
+      const c = GUIDE_CASES[currentKey];
+      document.getElementById('specsList').innerHTML = c.specs.map(sp => {
+        const raw = measured[sp.id] ?? '';
+        const num = parseFloat(raw);
+        let stText = 'Belum Diisi', stCls = 'badge-slate';
+        if (raw !== '' && !Number.isNaN(num)) {
+          if (num >= sp.min && num <= sp.max) { stText = 'Normal'; stCls = 'badge-green'; }
+          else { stText = 'Di Luar Batas'; stCls = 'badge-red'; }
+        }
+        const g = sp.guide;
+        const isOpen = !!openCal[sp.id];
+        return `
+          <div class="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[13px] font-semibold text-ink-900 leading-snug">${sp.name}</p>
+                <p class="text-[11.5px] text-ink-600 mt-0.5">Nilai normal: <strong class="tabular-nums text-ink-900">${sp.range}</strong></p>
+              </div>
+              <span class="shrink-0 whitespace-nowrap text-[10.5px] font-semibold px-2 py-0.5 rounded-md ${stCls}">${stText}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="number" step="0.01" value="${raw}" oninput="updateMeasure('${sp.id}', this.value)" placeholder="Masukkan angka hasil ukur..." class="flex-1 px-3 text-[13px]" />
+              <span class="text-[12.5px] font-bold text-ink-600 tabular-nums pr-1">${sp.unit}</span>
+            </div>
+            <button type="button" onclick="toggleCal('${sp.id}')" class="w-full min-h-[34px] rounded-md border border-[#CBD5E1] bg-white px-2.5 text-[11.5px] font-semibold text-ink-900 flex items-center justify-between gap-2">
+              <span class="text-[#EA580C]">${isOpen ? 'Tutup panduan alat & titik ukur' : 'Cara kalibrasi & titik ukur'}</span>
+              <svg class="w-3.5 h-3.5 text-[#64748B] transition-transform ${isOpen ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            ${isOpen ? `
+              <div class="rounded-md bg-white border border-[#E2E8F0] p-2.5 space-y-1.5 text-[11.5px] leading-snug text-ink-700">
+                <p><strong class="text-ink-900">Mode &amp; Skala:</strong> ${g.mode}</p>
+                <p><strong class="text-ink-900">Kalibrasi / Cek Nol:</strong> ${g.cal}</p>
+                <p><strong class="text-ink-900">Posisi Probe:</strong> ${g.probe}</p>
+                <p><strong class="text-ink-900">Kondisi Unit:</strong> ${g.cond}</p>
+                <p class="text-[#92400E] bg-[#FFFBEB] border border-[#FCD34D] rounded px-2 py-1.5"><strong>Hindari:</strong> ${g.err}</p>
+              </div>
+            ` : ''}
+            <div class="flex items-center justify-between text-[10.5px] text-ink-500 pt-0.5">
+              <span>Sumber: <strong>${sp.src}</strong></span>
+              <button type="button" onclick="showToast('Membuka lokasi & ciri fisik di Referensi.')" class="font-semibold text-[#EA580C]">Lihat di Info →</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleFastener(id, field) {
+      const f = GUIDE_CASES[currentKey].fasteners.find(x => x.id === id);
+      if (!f) return;
+      f[field] = !f[field];
+      if (field === 'reinstalled' && f.reinstalled) f.removed = true;
+      renderFasteners();
+      renderFastenerGate();
+    }
+
+    const openFastenerDetail = {};
+
+    function toggleFastenerDetail(key) {
+      openFastenerDetail[key] = !openFastenerDetail[key];
+      renderFasteners();
+    }
+
+    const REF_VIDEOS = {
+      motor: {
+        ytId: 'jR-YMIBwW8I',
+        ytUrl: 'https://www.youtube.com/watch?v=jR-YMIBwW8I',
+        ytTitle: 'Cara Service Throttle Body Vario 160',
+        ttUrl: 'https://www.tiktok.com/search?q=vario%20160%20throttle%20body%20sensor%20tp'
+      },
+      adaptor: {
+        ytId: '017ZCBN5ETk',
+        ytUrl: 'https://www.youtube.com/watch?v=017ZCBN5ETk',
+        ytTitle: 'Cara Cek Tegangan Adaptor Laptop dengan Multitester',
+        ttUrl: 'https://www.tiktok.com/search?q=cek%20adaptor%20laptop%2019v%20mati%20total'
+      },
+      kulkas: {
+        ytId: 'lgG7cpa6dow',
+        ytUrl: 'https://www.youtube.com/watch?v=lgG7cpa6dow',
+        ytTitle: 'Kulkas 2 Pintu Atas Dingin Bawah Tidak Dingin',
+        ttUrl: 'https://www.tiktok.com/search?q=kulkas%202%20pintu%20bawah%20tidak%20dingin%20bimetal'
+      }
+    };
+
+    function openRefVideoModal() {
+      const rv = REF_VIDEOS[currentKey] || REF_VIDEOS.motor;
+      document.getElementById('vrmTitle').textContent = rv.ytTitle;
+      const thumbImg = document.getElementById('vrmThumbImg');
+      const thumbBtn = document.getElementById('vrmThumbBtn');
+      const frame = document.getElementById('vrmFrame');
+      const hint = document.getElementById('vrmHint');
+      thumbImg.src = 'https://i.ytimg.com/vi/' + rv.ytId + '/hqdefault.jpg';
+      thumbImg.alt = rv.ytTitle;
+      thumbBtn.classList.remove('hidden');
+      frame.classList.add('hidden');
+      frame.src = '';
+      if (hint) hint.innerHTML = 'Ketuk <span class="font-semibold text-[#334155]">Putar Video</span> untuk memutar langsung di dalam aplikasi web asli (di preview Canvas pemutar YouTube dibatasi oleh sistem).';
+      document.getElementById('videoRefModal').classList.remove('hidden');
+    }
+
+    function playRefVideoInline() {
+      const rv = REF_VIDEOS[currentKey] || REF_VIDEOS.motor;
+      const thumbBtn = document.getElementById('vrmThumbBtn');
+      const frame = document.getElementById('vrmFrame');
+      const hint = document.getElementById('vrmHint');
+      frame.src = 'https://www.youtube-nocookie.com/embed/' + rv.ytId + '?autoplay=1&rel=0';
+      thumbBtn.classList.add('hidden');
+      frame.classList.remove('hidden');
+      if (hint) hint.textContent = 'Memutar video di dalam aplikasi. Jika Error 153 muncul di preview Canvas, ini normal dan akan berjalan lancar di domain web asli.';
+    }
+
+    function closeRefVideoModal() {
+      const frame = document.getElementById('vrmFrame');
+      const thumbBtn = document.getElementById('vrmThumbBtn');
+      frame.src = '';
+      frame.classList.add('hidden');
+      thumbBtn.classList.remove('hidden');
+      document.getElementById('videoRefModal').classList.add('hidden');
+    }
+
+    function updateRefVideoLinks() {
+      const rv = REF_VIDEOS[currentKey] || REF_VIDEOS.motor;
+      const ytEl = document.getElementById('b3YtBtn');
+      const ttEl = document.getElementById('b3TtBtn');
+      const capEl = document.getElementById('b3YtCaption');
+      if (ttEl) ttEl.href = rv.ttUrl;
+      if (capEl) capEl.textContent = rv.ytTitle + ' · TikTok membuka pencarian topik terkait.';
+    }
+
+    function renderFasteners() {
+      updateRefVideoLinks();
+      const c = GUIDE_CASES[currentKey];
+      const list = c.fasteners;
+      const disasmItems = c.disasm;
+      const totalItems = list.reduce((s, f) => s + f.count, 0);
+      const removedItems = list.filter(f => f.removed).reduce((s, f) => s + f.count, 0);
+      const installedItems = list.filter(f => f.reinstalled).reduce((s, f) => s + f.count, 0);
+
+      const remEl = document.getElementById('removedCount');
+      if (remEl) remEl.textContent = `${removedItems}/${totalItems} pcs`;
+      const rc = document.getElementById('reinstalledCount');
+      if (rc) {
+        rc.textContent = `${installedItems}/${totalItems} pcs`;
+        rc.className = 'tabular-nums text-[12px] ' + (installedItems === totalItems ? 'text-[#047857]' : 'text-[#EA580C]');
+      }
+
+      const doneSteps = disasmItems.filter(x => checks[`disasm:${x.id}`]).length;
+      const b = document.getElementById('disasmBadge');
+      if (b) {
+        b.textContent = `${doneSteps}/${disasmItems.length}`;
+        b.className = 'count-pill rounded-md ' + (doneSteps === disasmItems.length ? 'badge-green' : 'badge-slate');
+      }
+
+      // 100% PURE LEPAS inside disasm steps (full-width size pill + collapsible Detail)
+      const container = document.getElementById('disasmList');
+      if (container) {
+        container.innerHTML = disasmItems.map((s, idx) => {
+          const on = !!checks[`disasm:${s.id}`];
+          const attached = list.filter(f => (f.stepId || disasmItems[0].id) === s.id);
+          return `
+            <div class="rounded-xl border transition overflow-hidden ${on ? 'bg-[#ECFDF5] border-[#6EE7B7]' : 'bg-[#F8FAFC] border-[#E2E8F0]'}">
+              <button type="button" onclick="toggleCheck('disasm','${s.id}')" class="w-full text-left p-3 flex items-start gap-2.5">
+                <span class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${on ? 'bg-[#059669] border-[#059669] text-white' : 'bg-white border-[#CBD5E1]'}">
+                  ${on ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-[10.5px] font-bold uppercase tracking-wide ${on ? 'text-[#047857]' : 'text-brand-600'}">Langkah ${idx + 1}</p>
+                  <p class="text-[13.5px] font-bold text-[#1E293B] leading-snug mt-0.5">${s.title}</p>
+                  <p class="text-[12px] text-[#475569] mt-0.5 leading-snug">${s.desc}</p>
+                </div>
+              </button>
+              ${attached.length ? `
+                <div class="border-t ${on ? 'border-[#A7F3D0] bg-white/70' : 'border-[#E2E8F0] bg-white'} divide-y divide-[#F1F5F9]">
+                  ${attached.map(f => {
+                    const dk = 'L:' + f.id;
+                    const isOpen = !!openFastenerDetail[dk];
+                    return `
+                    <div class="px-3 py-2.5 space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center flex-wrap gap-1.5 min-w-0">
+                          <span class="text-[12.5px] font-bold text-[#1E293B]">${f.type} <span class="tabular-nums text-[#EA580C]">×${f.count}</span></span>
+                          ${f.onceOnly ? '<span class="shrink-0 whitespace-nowrap text-[10px] font-bold px-1.5 py-0.5 rounded-md badge-red">Ganti Baru</span>' : ''}
+                          <span class="shrink-0 whitespace-nowrap text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${f.edited ? 'badge-blue' : 'badge-yellow'}">${f.edited ? 'Sumber Teknisi' : 'Estimasi Umum'}</span>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button type="button" onclick="toggleFastenerDetail('${dk}')" class="min-h-[26px] px-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] text-[10.5px] font-semibold text-[#475569] inline-flex items-center gap-0.5">${isOpen ? 'Tutup' : 'Detail'}${CHEVRON_SVG(isOpen)}</button>
+                          <button type="button" onclick="openFastenerModal('${f.id}')" class="min-h-[26px] px-2 rounded-md border border-[#CBD5E1] bg-white text-[10.5px] font-semibold text-[#334155]">Edit</button>
+                        </div>
+                      </div>
+                      <p class="w-full text-[11.5px] tabular-nums font-semibold text-[#1E293B] bg-[#F8FAFC] border border-[#CBD5E1] rounded-md px-2.5 py-1 leading-snug">${f.size}</p>
+                      ${isOpen ? `
+                        <div class="rounded-md bg-[#F8FAFC] border border-[#E2E8F0] px-2.5 py-2 space-y-1 text-[11.5px] leading-snug">
+                          <p class="text-[#475569]"><strong class="text-[#1E293B]">Posisi:</strong> ${f.pos}</p>
+                          <p class="text-[#475569]"><strong class="text-[#1E293B]">Ciri Lepas:</strong> ${f.mark}</p>
+                        </div>` : ''}
+                      <button type="button" onclick="toggleFastener('${f.id}','removed')" class="w-full min-h-[34px] rounded-lg border text-[11.5px] font-semibold transition ${f.removed ? 'bg-[#FFF7ED] border-[#FDBA74] text-[#C2410C]' : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#475569]'}">${f.removed ? '✓ Sudah Dilepas' : 'Tandai Sudah Dilepas'}</button>
+                    </div>`;
+                  }).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 100% PURE PASANG inside Tahap Pasang (reverse order, full-width size pill + collapsible Detail)
+      const reContainer = document.getElementById('reinstallList');
+      if (reContainer) {
+        const revList = [...list].reverse();
+        reContainer.innerHTML = revList.map(f => {
+          const dk = 'P:' + f.id;
+          const isOpen = !!openFastenerDetail[dk];
+          return `
+          <div class="rounded-xl border p-3 space-y-2 transition ${f.reinstalled ? 'bg-[#ECFDF5] border-[#6EE7B7]' : 'bg-[#F8FAFC] border-[#E2E8F0]'}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center flex-wrap gap-1.5 min-w-0">
+                <span class="text-[12.5px] font-bold text-[#1E293B]">${f.type} <span class="tabular-nums text-[#EA580C]">×${f.count}</span></span>
+                ${f.onceOnly ? '<span class="shrink-0 whitespace-nowrap text-[10px] font-bold px-1.5 py-0.5 rounded-md badge-red">Ganti Baru</span>' : ''}
+                <span class="shrink-0 whitespace-nowrap text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${f.edited ? 'badge-blue' : 'badge-yellow'}">${f.edited ? 'Sumber Teknisi' : 'Estimasi Umum'}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="toggleFastenerDetail('${dk}')" class="min-h-[26px] px-2 rounded-md border border-[#E2E8F0] bg-white text-[10.5px] font-semibold text-[#475569] inline-flex items-center gap-0.5">${isOpen ? 'Tutup' : 'Detail'}${CHEVRON_SVG(isOpen)}</button>
+                <button type="button" onclick="openFastenerModal('${f.id}')" class="min-h-[26px] px-2 rounded-md border border-[#CBD5E1] bg-white text-[10.5px] font-semibold text-[#334155]">Edit</button>
+              </div>
+            </div>
+            <p class="w-full text-[11.5px] tabular-nums font-semibold text-[#1E293B] bg-white border border-[#CBD5E1] rounded-md px-2.5 py-1 leading-snug">${f.size}</p>
+            ${isOpen ? `
+              <div class="rounded-md bg-white border border-[#E2E8F0] px-2.5 py-2 space-y-1 text-[11.5px] leading-snug">
+                <p class="text-[#475569]"><strong class="text-[#1E293B]">Posisi:</strong> ${f.pos}</p>
+                <p class="text-[#475569]"><strong class="text-[#1E293B]">Pasang / Torsi:</strong> ${f.torque}</p>
+              </div>` : ''}
+            <button type="button" onclick="toggleFastener('${f.id}','reinstalled')" class="w-full min-h-[34px] rounded-lg border text-[11.5px] font-semibold transition ${f.reinstalled ? 'bg-[#059669] border-[#059669] text-white' : 'bg-white border-[#CBD5E1] text-[#334155]'}">${f.reinstalled ? '✓ Sudah Pasang' : 'Tandai Sudah Pasang'}</button>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    function renderFastenerGate() {
+      const missingCount = GUIDE_CASES[currentKey].fasteners.filter(f => !f.reinstalled).reduce((s, f) => s + f.count, 0);
+      const banner = document.getElementById('fastenerGateBanner');
+      if (missingCount > 0) {
+        banner.classList.remove('hidden');
+        document.getElementById('fastenerGateText').textContent = `Masih ada ${missingCount} pengikat/sambungan yang belum ditandai Terpasang di Inventaris. Periksa kembali sebelum menyalakan atau menguji unit.`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function openFastenerModal(id) {
+      editingFastenerId = id;
+      const stepSel = document.getElementById('fmStep');
+      if (stepSel) {
+        stepSel.innerHTML = GUIDE_CASES[currentKey].disasm.map((st, idx) =>
+          `<option value="${st.id}">Langkah ${idx + 1}: ${st.title}</option>`
+        ).join('');
+      }
+      if (id) {
+        const f = GUIDE_CASES[currentKey].fasteners.find(x => x.id === id);
+        document.getElementById('modalTitle').textContent = 'Edit Pengikat & Sambungan';
+        if (stepSel) stepSel.value = f.stepId || GUIDE_CASES[currentKey].disasm[0].id;
+        document.getElementById('fmType').value = f.type;
+        document.getElementById('fmCount').value = f.count;
+        document.getElementById('fmSize').value = f.size;
+        document.getElementById('fmPos').value = f.pos;
+        document.getElementById('fmMark').value = f.mark;
+        document.getElementById('fmTorque').value = f.torque;
+        document.getElementById('fmOnceOnly').checked = !!f.onceOnly;
+      } else {
+        document.getElementById('modalTitle').textContent = 'Tambah Pengikat & Sambungan';
+        if (stepSel) stepSel.value = GUIDE_CASES[currentKey].disasm[0].id;
+        document.getElementById('fmType').value = 'Baut';
+        document.getElementById('fmCount').value = 1;
+        document.getElementById('fmSize').value = '';
+        document.getElementById('fmPos').value = '';
+        document.getElementById('fmMark').value = '';
+        document.getElementById('fmTorque').value = '';
+        document.getElementById('fmOnceOnly').checked = false;
+      }
+      document.getElementById('fastenerModal').classList.remove('hidden');
+    }
+
+    function closeFastenerModal() {
+      document.getElementById('fastenerModal').classList.add('hidden');
+      editingFastenerId = null;
+    }
+
+    function saveFastener() {
+      const stepId = (document.getElementById('fmStep') && document.getElementById('fmStep').value) || GUIDE_CASES[currentKey].disasm[0].id;
+      const type = document.getElementById('fmType').value;
+      const count = Math.max(1, parseInt(document.getElementById('fmCount').value || '1', 10));
+      const size = document.getElementById('fmSize').value.trim() || 'Ukuran belum diisi';
+      const pos = document.getElementById('fmPos').value.trim() || 'Posisi belum diisi';
+      const mark = document.getElementById('fmMark').value.trim() || 'Belum ada ciri khusus';
+      const torque = document.getElementById('fmTorque').value.trim() || 'Kencangkan wajar tanpa dipaksa';
+      const onceOnly = !!document.getElementById('fmOnceOnly').checked;
+      const list = GUIDE_CASES[currentKey].fasteners;
+      if (editingFastenerId) {
+        Object.assign(list.find(x => x.id === editingFastenerId), { stepId, type, count, size, pos, mark, torque, onceOnly, edited: true });
+        showToast('Tersimpan — label berubah menjadi Sumber Teknisi.');
+      } else {
+        list.push({ id: 'f' + Date.now(), stepId, type, count, size, pos, mark, torque, onceOnly, edited: true, removed: true, reinstalled: false });
+        showToast('Item baru ditambahkan ke inventaris.');
+      }
+      closeFastenerModal();
+      renderFasteners();
+      renderFastenerGate();
+    }
+
+    function saveToHistory() {
+      const c = GUIDE_CASES[currentKey];
+      const missing = c.fasteners.filter(f => !f.reinstalled).reduce((s, f) => s + f.count, 0);
+      if (missing > 0) {
+        showToast(`Peringatan: masih ada ${missing} pengikat/sambungan belum ditandai Terpasang.`);
+        return;
+      }
+      const done = c.tests.filter(x => checks[`tests:${x.id}`]).length;
+      showToast(done === c.tests.length
+        ? 'Berhasil! Disimpan ke Riwayat & siap jadi Kasus Terverifikasi.'
+        : `${done}/${c.tests.length} checklist uji fungsi tercentang. Disimpan sebagai draf.`);
+    }
+
+    function render() {
+      const c = GUIDE_CASES[currentKey];
+      document.getElementById('unitCat').textContent = c.cat;
+      document.getElementById('unitName').textContent = c.name;
+      const uv = document.getElementById('unitVerif');
+      uv.textContent = c.verif;
+      uv.className = 'shrink-0 whitespace-nowrap text-[10.5px] font-semibold px-2.5 py-0.5 rounded-md ' + (c.verif === 'Estimasi Umum' ? 'badge-yellow' : 'badge-slate');
+      renderStagesStrip();
+      renderTools();
+      renderSpecs();
+      renderFasteners();
+      renderFastenerGate();
+      renderAllChecklists(); renderFasteners();
+    }
+
+    render();
+    setPhase('prep');
+  </script>
+  <!-- Full-Screen Canvas Kamus MIA (Seragam di Seluruh Tab) -->
+  <div id="kamusModal" class="fixed inset-0 z-[58] hidden bg-[#F5F7FA] flex flex-col" style="height: 100dvh;">
+    <div class="bg-white border-b border-[#E2E8F0] shrink-0">
+      <div class="w-full max-w-md mx-auto px-4 py-3 flex items-center gap-2.5">
+        <button type="button" onclick="closeKamus()" aria-label="Tutup Kamus" class="w-9 h-9 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div class="min-w-0 flex-1">
+          <p class="text-[15px] font-bold text-[#1E293B] leading-tight">Kamus Prosedur</p>
+          <p class="text-[11px] text-[#64748B] leading-tight mt-0.5">Arti langkah Lepas/Pasang, mode kerja & istilah alat ukur</p>
+        </div>
+      </div>
+    </div>
+    <div class="flex-1 overflow-y-auto">
+      <div id="kamusBody" class="w-full max-w-md mx-auto px-4 py-3.5 pb-6 space-y-3"></div>
+    </div>
+    <div class="bg-white border-t border-[#E2E8F0] shrink-0">
+      <div class="w-full max-w-md mx-auto px-4 py-3">
+        <button type="button" onclick="closeKamus()" class="w-full min-h-[42px] rounded-xl mia-btn-primary text-white text-[13px] font-semibold">Mengerti &amp; Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    
+    
+    const KAMUS_SECTIONS = [{"title": "Struktur & Kontrol Langkah Kerja", "items": [{"label": "Lepas", "cls": "badge-orange", "desc": "Urutan langkah pembongkaran dari bagian terluar menuju komponen target."}, {"label": "Pasang", "cls": "bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857]", "desc": "Urutan langkah perakitan kembali (dipisah murni dari Lepas) agar urutan pemasangan dan pengencangan tidak terbalik."}, {"label": "Detail Lipat", "cls": "badge-neutral", "desc": "Informasi tambahan di bawah langkah utama berisi posisi klip, sudut congkel, atau hal teknis pendukung."}, {"label": "Mode Kerja", "cls": "mia-btn-primary text-white", "desc": "Tampilan ringkas fokus per langkah saat sedang bekerja di dekat unit."}, {"label": "Referensi Video", "cls": "bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C]", "desc": "Pemutar video YouTube resmi langsung di dalam aplikasi sebagai acuan visual pembongkaran dan pemasangan."}]}, {"title": "Istilah Pembongkaran & Perakitan", "items": [{"label": "Klip / Kancing Bodi", "desc": "Pengunci plastik tekan pada cover bodi kendaraan atau casing elektronik; dilepas dengan cungkil nilon agar tidak patah."}, {"label": "Soket / Konektor", "desc": "Sambungan kabel lepas-pasang. Selalu tekan lidah penguncinya sebelum menarik, jangan menarik kabelnya langsung."}, {"label": "Torsi / Pengencangan Silang", "desc": "Mengencangkan beberapa baut secara bergantian membentuk pola silang agar dudukan rata dan tidak melengkung."}, {"label": "Celah (Clearance)", "desc": "Jarak bebas terukur di antara dua komponen logam atau elektroda, misalnya celah klep dan celah busi."}]}, {"title": "5 Kelompok Alat Ukur (Istilah Bengkel)", "items": [{"label": "Alat Ukur Kelistrikan", "desc": "Mengukur tegangan (V), arus (A), hambatan (Ω), kontinuitas, dan pembacaan sensor.", "example": "Multitester Digital (Avometer), Tang Ampere, Tespen DC, Scanner Injeksi."}, {"label": "Alat Ukur Dimensi & Presisi", "desc": "Mengukur diameter, ketebalan, panjang, dan celah sempit dengan presisi tinggi.", "example": "Jangka Sorong (Sigmat), Mikrometer, Dial Indicator, Feeler Gauge."}, {"label": "Alat Ukur Tekanan & Suhu", "desc": "Mengukur tekanan angin ban dan suhu permukaan/hembusan udara.", "example": "Pengukur Tekanan Ban (Tire Gauge), Termometer Infrared, Termometer Probe."}, {"label": "Alat Ukur Mesin & Mekanik", "desc": "Mengukur kesehatan mekanis ruang bakar, bahan bakar, dan putaran mesin.", "example": "Compression Tester, Fuel Pressure Gauge, Tachometer."}, {"label": "Alat Ukur Pendingin & AC", "desc": "Mengukur tekanan sisi rendah/tinggi freon dan tingkat kevakuman sistem pendingin.", "example": "Manifold Gauge, Vacuum Gauge, Timbangan Refrigeran."}]}, {"title": "Istilah Peringatan Keselamatan", "items": [{"label": "Putus Daya / Lepas Aki", "cls": "bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C]", "desc": "Memastikan sumber listrik AC dicabut atau kutub negatif aki dilepas sebelum menyentuh jalur listrik atau komponen PCB."}, {"label": "Tunggu Suhu Dingin", "cls": "bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309]", "desc": "Mencegah luka bakar atau kerusakan komponen akibat membuka tutup radiator, knalpot, atau blok mesin saat masih panas."}, {"label": "APD (Alat Pelindung Diri)", "cls": "badge-neutral", "desc": "Perlengkapan kerja seperti sarung tangan nitril, kacamata safety, dan masker untuk melindungi tangan, mata, serta pernapasan."}, {"label": "Tanda Posisi / Top", "cls": "badge-neutral", "desc": "Titik acuan pabrikan (mis. TMA / Top pada mesin) agar posisi timing tidak bergeser saat perakitan kembali."}]}];
+    function escK(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function renderKamusBody() {
+      const el = document.getElementById('kamusBody');
+      if (!el) return;
+      el.innerHTML = KAMUS_SECTIONS.map(sec => `
+        <section class="mia-card p-3.5 space-y-2.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-[#EA580C]">${escK(sec.title)}</p>
+          <div class="divide-y divide-[#F1F5F9]">
+            ${sec.items.map(it => `
+              <div class="py-2.5 first:pt-0 last:pb-0 space-y-1.5">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-md text-[10.5px] font-bold ${it.cls || 'bg-[#F1F5F9] border border-[#CBD5E1] text-[#1E293B]'}">${escK(it.label)}</span>
+                </div>
+                <p class="text-[12px] text-[#1E293B] leading-relaxed">${escK(it.desc)}</p>
+                ${it.example ? `<p class="text-[11.5px] text-[#475569] bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 leading-snug"><span class="font-bold text-[#1E293B]">Contoh:</span> ${escK(it.example)}</p>` : ''}
+              </div>`).join('')}
+          </div>
+        </section>`).join('');
+    }
+    function openKamus() {
+      renderKamusBody();
+      document.getElementById('kamusModal').classList.remove('hidden');
+    }
+    function closeKamus() {
+      document.getElementById('kamusModal').classList.add('hidden');
+    }
+    function setKamusTab() { renderKamusBody(); }
+    
+  </script>
+
+  <!-- Modal Pemutar Video Referensi -->
+  <div id="videoRefModal" onclick="if(event.target===this) closeRefVideoModal()" class="fixed inset-0 z-[60] hidden bg-[#0F172A]/60 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-xl border border-[#E2E8F0] overflow-hidden shadow-lg">
+      <div class="px-4 py-3 border-b border-[#E2E8F0] flex items-center justify-between gap-2">
+        <p id="vrmTitle" class="text-[13.5px] font-bold text-[#1E293B] leading-snug">Referensi Video</p>
+        <button type="button" onclick="closeRefVideoModal()" aria-label="Tutup" class="w-8 h-8 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] flex items-center justify-center shrink-0">✕</button>
+      </div>
+      <div class="relative bg-[#0F172A] aspect-video w-full overflow-hidden">
+        <!-- Thumbnail + tombol Putar (tampilan awal) -->
+        <button type="button" id="vrmThumbBtn" onclick="playRefVideoInline()" class="group relative w-full h-full block text-left">
+          <img id="vrmThumbImg" src="" alt="Thumbnail video referensi" class="w-full h-full object-cover opacity-90 group-active:opacity-100 transition-opacity" />
+          <div class="absolute inset-0 bg-gradient-to-t from-[#0F172A]/75 via-[#0F172A]/25 to-transparent flex flex-col items-center justify-center gap-2">
+            <span class="w-14 h-14 rounded-full bg-[#EA580C] text-white flex items-center justify-center shadow-lg">
+              <svg class="w-6 h-6 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            </span>
+            <span class="px-3 py-1 rounded-full bg-[#0F172A]/80 text-white text-[12px] font-semibold tracking-wide">Putar Video</span>
+          </div>
+        </button>
+        <!-- Iframe pemutar inline (aktif saat Putar ditekan) -->
+        <iframe id="vrmFrame" class="hidden w-full h-full" src="" title="Referensi YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+      <div class="px-4 py-3 bg-[#F8FAFC] border-t border-[#E2E8F0]">
+        <p id="vrmHint" class="text-[11px] text-[#64748B] leading-snug">Ketuk <span class="font-semibold text-[#334155]">Putar Video</span> untuk memutar langsung di dalam aplikasi web asli (di preview Canvas pemutar YouTube dibatasi oleh sistem).</p>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Custom Bottom-Sheet Picker (Pengikat & Loncat Langkah Mode Kerja) -->
+  <div id="miaProsedurSheet" onclick="if(event.target===this) closeProsedurSheet()" class="fixed inset-0 z-[70] hidden bg-slate-900/40 backdrop-blur-[2px] flex items-end justify-center">
+    <div class="w-full max-w-md rounded-t-[20px] bg-white shadow-[0_-12px_36px_rgba(15,23,42,0.14)] overflow-hidden max-h-[82vh] flex flex-col">
+      <div class="flex justify-center pt-2.5 pb-1 shrink-0"><span class="w-10 h-1 rounded-full bg-[#CBD5E1]"></span></div>
+      <div class="flex items-center justify-between px-4 pt-1.5 pb-3 border-b border-[#EAEEF4] shrink-0">
+        <h3 id="miaProsedurSheetTitle" class="text-[15px] font-semibold text-[#1E293B]">Pilih Opsi</h3>
+        <button type="button" onclick="closeProsedurSheet()" class="w-8 h-8 rounded-full bg-[#F1F5F9] text-[#475569] flex items-center justify-center" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="miaProsedurSheetSearchWrap" class="hidden px-4 pt-2.5 shrink-0">
+        <input id="miaProsedurSheetSearch" type="search" oninput="filterProsedurSheet(this.value)" placeholder="Cari opsi..." class="w-full min-h-[40px] rounded-[10px] border border-[#DDE3EC] bg-[#F8FAFC] px-3 text-[13px] text-[#1E293B] outline-none focus:border-[#EA580C] focus:bg-white" />
+      </div>
+      <div id="miaProsedurSheetList" class="px-4 py-1.5 divide-y divide-[#F1F5F9] overflow-y-auto pb-[max(20px,env(safe-area-inset-bottom))]"></div>
+    </div>
+  </div>
+  <script>
+    const FASTENER_TYPES = [
+      'Baut', 'Mur', 'Sekrup', 'Stud', 'Rivnut',
+      'Klip', 'Push Pin', 'Ring', 'Pin', 'Spi', 'Snap Ring', 'Rivet', 'Klem', 'Kabel Ties',
+      'Standoff', 'Spacer', 'Mounting',
+      'Seal', 'O-Ring',
+      'Konektor', 'Terminal', 'Soket', 'Solder', 'Lem'
+    ];
+    let _sheetItems = [];
+    let _sheetOnPick = null;
+    let _sheetCurrentVal = '';
+
+    function openProsedurSheet(title, items, currentVal, onPick, showSearch) {
+      _sheetItems = items;
+      _sheetCurrentVal = String(currentVal || '');
+      _sheetOnPick = onPick;
+      document.getElementById('miaProsedurSheetTitle').textContent = title;
+      const sw = document.getElementById('miaProsedurSheetSearchWrap');
+      const si = document.getElementById('miaProsedurSheetSearch');
+      if (sw && si) {
+        sw.classList.toggle('hidden', !showSearch);
+        si.value = '';
+      }
+      renderProsedurSheetList('');
+      document.getElementById('miaProsedurSheet').classList.remove('hidden');
+    }
+    function renderProsedurSheetList(q) {
+      const ql = (q || '').trim().toLowerCase();
+      const filtered = _sheetItems.filter((it) => !ql || it.label.toLowerCase().includes(ql));
+      const list = document.getElementById('miaProsedurSheetList');
+      list.innerHTML = filtered.map((it) => {
+        const act = String(it.value) === _sheetCurrentVal;
+        return `<button type="button" onclick="pickProsedurSheet('${String(it.value).replace(/'/g, "\\'")}')" class="w-full py-3 px-2 flex items-center justify-between gap-2 text-left rounded-lg ${act ? 'bg-[#FFF7ED] text-[#C2410C]' : 'text-[#1E293B] active:bg-[#F8FAFC]'}">
+          <span class="text-[13.5px] ${act ? 'font-semibold' : 'font-medium'}">${it.label}</span>
+          ${act ? '<svg viewBox="0 0 24 24" class="w-4 h-4 text-[#EA580C] shrink-0" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+        </button>`;
+      }).join('') || '<p class="py-4 text-center text-[12px] text-[#64748B]">Tidak ada opsi cocok.</p>';
+    }
+    window.filterProsedurSheet = (v) => renderProsedurSheetList(v);
+    window.pickProsedurSheet = (val) => {
+      closeProsedurSheet();
+      if (typeof _sheetOnPick === 'function') _sheetOnPick(val);
+    };
+    window.closeProsedurSheet = () => document.getElementById('miaProsedurSheet').classList.add('hidden');
+
+    window.openFastenerTypePicker = () => {
+      const cur = document.getElementById('fmType').value || 'Baut';
+      openProsedurSheet(
+        'Pilih Jenis Pengikat / Sambungan',
+        FASTENER_TYPES.map((t) => ({ value: t, label: t })),
+        cur,
+        (v) => {
+          document.getElementById('fmType').value = v;
+          document.getElementById('fmTypeLabel').textContent = v;
+        },
+        true
+      );
+    };
+
+    window.openFastenerStepPicker = () => {
+      const steps = (CASES[currentKey] && CASES[currentKey].steps) ? CASES[currentKey].steps : ['Langkah 1'];
+      const cur = document.getElementById('fmStep').value || '0';
+      openProsedurSheet(
+        'Pilih Langkah Bongkar',
+        steps.map((s, i) => ({ value: String(i), label: `${i + 1}. ${typeof s === 'string' ? s : (s.title || s.name || 'Langkah ' + (i + 1))}` })),
+        cur,
+        (v) => {
+          document.getElementById('fmStep').value = v;
+          const idx = parseInt(v, 10) || 0;
+          const st = steps[idx];
+          document.getElementById('fmStepLabel').textContent = `${idx + 1}. ${typeof st === 'string' ? st : (st && (st.title || st.name) || 'Langkah ' + (idx + 1))}`;
+        },
+        steps.length >= 7
+      );
+    };
+
+    window.openWmJumpSheet = () => {
+      if (typeof buildWorkModeSteps !== 'function') return;
+      const all = buildWorkModeSteps();
+      const curIdx = (typeof wmIndex !== 'undefined') ? wmIndex : 0;
+      openProsedurSheet(
+        'Loncat ke Langkah Mode Kerja',
+        all.map((s, i) => ({ value: String(i), label: `${i + 1}. ${s.title || s.stage || 'Langkah ' + (i + 1)}` })),
+        String(curIdx),
+        (v) => {
+          if (typeof wmIndex !== 'undefined') {
+            wmIndex = parseInt(v, 10) || 0;
+            if (typeof renderWorkMode === 'function') renderWorkMode();
+          }
+        },
+        all.length >= 7
+      );
+    };
+
+    // Sync labels & Hapus button whenever openFastenerModal is called
+    const _origOpenFM = window.openFastenerModal;
+    if (typeof _origOpenFM === 'function') {
+      window.openFastenerModal = function(...args) {
+        _origOpenFM.apply(this, args);
+        const delBtn = document.getElementById('deleteFastenerBtn');
+        const isEdit = args.length > 0 && args[0] !== null && args[0] !== undefined && args[0] !== '';
+        if (delBtn) delBtn.classList.toggle('hidden', !isEdit);
+        const tVal = document.getElementById('fmType').value || 'Baut';
+        document.getElementById('fmTypeLabel').textContent = tVal;
+        const steps = (CASES[currentKey] && CASES[currentKey].steps) ? CASES[currentKey].steps : ['Langkah 1'];
+        const sIdx = parseInt(document.getElementById('fmStep').value || '0', 10) || 0;
+        const st = steps[sIdx] || steps[0];
+        document.getElementById('fmStepLabel').textContent = `${sIdx + 1}. ${typeof st === 'string' ? st : (st && (st.title || st.name) || 'Langkah ' + (sIdx + 1))}`;
+      };
+    }
+
+    window.deleteFastener = () => {
+      if (typeof editingFastenerIdx !== 'undefined' && editingFastenerIdx !== null && editingFastenerIdx >= 0) {
+        const list = CASES[currentKey] && CASES[currentKey].fasteners;
+        if (Array.isArray(list) && list[editingFastenerIdx]) {
+          const name = list[editingFastenerIdx].type || 'Pengikat';
+          list.splice(editingFastenerIdx, 1);
+          if (typeof closeFastenerModal === 'function') closeFastenerModal();
+          if (typeof renderFasteners === 'function') renderFasteners();
+          if (typeof renderFastenerGate === 'function') renderFastenerGate();
+          showToast(name + ' dihapus dari daftar pengikat.');
+          return;
+        }
+      }
+      if (typeof closeFastenerModal === 'function') closeFastenerModal();
+      showToast('Item pengikat dihapus.');
+    };
+  </script>
+
+<script id="mia-proto-nav-bridge">
+(function () {
+  var ROUTES = {
+    beranda: '/prototypes/beranda.html',
+    analisa: '/prototypes/analisa.html',
+    referensi: '/prototypes/referensi.html',
+    prosedur: '/prototypes/prosedur.html',
+    sparepart: '/prototypes/sparepart.html',
+    aset: '/prototypes/aset.html',
+    katalog: '/prototypes/katalog.html',
+    riwayat: '/prototypes/riwayat.html'
+  };
+  var current = (location.pathname.split('/').pop() || 'beranda.html').replace('.html', '').toLowerCase();
+
+  function go(key) {
+    var target = ROUTES[key];
+    if (!target) return;
+    if (key === current) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    window.location.href = target;
+  }
+
+  function routeFromText(raw) {
+    var s = String(raw || '').toLowerCase();
+    if (!s) return null;
+    if (s.indexOf('aset') !== -1 && (s.indexOf('buka') !== -1 || s.indexOf('tahap berikutnya') !== -1 || s.indexOf('pindah') !== -1 || s === 'aset')) return 'aset';
+    if (s.indexOf('katalog') !== -1 && (s.indexOf('buka') !== -1 || s.indexOf('pindah') !== -1 || s.indexOf('tersinkron') !== -1 || s.indexOf('selesai') !== -1 || s === 'katalog')) return 'katalog';
+    if (s.indexOf('riwayat') !== -1 && (s.indexOf('buka') !== -1 || s.indexOf('pindah') !== -1 || s.indexOf('menyimpan') !== -1 || s.indexOf('tersimpan') !== -1 || s.indexOf('tahap berikutnya') !== -1 || s === 'riwayat')) return 'riwayat';
+    if (s.indexOf('beranda') !== -1 && (s.indexOf('buka') !== -1 || s.indexOf('kembali') !== -1 || s.indexOf('pindah') !== -1 || s === 'beranda')) return 'beranda';
+    if (s.indexOf('analisa') !== -1 && (s.indexOf('buka') !== -1 || s.indexOf('kembali') !== -1 || s.indexOf('disetujui') !== -1 || s.indexOf('loop balik') !== -1 || s === 'analisa')) return 'analisa';
+    if ((s.indexOf('referensi') !== -1 || s.indexOf('tab info') !== -1) && (s.indexOf('buka') !== -1 || s.indexOf('meneruskan') !== -1 || s.indexOf('disetujui') !== -1 || s.indexOf('lanjut') !== -1 || s === 'referensi')) return 'referensi';
+    if ((s.indexOf('prosedur') !== -1 || s.indexOf('panduan') !== -1) && (s.indexOf('buka') !== -1 || s.indexOf('kembali') !== -1 || s.indexOf('meneruskan') !== -1 || s.indexOf('lanjut') !== -1 || s.indexOf('diselaraskan') !== -1 || s === 'prosedur')) return 'prosedur';
+    if ((s.indexOf('sparepart') !== -1 || s.indexOf('tab part') !== -1) && (s.indexOf('buka') !== -1 || s.indexOf('lanjut') !== -1 || s.indexOf('diselaraskan') !== -1 || s.indexOf('dibuat') !== -1 || s === 'sparepart')) return 'sparepart';
+    return null;
+  }
+
+  // Intercept toast/showToast/showNavToast navigation messages
+  ['toast', 'showToast', 'showNavToast'].forEach(function (fnName) {
+    if (typeof window[fnName] === 'function') {
+      var orig = window[fnName];
+      window[fnName] = function (msg) {
+        if (fnName === 'showNavToast') {
+          var key = routeFromText(msg);
+          if (key) { go(key); return; }
+        } else {
+          var r = routeFromText(msg);
+          if (r && r !== current) {
+            go(r);
+            return;
+          }
+        }
+        return orig.apply(this, arguments);
+      };
+    }
+  });
+
+  // Wire bottom nav buttons directly for zero-latency navigation
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('nav button, [data-flow-tab], button') : null;
+    if (!btn) return;
+    var txt = (btn.innerText || btn.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (btn.closest('nav')) {
+      if (txt === 'beranda') { ev.preventDefault(); go('beranda'); return; }
+      if (txt === 'aset') { ev.preventDefault(); go('aset'); return; }
+      if (txt === 'katalog') { ev.preventDefault(); go('katalog'); return; }
+      if (txt === 'riwayat') { ev.preventDefault(); go('riwayat'); return; }
+      if (txt === 'analisa') { ev.preventDefault(); go('analisa'); return; }
+      if (txt === 'referensi') { ev.preventDefault(); go('referensi'); return; }
+      if (txt === 'prosedur') { ev.preventDefault(); go('prosedur'); return; }
+      if (txt === 'sparepart') { ev.preventDefault(); go('sparepart'); return; }
+    }
+    if (current === 'beranda' && txt === 'analisa mia') {
+      setTimeout(function () { go('analisa'); }, 80);
+    }
+  }, true);
+})();
+</script>
+
+</body>
+</html>

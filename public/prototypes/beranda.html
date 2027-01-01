@@ -2837,9 +2837,7 @@
       if (txt === 'prosedur') { ev.preventDefault(); go('prosedur'); return; }
       if (txt === 'sparepart') { ev.preventDefault(); go('sparepart'); return; }
     }
-    if (current === 'beranda' && txt === 'analisa mia') {
-      setTimeout(function () { go('analisa'); }, 80);
-    }
+    /* disabled: handled by #mia-ai-bridge */
   }, true);
 })();
 </script>
@@ -2879,6 +2877,154 @@
   } else {
     injectLogout();
   }
+})();
+</script>
+
+<script id="mia-ai-bridge">
+(function () {
+  function getAuthToken() {
+    try { return localStorage.getItem('mia_auth_token') || ''; } catch (e) { return ''; }
+  }
+
+  function buildComplaintText() {
+    var parts = [];
+    var mode = (typeof state !== 'undefined' && state.workMode === 'perawatan') ? 'Perawatan Berkala' : 'Perbaikan';
+    parts.push('Mode: ' + mode);
+    if (typeof state !== 'undefined') {
+      if (state.category) parts.push('Kategori: ' + state.category);
+      if (state.unitId) parts.push('Unit: ' + state.unitId);
+      if (state.fields && typeof state.fields === 'object') {
+        Object.keys(state.fields).forEach(function (k) {
+          var v = String(state.fields[k] || '').trim();
+          if (v && v !== 'Belum diketahui') parts.push(k + ': ' + v);
+        });
+      }
+      if (Array.isArray(state.complaints) && state.complaints.length) {
+        parts.push('Keluhan dipilih: ' + state.complaints.join(', '));
+      }
+      if (Array.isArray(state.serviceItems) && state.serviceItems.length) {
+        parts.push('Item servis: ' + state.serviceItems.join(', '));
+      }
+    }
+    var txtEl = document.getElementById('complaint-text');
+    var freeText = txtEl ? String(txtEl.value || '').trim() : '';
+    if (freeText) parts.push('Detail pengguna: ' + freeText);
+    return parts.join('\n');
+  }
+
+  function getFirstPhoto() {
+    try {
+      if (typeof state !== 'undefined' && Array.isArray(state.photos) && state.photos.length) {
+        var p = state.photos[0];
+        var dataUrl = typeof p === 'string' ? p : (p.dataUrl || p.url || p.src || '');
+        if (dataUrl && dataUrl.indexOf('data:') === 0) {
+          var comma = dataUrl.indexOf(',');
+          var meta = dataUrl.slice(5, comma);
+          var mime = meta.split(';')[0] || 'image/jpeg';
+          return { base64: dataUrl.slice(comma + 1), mimeType: mime };
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function showError(msg) {
+    var card = document.getElementById('handoff-card');
+    if (card) {
+      card.classList.remove('hidden');
+      card.innerHTML = '<div class="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3 space-y-1.5">'
+        + '<p class="text-[12px] font-bold text-[#B91C1C]">Analisa AI belum berhasil</p>'
+        + '<p class="text-[12.5px] text-[#7F1D1D] leading-relaxed">' + String(msg || 'Terjadi kendala koneksi.').replace(/</g, '&lt;') + '</p>'
+        + '<p class="text-[11px] text-[#991B1B]">Pastikan GEMINI_API_KEY sudah aktif di Environment Variables Vercel.</p>'
+        + '</div>';
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else {
+      alert(msg);
+    }
+  }
+
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('#btn-analyze') : null;
+    if (!btn) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+
+    var txtEl = document.getElementById('complaint-text');
+    var freeText = txtEl ? String(txtEl.value || '').trim() : '';
+    var hasPicked = (typeof state !== 'undefined') && (
+      (Array.isArray(state.complaints) && state.complaints.length > 0) ||
+      (Array.isArray(state.serviceItems) && state.serviceItems.length > 0)
+    );
+    var hasPhoto = (typeof state !== 'undefined' && Array.isArray(state.photos) && state.photos.length > 0);
+    var vMsg = document.getElementById('validation-msg');
+
+    if (!freeText && !hasPicked && !hasPhoto) {
+      if (vMsg) {
+        vMsg.textContent = 'Pilih minimal satu keluhan, ceritakan gejalanya, atau lampirkan foto terlebih dahulu.';
+        vMsg.classList.remove('hidden');
+      }
+      return;
+    }
+    if (vMsg) vMsg.classList.add('hidden');
+
+    var btnLbl = document.getElementById('btn-analyze-label');
+    var origLabel = btnLbl ? btnLbl.textContent : 'Analisa MIA';
+    btn.disabled = true;
+    if (btnLbl) btnLbl.textContent = 'Menganalisa dengan AI MIA...';
+
+    var complaintPayload = buildComplaintText();
+    var photo = getFirstPhoto();
+    var body = { complaint: complaintPayload };
+    if (photo && photo.base64) {
+      body.imageBase64 = photo.base64;
+      body.imageMimeType = photo.mimeType;
+    }
+
+    var headers = { 'Content-Type': 'application/json' };
+    var tok = getAuthToken();
+    if (tok) headers['Authorization'] = 'Bearer ' + tok;
+
+    fetch('/api/diagnose', {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok || !data || !data.diagnosis) {
+          throw new Error((data && data.error) ? data.error : ('Server mengembalikan status ' + res.status));
+        }
+        return data;
+      });
+    }).then(function (data) {
+      var unitLabel = '';
+      if (typeof state !== 'undefined') {
+        unitLabel = (state.fields && state.fields.subType) ? (state.unitId + ' · ' + state.fields.subType) : (state.unitId || state.category || 'Kasus Baru');
+      }
+      var activeCase = {
+        id: 'live_' + Date.now(),
+        createdAt: new Date().toISOString(),
+        category: (typeof state !== 'undefined' && state.category) ? state.category : 'Umum',
+        unitLabel: unitLabel,
+        workMode: (typeof state !== 'undefined' && state.workMode) ? state.workMode : 'perbaikan',
+        complaint: complaintPayload,
+        userText: freeText || complaintPayload,
+        modelUsed: data.modelUsed || '',
+        verifiedSources: Array.isArray(data.verifiedSources) ? data.verifiedSources : [],
+        diagnosis: data.diagnosis,
+        quickAnswers: {},
+        checkedSteps: {}
+      };
+      try {
+        localStorage.setItem('mia_active_case', JSON.stringify(activeCase));
+      } catch (e) {}
+      if (typeof saveDraft === 'function') { try { saveDraft(false); } catch (e) {} }
+      window.location.href = '/prototypes/analisa.html?live=1';
+    }).catch(function (err) {
+      btn.disabled = false;
+      if (btnLbl) btnLbl.textContent = origLabel;
+      showError(err && err.message ? err.message : 'Gagal terhubung ke server AI MIA.');
+    });
+  }, true);
 })();
 </script>
 

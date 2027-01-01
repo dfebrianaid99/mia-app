@@ -1964,30 +1964,78 @@
   var unitName = active.unitLabel || sum.issue_title || 'Kasus AI';
   var catLabel = (active.category || 'MIA') + ' · Hasil AI';
   var verifLabel = (d.references && d.references.tier) ? String(d.references.tier).replace(/_/g, ' ') : 'Analisa AI';
+  var caseStorageKey = 'mia_ref_img_' + (active.id || unitName.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 40));
 
   function shortTxt(s, n) {
     s = String(s || '').trim();
     return s.length > n ? s.slice(0, n - 1) + '…' : s;
   }
-  function mapDomain(cat) {
-    var c = String(cat || '').toLowerCase();
-    if (c.indexOf('rumah') !== -1 || c.indexOf('dapur') !== -1 || c.indexOf('kulkas') !== -1 || c.indexOf('ac') !== -1) return 'rumah';
-    if (c.indexOf('elektronik') !== -1 || c.indexOf('adaptor') !== -1 || c.indexOf('tv') !== -1 || c.indexOf('laptop') !== -1) return 'elektronik';
-    return 'otomotif';
+  function escHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
+  function notify(msg) {
+    if (typeof showToast === 'function') showToast(msg);
+  }
+  function googleImgUrl(q) {
+    return 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(String(q || '').trim());
+  }
+  function getSavedImg(kind) {
+    try { return localStorage.getItem(caseStorageKey + '_' + kind) || ''; } catch (e) { return ''; }
+  }
+  function saveImg(kind, dataUrl) {
+    try {
+      if (dataUrl) localStorage.setItem(caseStorageKey + '_' + kind, dataUrl);
+      else localStorage.removeItem(caseStorageKey + '_' + kind);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function compressImageFile(file, cb) {
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      var rawUrl = ev.target && ev.target.result;
+      if (!rawUrl) return;
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var maxSide = 1280;
+          var w = img.naturalWidth || img.width;
+          var h = img.naturalHeight || img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+            else { w = Math.round(w * maxSide / h); h = maxSide; }
+          }
+          var canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          cb(canvas.toDataURL('image/jpeg', 0.82));
+        } catch (err) {
+          cb(rawUrl);
+        }
+      };
+      img.onerror = function () { cb(rawUrl); };
+      img.src = rawUrl;
+    };
+    reader.readAsDataURL(file);
+  }
+
   function renameLiveTab(idList) {
     var label = 'AI: ' + shortTxt(unitName, 14);
     idList.forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.textContent = label;
     });
-    // Hide the other 2 demo tabs only visually? No — keep them clickable, add small top badge!
     var hdr = document.querySelector('header');
     if (hdr && !document.getElementById('mia-ai-mode-bar')) {
       var bar = document.createElement('div');
       bar.id = 'mia-ai-mode-bar';
       bar.className = 'flex items-center justify-between gap-2 px-3 py-1.5 mt-2 rounded-lg border border-[#FDBA74] bg-[#FFF7ED] text-[11px]';
-      bar.innerHTML = '<span class="font-semibold text-[#9A3412] truncate">Mode AI Aktif: ' + String(unitName).replace(/</g, '&lt;') + '</span>'
+      bar.innerHTML = '<span class="font-semibold text-[#9A3412] truncate">Mode AI Aktif: ' + escHtml(unitName) + '</span>'
         + '<button type="button" id="mia-reset-proto-btn" class="shrink-0 font-bold text-[#C2410C] underline">Tutup</button>';
       hdr.insertAdjacentElement('afterend', bar);
       var rBtn = document.getElementById('mia-reset-proto-btn');
@@ -2040,6 +2088,125 @@
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 
+  function applyBoxImage(kind, src, altText) {
+    var boxId = kind === 'exploded' ? 'explodedSvgBox' : 'wiringSvgBox';
+    var box = document.getElementById(boxId);
+    if (box) {
+      box.innerHTML = '<img src="' + src + '" alt="' + escHtml(altText) + '" class="w-full h-auto block cursor-zoom-in" onclick="openZoomDiagram(\'' + kind + '\')" />';
+    }
+    if (typeof ART_IMAGES !== 'undefined' && ART_IMAGES.motor) {
+      if (kind === 'exploded') ART_IMAGES.motor.exp = src;
+      else ART_IMAGES.motor.wire = src;
+    }
+    var resetEl = document.getElementById('mia-reset-img-' + kind);
+    var statusEl = document.getElementById('mia-img-status-' + kind);
+    var hasCustom = !!getSavedImg(kind) || (src.indexOf('data:image/jpeg') === 0 || src.indexOf('data:image/png') === 0 || src.indexOf('data:image/webp') === 0);
+    if (resetEl) resetEl.classList.toggle('hidden', !hasCustom);
+    if (statusEl) {
+      statusEl.textContent = hasCustom
+        ? 'Gambar asli Anda terpasang (ketuk gambar untuk zoom).'
+        : 'Peta ringkas AI tampil di atas. Cari referensi asli atau unggah gambar Anda.';
+    }
+  }
+
+  function injectImageTools(kind, boxId, searchLabel, searchQuery, defaultSvg, altText) {
+    var box = document.getElementById(boxId);
+    if (!box || !box.parentElement) return;
+    if (document.getElementById('mia-img-tools-' + kind)) return;
+
+    var wrap = document.createElement('div');
+    wrap.id = 'mia-img-tools-' + kind;
+    wrap.className = 'space-y-1.5 pt-1';
+
+    var row = document.createElement('div');
+    row.className = 'grid grid-cols-2 gap-1.5';
+
+    var searchLink = document.createElement('a');
+    searchLink.href = googleImgUrl(searchQuery);
+    searchLink.target = '_blank';
+    searchLink.rel = 'noopener noreferrer';
+    searchLink.className = 'min-h-[36px] rounded-xl bg-[#EA580C] text-white text-[11.5px] font-semibold px-2.5 py-1.5 inline-flex items-center justify-center gap-1.5 active:scale-[0.99] transition';
+    searchLink.innerHTML = '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="truncate">' + escHtml(searchLabel) + '</span>';
+
+    var uploadBtn = document.createElement('button');
+    uploadBtn.type = 'button';
+    uploadBtn.className = 'min-h-[36px] rounded-xl border border-[#CBD5E1] bg-white text-[#1E293B] text-[11.5px] font-semibold px-2.5 py-1.5 inline-flex items-center justify-center gap-1.5 active:scale-[0.99] transition';
+    uploadBtn.innerHTML = '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span class="truncate">Unggah Gambar</span>';
+
+    var fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/*';
+    fileInput.className = 'hidden';
+
+    uploadBtn.addEventListener('click', function () { fileInput.click(); });
+    fileInput.addEventListener('change', function () {
+      var f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      compressImageFile(f, function (dataUrl) {
+        var saved = saveImg(kind, dataUrl);
+        applyBoxImage(kind, dataUrl, altText);
+        notify(saved ? 'Gambar asli tersimpan & terpasang!' : 'Gambar terpasang (penyimpanan penuh, tampil sementara).');
+      });
+      fileInput.value = '';
+    });
+
+    row.appendChild(searchLink);
+    row.appendChild(uploadBtn);
+    wrap.appendChild(row);
+    wrap.appendChild(fileInput);
+
+    var infoRow = document.createElement('div');
+    infoRow.className = 'flex items-center justify-between gap-2 px-1';
+    var status = document.createElement('p');
+    status.id = 'mia-img-status-' + kind;
+    status.className = 'text-[10.5px] text-[#64748B] leading-snug';
+    var resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.id = 'mia-reset-img-' + kind;
+    resetBtn.className = 'hidden shrink-0 text-[10.5px] font-semibold text-[#C2410C] underline';
+    resetBtn.textContent = kind === 'exploded' ? 'Reset peta AI' : 'Reset skema AI';
+    resetBtn.addEventListener('click', function () {
+      saveImg(kind, '');
+      applyBoxImage(kind, defaultSvg, altText);
+      notify('Kembali ke peta ringkas AI.');
+    });
+
+    infoRow.appendChild(status);
+    infoRow.appendChild(resetBtn);
+    wrap.appendChild(infoRow);
+
+    box.parentElement.appendChild(wrap);
+
+    var saved = getSavedImg(kind);
+    applyBoxImage(kind, saved || defaultSvg, altText);
+  }
+
+  function wireExistingPhotoSlot(expSearchQuery, defaultExpSvg, altText) {
+    var sec = document.getElementById('secExploded');
+    if (!sec) return;
+    var btns = sec.querySelectorAll('button');
+    btns.forEach(function (b) {
+      if (b.textContent && b.textContent.trim() === 'Foto') {
+        var inp = document.createElement('input');
+        inp.type = 'file';
+        inp.accept = 'image/*';
+        inp.className = 'hidden';
+        b.parentElement.appendChild(inp);
+        b.onclick = function () { inp.click(); };
+        inp.addEventListener('change', function () {
+          var f = inp.files && inp.files[0];
+          if (!f) return;
+          compressImageFile(f, function (dataUrl) {
+            var saved = saveImg('exploded', dataUrl);
+            applyBoxImage('exploded', dataUrl, altText);
+            notify(saved ? 'Foto unit terpasang sebagai referensi!' : 'Foto unit tampil sementara.');
+          });
+          inp.value = '';
+        });
+      }
+    });
+  }
+
   try {
     var diag = d.diagram || {};
     var nodes = Array.isArray(diag.nodes) && diag.nodes.length ? diag.nodes : [{ label: unitName, sublabel: 'Unit utama', action_type: 'Pengecekan', check_point: 'Lakukan pemeriksaan visual awal.' }];
@@ -2074,10 +2241,13 @@
 
     var wd = d.wiring_diagram || {};
     var wires = Array.isArray(wd.wires) ? wd.wires : [];
+    var defaultExpSvg = makeSvgDataUrl(diag.title || ('Peta Komponen · ' + unitName), nodes);
+    var defaultWireSvg = makeWireSvg(wd.title || 'Skema Jalur Kelistrikan', wires);
+
     if (typeof ART_IMAGES !== 'undefined') {
       ART_IMAGES.motor = {
-        exp: makeSvgDataUrl(diag.title || ('Peta Komponen · ' + unitName), nodes),
-        wire: makeWireSvg(wd.title || 'Skema Jalur Kelistrikan', wires)
+        exp: getSavedImg('exploded') || defaultExpSvg,
+        wire: getSavedImg('wiring') || defaultWireSvg
       };
     }
     if (typeof WIRE_GUIDES !== 'undefined') {
@@ -2096,6 +2266,13 @@
 
     renameLiveTab(['caseMotor']);
     if (typeof switchCase === 'function') switchCase('motor');
+
+    var expQuery = d.diagram_search_query || (unitName + ' exploded view parts diagram');
+    var wireQuery = (unitName + ' ' + (wd.title || '') + ' wiring diagram schematic').trim();
+
+    injectImageTools('exploded', 'explodedSvgBox', 'Cari Exploded View', expQuery, defaultExpSvg, 'Exploded view ' + unitName);
+    injectImageTools('wiring', 'wiringSvgBox', 'Cari Wiring Diagram', wireQuery, defaultWireSvg, 'Wiring diagram ' + unitName);
+    wireExistingPhotoSlot(expQuery, defaultExpSvg, 'Exploded view ' + unitName);
   } catch (e) {
     console.warn('MIA native referensi adapter error:', e);
   }

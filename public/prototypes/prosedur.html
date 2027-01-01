@@ -2654,9 +2654,10 @@
 })();
 </script>
 
-<script id="mia-live-renderer">
+
+<script id="mia-native-ai-adapter">
 (function () {
-  var PAGE = 'prosedur';
+
   var raw = null;
   try { raw = localStorage.getItem('mia_active_case'); } catch (e) {}
   if (!raw) return;
@@ -2664,312 +2665,126 @@
   try { active = JSON.parse(raw); } catch (e) { return; }
   if (!active || !active.diagnosis) return;
   var d = active.diagnosis;
+  var sum = d.summary || {};
+  var unitName = active.unitLabel || sum.issue_title || 'Kasus AI';
+  var catLabel = (active.category || 'MIA') + ' · Hasil AI';
+  var verifLabel = (d.references && d.references.tier) ? String(d.references.tier).replace(/_/g, ' ') : 'Analisa AI';
 
-  function esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  function shortTxt(s, n) {
+    s = String(s || '').trim();
+    return s.length > n ? s.slice(0, n - 1) + '…' : s;
   }
-  function saveActive() {
-    try { localStorage.setItem('mia_active_case', JSON.stringify(active)); } catch (e) {}
+  function mapDomain(cat) {
+    var c = String(cat || '').toLowerCase();
+    if (c.indexOf('rumah') !== -1 || c.indexOf('dapur') !== -1 || c.indexOf('kulkas') !== -1 || c.indexOf('ac') !== -1) return 'rumah';
+    if (c.indexOf('elektronik') !== -1 || c.indexOf('adaptor') !== -1 || c.indexOf('tv') !== -1 || c.indexOf('laptop') !== -1) return 'elektronik';
+    return 'otomotif';
   }
-  function clearLiveCase() {
-    if (window.confirm('Tutup hasil AI ini dan kembali ke mode contoh?')) {
-      try { localStorage.removeItem('mia_active_case'); } catch (e) {}
-      window.location.reload();
-    }
-  }
-
-  function findRail() {
-    return document.querySelector('nav[aria-label="Sub-tab Beranda"], div.mia-seg-rail[role="tablist"]');
-  }
-
-  function hideSiblingsAfter(rail) {
-    var el = rail.nextElementSibling;
-    while (el) {
-      var tag = el.tagName.toLowerCase();
-      if (tag === 'nav' && el.classList.contains('fixed')) break;
-      if (tag !== 'script' && el.id !== 'mia-live-view' && el.getAttribute('role') !== 'dialog' && !el.classList.contains('fixed')) {
-        el.style.display = 'none';
-      }
-      el = el.nextElementSibling;
-    }
-  }
-
-  function topBanner() {
-    return '<div class="rounded-xl border border-[#FDBA74] bg-[#FFF7ED] p-3 flex items-center justify-between gap-2">'
-      + '<div class="min-w-0">'
-      + '<p class="text-[10.5px] font-bold uppercase tracking-wide text-[#C2410C]">Hasil Analisa AI · ' + esc(active.category || 'MIA') + '</p>'
-      + '<p class="text-[13px] font-semibold text-[#1E293B] truncate">' + esc(active.unitLabel || (d.summary && d.summary.issue_title) || 'Kasus Baru') + '</p>'
-      + '</div>'
-      + '<button type="button" id="mia-clear-live" class="shrink-0 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#FDBA74] bg-white text-[#C2410C]">Ganti Kasus</button>'
-      + '</div>';
-  }
-
-  function badgeClass(action) {
-    var s = String(action || '').toLowerCase();
-    if (s.indexOf('ganti') !== -1) return 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]';
-    if (s.indexOf('bersih') !== -1) return 'bg-[#E0F2FE] text-[#0369A1] border-[#BAE6FD]';
-    if (s.indexOf('perbaik') !== -1) return 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]';
-    return 'bg-[#F1F5F9] text-[#334155] border-[#CBD5E1]';
-  }
-
-  function renderAnalisa() {
-    var sum = d.summary || {};
-    var qcs = Array.isArray(d.quick_checks) ? d.quick_checks : [];
-    var causes = Array.isArray(d.likely_causes) ? d.likely_causes : [];
-    var tools = d.tools_needed || {};
-    var dis = Array.isArray(tools.disassembly) ? tools.disassembly : [];
-    var meas = Array.isArray(tools.measuring) ? tools.measuring : [];
-    active.quickAnswers = active.quickAnswers || {};
-
-    function calcConf() {
-      var base = Number(sum.base_confidence) || 30;
-      var bonus = 0;
-      qcs.forEach(function (q, i) {
-        if (active.quickAnswers[i] != null) bonus += Math.round((Number(q.weight) || 12) * 0.9);
+  function renameLiveTab(idList) {
+    var label = 'AI: ' + shortTxt(unitName, 14);
+    idList.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = label;
+    });
+    // Hide the other 2 demo tabs only visually? No — keep them clickable, add small top badge!
+    var hdr = document.querySelector('header');
+    if (hdr && !document.getElementById('mia-ai-mode-bar')) {
+      var bar = document.createElement('div');
+      bar.id = 'mia-ai-mode-bar';
+      bar.className = 'flex items-center justify-between gap-2 px-3 py-1.5 mt-2 rounded-lg border border-[#FDBA74] bg-[#FFF7ED] text-[11px]';
+      bar.innerHTML = '<span class="font-semibold text-[#9A3412] truncate">Mode AI Aktif: ' + String(unitName).replace(/</g, '&lt;') + '</span>'
+        + '<button type="button" id="mia-reset-proto-btn" class="shrink-0 font-bold text-[#C2410C] underline">Tutup</button>';
+      hdr.insertAdjacentElement('afterend', bar);
+      var rBtn = document.getElementById('mia-reset-proto-btn');
+      if (rBtn) rBtn.addEventListener('click', function () {
+        if (window.confirm('Tutup hasil AI ini dan kembali ke 3 contoh bawaan?')) {
+          try { localStorage.removeItem('mia_active_case'); } catch (e) {}
+          window.location.reload();
+        }
       });
-      return Math.min(96, base + bonus);
     }
-
-    var qcHtml = qcs.map(function (q, i) {
-      var opts = Array.isArray(q.options) ? q.options : [];
-      var picked = active.quickAnswers[i];
-      var btns = opts.map(function (o) {
-        var isSel = picked === o;
-        return '<button type="button" data-qc-i="' + i + '" data-qc-val="' + esc(o) + '" class="text-left text-[12px] font-medium px-3 py-2 rounded-lg border transition '
-          + (isSel ? 'border-[#EA580C] bg-[#FFF7ED] text-[#9A3412] font-semibold' : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155]') + '">'
-          + esc(o) + '</button>';
-      }).join('');
-      return '<div class="rounded-xl border border-[#E2E8F0] bg-white p-3 space-y-2">'
-        + '<p class="text-[12.5px] font-semibold text-[#1E293B]">' + (i + 1) + '. ' + esc(q.question) + '</p>'
-        + '<div class="grid grid-cols-1 gap-1.5">' + btns + '</div>'
-        + '</div>';
-    }).join('');
-
-    var causeHtml = causes.map(function (c) {
-      return '<div class="rounded-xl border border-[#E2E8F0] bg-white p-3 space-y-1">'
-        + '<div class="flex items-center justify-between gap-2">'
-        + '<p class="text-[13px] font-semibold text-[#1E293B]">' + esc(c.name) + '</p>'
-        + '<span class="shrink-0 text-[10.5px] font-bold px-2 py-0.5 rounded-full border ' + badgeClass(c.action_type) + '">' + esc(c.action_type || 'Pengecekan') + '</span>'
-        + '</div>'
-        + '<p class="text-[12px] text-[#475569] leading-relaxed">' + esc(c.detail) + '</p>'
-        + '</div>';
-    }).join('');
-
-    return topBanner()
-      + '<div class="rounded-xl border border-[#E2E8F0] bg-white p-4 space-y-2.5">'
-      + '<div class="flex items-start justify-between gap-2">'
-      + '<div class="min-w-0">'
-      + '<p class="text-[11px] font-semibold text-[#64748B]">Diagnosa Awal</p>'
-      + '<h2 class="text-[16px] font-bold text-[#0F172A] leading-snug">' + esc(sum.issue_title || 'Analisa Kasus') + '</h2>'
-      + '</div>'
-      + '<span id="mia-conf-pill" class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#FFF7ED] text-[#C2410C] border border-[#FDBA74]">' + calcConf() + '% yakin</span>'
-      + '</div>'
-      + '<div class="flex flex-wrap gap-1.5 text-[11px] font-semibold">'
-      + '<span class="px-2 py-0.5 rounded-full bg-[#F1F5F9] text-[#334155]">Tingkat: ' + esc(sum.severity || 'Sedang') + '</span>'
-      + '<span class="px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534]">Rekomendasi: ' + esc(sum.decision_label || 'DIY') + '</span>'
-      + '</div>'
-      + (sum.detailed_answer ? '<p class="text-[13px] text-[#334155] leading-relaxed">' + esc(sum.detailed_answer) + '</p>' : '')
-      + '</div>'
-      + (sum.safety_alert ? '<div class="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3"><p class="text-[11px] font-bold text-[#B91C1C]">Peringatan Keselamatan</p><p class="text-[12.5px] text-[#7F1D1D] leading-relaxed mt-0.5">' + esc(sum.safety_alert) + '</p></div>' : '')
-      + (causes.length ? '<div class="space-y-2"><h3 class="text-[13px] font-bold text-[#1E293B]">Kemungkinan Penyebab Utama</h3>' + causeHtml + '</div>' : '')
-      + (qcs.length ? '<div class="space-y-2"><h3 class="text-[13px] font-bold text-[#1E293B]">Cek Gejala Lanjutan (Ketuk Jawaban)</h3>' + qcHtml + '</div>' : '')
-      + ((dis.length || meas.length) ? '<div class="rounded-xl border border-[#E2E8F0] bg-white p-3 space-y-1.5"><p class="text-[12.5px] font-bold text-[#1E293B]">Alat yang Perlu Disiapkan</p>'
-        + (dis.length ? '<p class="text-[12px] text-[#475569]"><b>Bongkar:</b> ' + esc(dis.join(', ')) + '</p>' : '')
-        + (meas.length ? '<p class="text-[12px] text-[#475569]"><b>Ukur:</b> ' + esc(meas.join(', ')) + '</p>' : '')
-        + '</div>' : '')
-      + '<div class="grid grid-cols-2 gap-2 pt-1">'
-      + '<a href="/prototypes/beranda.html" class="min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white text-[#334155] text-[12.5px] font-semibold flex items-center justify-center">← Ubah Kasus</a>'
-      + '<a href="/prototypes/referensi.html" class="min-h-[44px] rounded-xl bg-[#EA580C] text-white text-[12.5px] font-bold flex items-center justify-center">Referensi →</a>'
-      + '</div>';
   }
 
-  function renderReferensi() {
-    var ref = d.references || {};
-    var diag = d.diagram || {};
-    var nodes = Array.isArray(diag.nodes) ? diag.nodes : [];
-    var wiring = d.wiring_diagram || {};
-    var wires = Array.isArray(wiring.wires) ? wiring.wires : [];
-    var specs = Array.isArray(d.spec_parameters) ? d.spec_parameters : [];
-    var vidQ = encodeURIComponent(d.video_search_query || ((active.unitLabel || '') + ' perbaikan'));
-    var diagQ = encodeURIComponent(d.diagram_search_query || ((active.unitLabel || '') + ' exploded view diagram'));
-
-    var nodeHtml = nodes.map(function (n, i) {
-      return '<div class="rounded-xl border border-[#E2E8F0] bg-white p-3 space-y-1">'
-        + '<div class="flex items-center justify-between gap-2">'
-        + '<p class="text-[12.5px] font-bold text-[#0F172A]">' + (i + 1) + '. ' + esc(n.label) + '</p>'
-        + '<span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full border ' + badgeClass(n.action_type) + '">' + esc(n.action_type || 'Pengecekan') + '</span>'
-        + '</div>'
-        + (n.sublabel ? '<p class="text-[11.5px] text-[#64748B]">' + esc(n.sublabel) + '</p>' : '')
-        + (n.check_point ? '<p class="text-[12px] text-[#334155]"><b>Titik cek:</b> ' + esc(n.check_point) + '</p>' : '')
-        + '</div>';
-    }).join('');
-
-    var wireHtml = wires.map(function (w) {
-      return '<div class="rounded-lg border border-[#E2E8F0] bg-white p-2.5 flex items-start gap-2.5">'
-        + '<span class="w-3.5 h-3.5 rounded-full shrink-0 mt-0.5 border border-black/10" style="background:' + esc(w.color_hex || '#64748B') + '"></span>'
-        + '<div class="min-w-0 text-[12px] space-y-0.5">'
-        + '<p class="font-bold text-[#1E293B]">' + esc(w.name) + ' · ' + esc(w.path) + '</p>'
-        + '<p class="text-[#475569]">' + esc(w.fn) + (w.probe ? ' — <b>Ukur:</b> ' + esc(w.probe) : '') + '</p>'
-        + '</div></div>';
-    }).join('');
-
-    var specHtml = specs.map(function (sp) {
-      return '<div class="rounded-xl border border-[#E2E8F0] bg-white p-3 space-y-1 text-[12px]">'
-        + '<div class="flex items-center justify-between gap-2">'
-        + '<p class="font-bold text-[#0F172A]">' + esc(sp.parameter_name) + '</p>'
-        + '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F1F5F9] text-[#334155]">' + esc(sp.verification_status || 'ACUAN') + '</span>'
-        + '</div>'
-        + '<p class="font-semibold text-[#C2410C]">Standar: ' + esc(sp.std_label || ((sp.min_ok != null ? sp.min_ok : '-') + ' s/d ' + (sp.max_ok != null ? sp.max_ok : '-') + ' ' + (sp.unit || ''))) + '</p>'
-        + (sp.low_meaning ? '<p class="text-[#475569]"><b>Jika rendah:</b> ' + esc(sp.low_meaning) + '</p>' : '')
-        + (sp.high_meaning ? '<p class="text-[#475569]"><b>Jika tinggi:</b> ' + esc(sp.high_meaning) + '</p>' : '')
-        + '</div>';
-    }).join('');
-
-    return topBanner()
-      + '<div class="grid grid-cols-3 gap-2">'
-      + '<a href="https://www.google.com/search?tbm=isch&q=' + diagQ + '" target="_blank" rel="noopener" class="min-h-[40px] rounded-xl border border-[#E2E8F0] bg-white text-[#1E293B] text-[11.5px] font-bold flex items-center justify-center px-1 text-center">Cari Diagram</a>'
-      + '<a href="https://www.youtube.com/results?search_query=' + vidQ + '" target="_blank" rel="noopener" class="min-h-[40px] rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] text-[11.5px] font-bold flex items-center justify-center px-1 text-center">YouTube</a>'
-      + '<a href="https://www.tiktok.com/search?q=' + vidQ + '" target="_blank" rel="noopener" class="min-h-[40px] rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] text-[#0F172A] text-[11.5px] font-bold flex items-center justify-center px-1 text-center">TikTok</a>'
-      + '</div>'
-      + (ref.summary ? '<div class="rounded-xl border border-[#E2E8F0] bg-white p-3 space-y-1"><p class="text-[11px] font-bold text-[#64748B]">' + esc(ref.tier || 'REFERENSI') + '</p><p class="text-[13px] font-bold text-[#0F172A]">' + esc(ref.title) + '</p><p class="text-[12px] text-[#475569] leading-relaxed">' + esc(ref.summary) + '</p></div>' : '')
-      + (nodeHtml ? '<div class="space-y-2"><h3 class="text-[13px] font-bold text-[#1E293B]">' + esc(diag.title || 'Peta Komponen & Titik Cek') + '</h3>' + nodeHtml + '</div>' : '')
-      + (wireHtml ? '<div class="space-y-2"><h3 class="text-[13px] font-bold text-[#1E293B]">' + esc(wiring.title || 'Jalur Kelistrikan (Acuan Umum)') + '</h3>' + wireHtml + '</div>' : '')
-      + (specHtml ? '<div class="space-y-2"><h3 class="text-[13px] font-bold text-[#1E293B]">Angka Acuan Pengukuran</h3>' + specHtml + '</div>' : '')
-      + '<div class="grid grid-cols-2 gap-2 pt-1">'
-      + '<a href="/prototypes/analisa.html" class="min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white text-[#334155] text-[12.5px] font-semibold flex items-center justify-center">← Analisa</a>'
-      + '<a href="/prototypes/prosedur.html" class="min-h-[44px] rounded-xl bg-[#EA580C] text-white text-[12.5px] font-bold flex items-center justify-center">Prosedur →</a>'
-      + '</div>';
-  }
-
-  function renderProsedur() {
+  try {
     var steps = Array.isArray(d.work_steps) ? d.work_steps : [];
-    var checks = Array.isArray(d.post_repair_checks) ? d.post_repair_checks : [];
-    var vidQ = encodeURIComponent(d.video_search_query || ((active.unitLabel || '') + ' tutorial perbaikan'));
-    active.checkedSteps = active.checkedSteps || {};
+    var tn = d.tools_needed || {};
+    var toolRows = [];
+    (Array.isArray(tn.disassembly) ? tn.disassembly : []).forEach(function (t) {
+      toolRows.push({ kind: 'Hand Tools', name: String(t), note: 'Alat bongkar/pasang utama', status: 'Cek Katalog', safe: 'Gunakan ukuran presisi agar baut/klip tidak rusak.' });
+    });
+    (Array.isArray(tn.measuring) ? tn.measuring : []).forEach(function (t) {
+      toolRows.push({ kind: 'Alat Ukur & Diagnostik', name: String(t), note: 'Pemeriksaan nilai ukur', status: 'Cek Katalog', safe: 'Pilih skala yang benar sebelum menempelkan probe.' });
+    });
+    if (!toolRows.length) toolRows.push({ kind: 'Hand Tools', name: 'Obeng + / −', note: 'Alat dasar', status: 'Cek Katalog', safe: 'Pastikan daya sudah dimatikan sebelum bekerja.' });
 
-    var stepHtml = steps.map(function (st, i) {
-      var done = Boolean(active.checkedSteps['s_' + i]);
-      return '<div class="rounded-xl border ' + (done ? 'border-[#86EFAC] bg-[#F0FDF4]' : 'border-[#E2E8F0] bg-white') + ' p-3 space-y-1.5">'
-        + '<label class="flex items-start gap-2.5 cursor-pointer">'
-        + '<input type="checkbox" data-step-key="s_' + i + '" ' + (done ? 'checked' : '') + ' class="mt-0.5 w-4 h-4 accent-[#EA580C]" />'
-        + '<div class="min-w-0 flex-1 space-y-1">'
-        + '<div class="flex items-center justify-between gap-2">'
-        + '<p class="text-[13px] font-bold text-[#0F172A]">' + (i + 1) + '. ' + esc(st.title) + '</p>'
-        + (st.time_estimate ? '<span class="shrink-0 text-[10.5px] font-semibold text-[#64748B]">' + esc(st.time_estimate) + '</span>' : '')
-        + '</div>'
-        + '<p class="text-[12px] text-[#334155] leading-relaxed">' + esc(st.detail) + '</p>'
-        + (st.tools ? '<p class="text-[11.5px] text-[#475569]"><b>Alat:</b> ' + esc(st.tools) + '</p>' : '')
-        + (st.safety_warning ? '<p class="text-[11.5px] text-[#B91C1C] font-medium"><b>Hati-hati:</b> ' + esc(st.safety_warning) + '</p>' : '')
-        + (st.common_mistake ? '<p class="text-[11.5px] text-[#B45309]"><b>Hindari:</b> ' + esc(st.common_mistake) + '</p>' : '')
-        + (st.success_indicator ? '<p class="text-[11.5px] text-[#15803D]"><b>Berhasil jika:</b> ' + esc(st.success_indicator) + '</p>' : '')
-        + (st.tip ? '<p class="text-[11.5px] text-[#0369A1]"><b>Tip:</b> ' + esc(st.tip) + '</p>' : '')
-        + '</div></label></div>';
-    }).join('');
+    var specs = (Array.isArray(d.spec_parameters) ? d.spec_parameters : []).map(function (sp, i) {
+      return {
+        id: 'sp' + i,
+        name: sp.parameter_name || 'Parameter ukur',
+        std: sp.std_label || '-',
+        unit: sp.unit || '',
+        minOk: sp.min_ok,
+        maxOk: sp.max_ok,
+        lowMsg: sp.low_meaning || 'Di bawah standar.',
+        highMsg: sp.high_meaning || 'Di atas standar.',
+        status: sp.verification_status || 'ACUAN'
+      };
+    });
 
-    var checkHtml = checks.map(function (ch, i) {
-      var done = Boolean(active.checkedSteps['c_' + i]);
-      return '<label class="flex items-center gap-2 text-[12px] text-[#334155]">'
-        + '<input type="checkbox" data-step-key="c_' + i + '" ' + (done ? 'checked' : '') + ' class="w-4 h-4 accent-[#16A34A]" />'
-        + '<span>' + esc(ch) + '</span></label>';
-    }).join('');
+    var postChecks = (Array.isArray(d.post_repair_checks) ? d.post_repair_checks : []).map(function (c, i) {
+      return { id: 't' + i, title: String(c), desc: 'Pastikan hasil normal sebelum dipakai kembali.' };
+    });
 
-    return topBanner()
-      + '<div class="grid grid-cols-2 gap-2">'
-      + '<a href="https://www.youtube.com/results?search_query=' + vidQ + '" target="_blank" rel="noopener" class="min-h-[42px] rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] text-[12px] font-bold flex items-center justify-center">Tonton YouTube</a>'
-      + '<a href="https://www.tiktok.com/search?q=' + vidQ + '" target="_blank" rel="noopener" class="min-h-[42px] rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] text-[#0F172A] text-[12px] font-bold flex items-center justify-center">Cari TikTok</a>'
-      + '</div>'
-      + '<div class="space-y-2"><h3 class="text-[13px] font-bold text-[#1E293B]">Langkah Kerja Bertahap (' + steps.length + ')</h3>' + (stepHtml || '<p class="text-[12.5px] text-[#64748B]">Belum ada langkah kerja.</p>') + '</div>'
-      + (checks.length ? '<div class="rounded-xl border border-[#E2E8F0] bg-white p-3 space-y-2"><h3 class="text-[12.5px] font-bold text-[#1E293B]">Cek Akhir Setelah Perbaikan</h3>' + checkHtml + '</div>' : '')
-      + '<div class="grid grid-cols-2 gap-2 pt-1">'
-      + '<a href="/prototypes/referensi.html" class="min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white text-[#334155] text-[12.5px] font-semibold flex items-center justify-center">← Referensi</a>'
-      + '<a href="/prototypes/sparepart.html" class="min-h-[44px] rounded-xl bg-[#EA580C] text-white text-[12.5px] font-bold flex items-center justify-center">Sparepart →</a>'
-      + '</div>';
-  }
+    GUIDE_CASES.motor = {
+      cat: catLabel,
+      name: unitName,
+      verif: verifLabel,
+      safety: [
+        { id: 'sf1', title: 'Protokol Keselamatan Utama', desc: sum.safety_alert || 'Matikan daya/mesin sebelum membuka komponen.', warn: 'Utamakan keselamatan sebelum mulai membongkar.' },
+        { id: 'sf2', title: 'Cocokkan gejala & keluhan', desc: active.userText || sum.issue_title || 'Pastikan keluhan utama sesuai hasil analisa.' }
+      ],
+      tools: toolRows,
+      disasm: steps.slice(0, 4).map(function (st, i) {
+        return { id: 'd' + (i + 1), title: st.title || ('Langkah ' + (i + 1)), desc: st.detail || '', warn: st.safety_warning || st.common_mistake || '', tools: st.tools || '' };
+      }),
+      fasteners: [],
+      clean: steps.slice(4, 6).map(function (st, i) {
+        return { id: 'c' + (i + 1), title: st.title || ('Tahap lanjutan ' + (i + 1)), desc: st.detail || '', tip: st.tip || '' };
+      }),
+      specs: specs,
+      replace: (Array.isArray(d.spare_parts) ? d.spare_parts : []).slice(0, 3).map(function (p, i) {
+        return { id: 'rp' + i, title: 'Cek/Ganti ' + (p.name || 'Komponen'), desc: p.anti_kw_tip || p.local_name || 'Cocokkan kode sebelum memasang.' };
+      }),
+      asm: steps.slice(6).map(function (st, i) {
+        return { id: 'a' + (i + 1), title: st.title || ('Pemasangan ' + (i + 1)), desc: st.detail || '' };
+      }),
+      recheck: [
+        { id: 'rc1', title: 'Pastikan semua baut, soket & pengunci rapat', desc: 'Jangan ada bagian longgar atau tertinggal.' }
+      ],
+      tests: postChecks.length ? postChecks : [{ id: 't0', title: 'Uji fungsi utama unit', desc: 'Pastikan keluhan awal tidak muncul lagi.' }],
+      cleanup: [
+        { id: 'cu1', title: 'Simpan catatan tindakan ke Riwayat', desc: 'Berguna untuk patokan perawatan berikutnya.' },
+        { id: 'cu2', title: 'Bersihkan alat & area kerja', desc: 'Rapikan kembali perkakas setelah selesai.' }
+      ]
+    };
 
-  function renderSparepart() {
-    var parts = Array.isArray(d.spare_parts) ? d.spare_parts : [];
-    var partHtml = parts.map(function (p) {
-      var opts = Array.isArray(p.options) ? p.options : [];
-      var optHtml = opts.map(function (o) {
-        var q = encodeURIComponent(o.shopee_query || ((p.name || '') + ' ' + (o.brand || '')));
-        var price = Number(o.estimated_price) > 0 ? ('Rp ' + Number(o.estimated_price).toLocaleString('id-ID')) : 'Cek harga';
-        return '<div class="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 space-y-1.5">'
-          + '<div class="flex items-center justify-between gap-2 text-[12px]">'
-          + '<span class="font-bold text-[#0F172A]">' + esc(o.tier) + (o.brand ? ' · ' + esc(o.brand) : '') + '</span>'
-          + '<span class="font-bold text-[#C2410C]">' + esc(price) + '</span>'
-          + '</div>'
-          + '<div class="grid grid-cols-2 gap-1.5">'
-          + '<a href="https://shopee.co.id/search?keyword=' + q + '" target="_blank" rel="noopener" class="min-h-[34px] rounded-lg bg-[#EA580C] text-white text-[11px] font-bold flex items-center justify-center">Cari di Shopee</a>'
-          + '<a href="https://www.tokopedia.com/search?st=product&q=' + q + '" target="_blank" rel="noopener" class="min-h-[34px] rounded-lg border border-[#86EFAC] bg-[#F0FDF4] text-[#15803D] text-[11px] font-bold flex items-center justify-center">Cari di Tokopedia</a>'
-          + '</div></div>';
-      }).join('');
-
-      return '<div class="rounded-xl border border-[#E2E8F0] bg-white p-3 space-y-2">'
-        + '<div>'
-        + '<h3 class="text-[13.5px] font-bold text-[#0F172A]">' + esc(p.name) + '</h3>'
-        + (p.local_name ? '<p class="text-[11.5px] text-[#64748B]">Istilah toko: ' + esc(p.local_name) + (p.oem_code ? ' · Kode: ' + esc(p.oem_code) : '') + '</p>' : '')
-        + '</div>'
-        + (p.anti_kw_tip ? '<p class="text-[11.5px] text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] rounded-lg px-2.5 py-1.5"><b>Tip cek asli:</b> ' + esc(p.anti_kw_tip) + '</p>' : '')
-        + '<div class="space-y-1.5">' + optHtml + '</div>'
-        + '</div>';
-    }).join('');
-
-    return topBanner()
-      + '<div class="space-y-2.5"><h3 class="text-[13px] font-bold text-[#1E293B]">Daftar Sparepart Sesuai Analisa (' + parts.length + ')</h3>'
-      + (partHtml || '<div class="rounded-xl border border-[#E2E8F0] bg-white p-4 text-[12.5px] text-[#64748B]">Tidak ada part pengganti wajib yang disarankan untuk kasus ini.</div>')
-      + '</div>'
-      + '<div class="grid grid-cols-2 gap-2 pt-1">'
-      + '<a href="/prototypes/prosedur.html" class="min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white text-[#334155] text-[12.5px] font-semibold flex items-center justify-center">← Prosedur</a>'
-      + '<a href="/prototypes/katalog.html" class="min-h-[44px] rounded-xl bg-[#EA580C] text-white text-[12.5px] font-bold flex items-center justify-center">Cek Katalog →</a>'
-      + '</div>';
-  }
-
-  function mount() {
-    var rail = findRail();
-    if (!rail) return;
-    hideSiblingsAfter(rail);
-    var box = document.getElementById('mia-live-view');
-    if (!box) {
-      box = document.createElement('section');
-      box.id = 'mia-live-view';
-      box.className = 'space-y-3 pb-24';
-      rail.insertAdjacentElement('afterend', box);
+    var vidQ = encodeURIComponent(d.video_search_query || (unitName + ' tutorial perbaikan'));
+    if (typeof REF_VIDEOS !== 'undefined') {
+      REF_VIDEOS.motor = {
+        ytId: '',
+        ytUrl: 'https://www.youtube.com/results?search_query=' + vidQ,
+        ytTitle: 'Cari tutorial ' + unitName + ' di YouTube',
+        ttUrl: 'https://www.tiktok.com/search?q=' + vidQ,
+        ttTitle: 'Cari tutorial ' + unitName + ' di TikTok'
+      };
     }
-    if (PAGE === 'analisa') box.innerHTML = renderAnalisa();
-    else if (PAGE === 'referensi') box.innerHTML = renderReferensi();
-    else if (PAGE === 'prosedur') box.innerHTML = renderProsedur();
-    else if (PAGE === 'sparepart') box.innerHTML = renderSparepart();
 
-    var clr = document.getElementById('mia-clear-live');
-    if (clr) clr.addEventListener('click', clearLiveCase);
-
-    if (box.dataset.miaBound) return;
-    box.dataset.miaBound = '1';
-
-    box.addEventListener('click', function (ev) {
-      var b = ev.target && ev.target.closest ? ev.target.closest('button[data-qc-i]') : null;
-      if (!b) return;
-      active.quickAnswers = active.quickAnswers || {};
-      active.quickAnswers[b.getAttribute('data-qc-i')] = b.getAttribute('data-qc-val');
-      saveActive();
-      mount();
-    });
-
-    box.addEventListener('change', function (ev) {
-      var cb = ev.target;
-      if (!cb || !cb.getAttribute || !cb.getAttribute('data-step-key')) return;
-      active.checkedSteps = active.checkedSteps || {};
-      active.checkedSteps[cb.getAttribute('data-step-key')] = Boolean(cb.checked);
-      saveActive();
-      mount();
-    });
+    renameLiveTab(['caseMotor']);
+    if (typeof switchCase === 'function') switchCase('motor');
+  } catch (e) {
+    console.warn('MIA native prosedur adapter error:', e);
   }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
-  else mount();
 })();
 </script>
-
 </body>
 </html>

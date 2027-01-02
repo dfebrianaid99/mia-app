@@ -58,7 +58,7 @@
           </div>
         </div>
       </div>
-      <a href="/prototypes/analisa-ai.html" class="px-3.5 py-2.5 rounded-xl bg-brand-600 text-white text-[12.5px] font-bold shrink-0">Analisa Baru</a>
+      <a href="/prototypes/analisa.html" class="px-3.5 py-2.5 rounded-xl bg-brand-600 text-white text-[12.5px] font-bold shrink-0">Analisa Baru</a>
     </div>
     <div class="max-w-lg mx-auto px-4 pb-2.5 space-y-2">
       <input id="searchInput" type="search" oninput="renderList()" class="mia-input" placeholder="Cari merk, model, atau keluhan..." />
@@ -94,7 +94,7 @@
         <div class="text-[15px] font-bold text-ink-900">Belum ada kasus yang cocok</div>
         <p class="text-[12.5px] text-ink-500">Mulai analisa keluhan pertamamu atau ubah filter pencarian.</p>
       </div>
-      <a href="/prototypes/analisa-ai.html" class="inline-block px-5 py-2.5 rounded-2xl bg-brand-600 text-white text-[13px] font-bold">Analisa Kasus Pertamamu</a>
+      <a href="/prototypes/analisa.html" class="inline-block px-5 py-2.5 rounded-2xl bg-brand-600 text-white text-[13px] font-bold">Analisa Kasus Pertamamu</a>
     </div>
   </main>
 
@@ -256,7 +256,7 @@ function openCase(id) {
   var c = allCases.find(function (x) { return String(x.id) === String(id); });
   if (!c) return;
   try { localStorage.setItem(ACTIVE_KEY, JSON.stringify(c)); } catch (e) {}
-  window.location.href = '/prototypes/analisa-ai.html?caseId=' + encodeURIComponent(c.id);
+  window.location.href = '/prototypes/analisa.html?caseId=' + encodeURIComponent(c.id);
 }
 
 function renameCase(id) {

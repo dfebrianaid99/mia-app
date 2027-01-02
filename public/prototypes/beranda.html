@@ -2768,7 +2768,7 @@
 (function () {
   var ROUTES = {
     beranda: '/prototypes/beranda.html',
-    analisa: '/prototypes/analisa-ai.html',
+    analisa: '/prototypes/analisa.html',
     referensi: '/prototypes/referensi.html',
     prosedur: '/prototypes/prosedur.html',
     sparepart: '/prototypes/sparepart.html',
@@ -3287,7 +3287,7 @@
       } catch (e) {}
       if (typeof saveDraft === 'function') { try { saveDraft(false); } catch (e) {} }
       completeAnalyzingScreen(function () {
-        window.location.href = '/prototypes/analisa-ai.html?caseId=' + encodeURIComponent(caseId);
+        window.location.href = '/prototypes/analisa.html';
       });
     }).catch(function (err) {
       activeController = null;

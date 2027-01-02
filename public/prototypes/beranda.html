@@ -2768,7 +2768,7 @@
 (function () {
   var ROUTES = {
     beranda: '/prototypes/beranda.html',
-    analisa: '/prototypes/analisa.html',
+    analisa: '/prototypes/analisa-ai.html',
     referensi: '/prototypes/referensi.html',
     prosedur: '/prototypes/prosedur.html',
     sparepart: '/prototypes/sparepart.html',
@@ -3258,26 +3258,36 @@
     }).then(function (data) {
       activeController = null;
       var unitLabel = unitPreview || 'Kasus Baru';
+      var rawCat = (typeof state !== 'undefined' && state.category) ? String(state.category) : 'Otomotif';
+      var normCat = rawCat.toLowerCase().indexOf('elek') >= 0 ? 'Elektronik' : 'Otomotif';
+      var caseId = data.caseId || ('local-' + Date.now());
       var activeCase = {
-        id: 'live_' + Date.now(),
+        id: caseId,
         createdAt: new Date().toISOString(),
-        category: (typeof state !== 'undefined' && state.category) ? state.category : 'Umum',
-        unitLabel: unitLabel,
-        workMode: (typeof state !== 'undefined' && state.workMode) ? state.workMode : 'perbaikan',
-        complaint: complaintPayload,
-        userText: freeText || complaintPayload,
-        modelUsed: data.modelUsed || '',
-        verifiedSources: Array.isArray(data.verifiedSources) ? data.verifiedSources : [],
+        title: unitLabel,
+        kategori: normCat,
+        category: normCat,
+        formData: {
+          kategori: normCat,
+          keluhan_utama: freeText || complaintPayload,
+          cerita_bebas: freeText || complaintPayload
+        },
         diagnosis: data.diagnosis,
-        quickAnswers: {},
-        checkedSteps: {}
+        stepHistory: [],
+        stepResults: {},
+        followUpAnswers: {},
+        status: 'berjalan',
+        tampilkan_beli_part: false
       };
       try {
-        localStorage.setItem('mia_active_case', JSON.stringify(activeCase));
+        var cList = JSON.parse(localStorage.getItem('mia_ai_cases_v2') || '[]').filter(function (x) { return x && x.id !== caseId; });
+        cList.unshift(activeCase);
+        localStorage.setItem('mia_ai_cases_v2', JSON.stringify(cList.slice(0, 40)));
+        localStorage.setItem('mia_active_case_v2', JSON.stringify(activeCase));
       } catch (e) {}
       if (typeof saveDraft === 'function') { try { saveDraft(false); } catch (e) {} }
       completeAnalyzingScreen(function () {
-        window.location.href = '/prototypes/analisa.html?live=1';
+        window.location.href = '/prototypes/analisa-ai.html?caseId=' + encodeURIComponent(caseId);
       });
     }).catch(function (err) {
       activeController = null;
@@ -3291,5 +3301,17 @@
 })();
 </script>
 
+<script id="mia-brain-link-banner">
+(function () {
+  var hdr = document.querySelector('header');
+  if (!hdr || document.getElementById('mia-brain-link-card')) return;
+  var a = document.createElement('a');
+  a.id = 'mia-brain-link-card';
+  a.href = '/prototypes/analisa-ai.html';
+  a.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:10px 12px;border-radius:14px;background:#FFF7ED;border:1px solid #FDBA74;color:#9A3412;text-decoration:none;font-family:Outfit,system-ui,sans-serif;';
+  a.innerHTML = '<div style="min-width:0;"><div style="font-size:10.5px;font-weight:700;text-transform:uppercase;color:#EA580C;">Mode Diagnosa Interaktif Baru</div><div style="font-size:12.5px;font-weight:700;">Form Otomotif / Elektronik &amp; Panduan Langkah</div></div><span style="font-size:12px;font-weight:700;white-space:nowrap;">Buka →</span>';
+  hdr.insertAdjacentElement('afterend', a);
+})();
+</script>
 </body>
 </html>

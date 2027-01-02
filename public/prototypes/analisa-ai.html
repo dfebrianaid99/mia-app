@@ -447,6 +447,55 @@ var lastRetryFn = null;
 var kamusQuery = '';
 var diagramManifest = [];
 var selectedPartNo = null;
+var workshopDocs = { manuals: [], knowledge: [], loadedFor: '' };
+
+function fetchWorkshopDocs() {
+  if (!activeCase || !getAuthToken()) return;
+  var fd = activeCase.formData || {};
+  var key = [activeCase.kategori, fd.merk, fd.tipe_model].join('|');
+  if (workshopDocs.loadedFor === key) return;
+  workshopDocs.loadedFor = key;
+  var qs = 'category=' + encodeURIComponent(activeCase.kategori || 'Otomotif');
+  if (fd.merk) qs += '&brand=' + encodeURIComponent(fd.merk);
+  if (fd.tipe_model) qs += '&model=' + encodeURIComponent(fd.tipe_model);
+  fetch('/api/manuals?' + qs, { headers: getAuthHeaders() })
+    .then(function (r) { return r.ok ? r.json() : { manuals: [], knowledge: [] }; })
+    .then(function (d) {
+      workshopDocs.manuals = Array.isArray(d.manuals) ? d.manuals : [];
+      workshopDocs.knowledge = Array.isArray(d.knowledge) ? d.knowledge : [];
+      if (currentCaseTab === 'referensi') renderCaseTab();
+    }).catch(function () {});
+}
+
+function saveWorkshopNote() {
+  if (!activeCase || !getAuthToken()) { showToast('Masuk Google dulu'); return; }
+  var fd = activeCase.formData || {};
+  var kind = document.getElementById('kbKind').value;
+  var title = document.getElementById('kbTitle').value.trim();
+  var val = document.getElementById('kbBody').value.trim();
+  if (!title || !val) { showToast('Judul & isi wajib diisi'); return; }
+  var payload = {
+    kind: kind,
+    category: activeCase.kategori || 'Otomotif',
+    brand: fd.merk || '',
+    model: fd.tipe_model || activeCase.title || '',
+    year_code: fd.tahun || '',
+    title: title
+  };
+  if (kind === 'knowledge') payload.content = val;
+  else payload.file_url = val;
+  fetch('/api/manuals', {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload)
+  }).then(function (r) {
+    return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || 'Gagal menyimpan'); return d; });
+  }).then(function () {
+    workshopDocs.loadedFor = '';
+    showToast('Tersimpan ke Basis Data Bengkel');
+    fetchWorkshopDocs();
+  }).catch(function (e) { showError(e.message); });
+}
 var openStepIdx = 0;
 
 var GEJALA_MAP = {
@@ -1090,6 +1139,36 @@ function renderCaseTab() {
       + '<button type="button" onclick="currentRefSub=\'kamus\';renderCaseTab();" class="min-h-[34px] rounded-xl text-[12px] font-bold ' + (currentRefSub === 'kamus' ? 'bg-ink-900 text-white' : 'text-ink-500') + '">Video &amp; Kamus</button>'
       + '</div>';
 
+    fetchWorkshopDocs();
+    var mList = workshopDocs.manuals || [];
+    var kList = workshopDocs.knowledge || [];
+    html += '<div class="mia-card p-3.5 space-y-2.5">'
+      + '<div class="text-[12.5px] font-bold text-ink-900">Katalog Resmi &amp; Basis Data Bengkel</div>'
+      + '<div class="grid grid-cols-2 gap-2">'
+      + '<a target="_blank" rel="noopener" href="https://www.astra-honda.com/after-sales/honda-genuine-parts" class="min-h-[38px] rounded-xl bg-slate-100 text-ink-800 text-[11.5px] font-bold flex items-center justify-center">Katalog Honda</a>'
+      + '<a target="_blank" rel="noopener" href="https://www.yamaha-motor.co.id/parts-catalogue/" class="min-h-[38px] rounded-xl bg-slate-100 text-ink-800 text-[11.5px] font-bold flex items-center justify-center">Katalog Yamaha</a>'
+      + '</div>';
+    if (mList.length || kList.length) {
+      html += '<div class="space-y-1.5 pt-1">'
+        + mList.map(function (m) {
+            return '<div class="rounded-xl bg-brand-50 border border-brand-100 px-3 py-2 text-[12px] flex items-center justify-between gap-2">'
+              + '<span class="font-bold text-ink-900 truncate">' + esc(m.title) + '</span>'
+              + (m.file_url ? '<a target="_blank" rel="noopener" href="' + esc(m.file_url) + '" class="shrink-0 text-brand-700 font-bold">Buka</a>' : '')
+              + '</div>';
+          }).join('')
+        + kList.map(function (k) {
+            return '<div class="rounded-xl bg-[#F0FDF4] border border-[#86EFAC] px-3 py-2 text-[12px] text-[#14532D]"><strong>' + esc(k.title) + ':</strong> ' + esc(String(k.content || '').slice(0, 140)) + '</div>';
+          }).join('')
+        + '</div>';
+    }
+    html += '<details class="pt-1">'
+      + '<summary class="cursor-pointer text-[12px] font-bold text-brand-700">+ Simpan Manual / Catatan Teknis Unit Ini</summary>'
+      + '<div class="pt-2 space-y-2">'
+      + '<select id="kbKind" class="mia-input min-h-[38px] py-1 text-[12px]"><option value="knowledge">Catatan Teknis / Kode Part (dibaca AI)</option><option value="manual">Tautan PDF / Diagram Manual</option></select>'
+      + '<input id="kbTitle" class="mia-input min-h-[38px] text-[12px]" placeholder="Judul (mis. Torsi CVT Vario 160 K2S)" />'
+      + '<textarea id="kbBody" rows="2" class="mia-input text-[12px]" placeholder="Isi catatan teknis / angka ukur ATAU link https:// PDF manual"></textarea>'
+      + '<button type="button" onclick="saveWorkshopNote()" class="w-full min-h-[38px] rounded-xl bg-ink-900 text-white text-[12px] font-bold">Simpan ke Basis Data</button>'
+      + '</div></details></div>';
     if (currentRefSub === 'exploded') {
       var libDiag = findLibraryDiagram(activeCase);
       var imgSearchKw = encodeURIComponent((activeCase.title || '') + ' exploded view parts diagram');

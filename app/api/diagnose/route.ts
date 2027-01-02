@@ -304,10 +304,53 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Fetch matching personal workshop knowledge from Supabase (non-fatal if table not migrated yet)
+    let workshopContext = '';
+    let matchedKnowledgeCount = 0;
+    try {
+      const sbKb = getSupabaseForToken(auth.token);
+      if (sbKb && (safeForm.merk || safeForm.tipe_model)) {
+        let kbQuery = sbKb
+          .from('unit_knowledge')
+          .select('brand, model, year_code, title, content')
+          .eq('user_id', auth.user.id)
+          .eq('category', safeForm.kategori)
+          .order('updated_at', { ascending: false })
+          .limit(5);
+        if (safeForm.merk) {
+          kbQuery = kbQuery.ilike('brand', `%${safeForm.merk}%`);
+        }
+        if (safeForm.tipe_model) {
+          const firstWord = String(safeForm.tipe_model).split(/\s+/)[0];
+          if (firstWord && firstWord.length >= 2) {
+            kbQuery = kbQuery.ilike('model', `%${firstWord}%`);
+          }
+        }
+        const { data: kbRows } = await kbQuery;
+        if (Array.isArray(kbRows) && kbRows.length > 0) {
+          matchedKnowledgeCount = kbRows.length;
+          workshopContext = kbRows
+            .map((r: any, idx: number) =>
+              `[${idx + 1}] ${r.brand} ${r.model} ${r.year_code || ''} — ${r.title}\n${clampText(r.content, 1200)}`
+            )
+            .join('\n\n');
+        }
+      }
+    } catch (kbErr) {
+      console.warn('MIA knowledge lookup skipped:', kbErr);
+    }
+
     const userPrompt = [
       'DATA FORM USER:',
       structuredText || 'Analisa berdasarkan foto yang dilampirkan.',
       '',
+      ...(workshopContext
+        ? [
+            'DATA RESMI DARI BASIS DATA BENGKEL USER (prioritaskan angka ukur, kode part, dan catatan ini):',
+            workshopContext,
+            '',
+          ]
+        : []),
       'Instruksi tambahan:',
       '- Urutkan minimal 3 dugaan_penyebab (paling sering, mudah, murah, aman).',
       '- Berikan minimal 4 langkah_pengecekan yang benar-benar disesuaikan dengan alat_dimiliki & tingkat_kemampuan user.',
@@ -369,6 +412,8 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       id: savedCaseId,
+      caseId: savedCaseId,
+      matchedKnowledgeCount,
       modelUsed,
       diagnosis,
     });

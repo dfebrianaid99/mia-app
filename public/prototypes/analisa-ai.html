@@ -1054,14 +1054,16 @@ function renderCaseTab() {
       var pLabels = ['Paling Mungkin', 'Cukup Mungkin', 'Perlu Dicek', 'Kemungkinan Kecil'];
       html += '<div class="mia-card p-4 space-y-2.5"><div class="text-[13.5px] font-bold text-ink-900">Dugaan Penyebab</div>';
       d.dugaan_penyebab.forEach(function (c, i) {
-        var badge = pLabels[i] || 'Alternatif';
-        var barW = i === 0 ? 85 : (i === 1 ? 60 : (i === 2 ? 38 : 22));
+        var lvl = String(c.tingkat_kemungkinan || '').trim();
+        var badge = lvl || pLabels[i] || 'Alternatif';
+        var barW = lvl.toLowerCase() === 'tinggi' ? 88 : (lvl.toLowerCase() === 'sedang' ? 60 : (lvl.toLowerCase() === 'rendah' ? 32 : (i === 0 ? 85 : 50)));
+        var alasan = c.alasan || c.penjelasan || '';
         html += '<div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1.5">'
           + '<div class="flex items-center justify-between gap-2">'
           + '<span class="text-[13px] font-bold text-ink-900">' + (i + 1) + '. ' + esc(c.penyebab || c.judul || c) + '</span>'
-          + '<span class="shrink-0 text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-brand-50 text-brand-700">' + badge + '</span></div>'
+          + '<span class="shrink-0 text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-brand-50 text-brand-700">' + esc(badge) + '</span></div>'
           + '<div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-brand-600" style="width:' + barW + '%"></div></div>'
-          + (c.penjelasan ? '<p class="text-[12px] text-ink-600 leading-relaxed">' + esc(c.penjelasan) + '</p>' : '')
+          + (alasan ? '<p class="text-[12px] text-ink-600 leading-relaxed">' + esc(alasan) + '</p>' : '')
           + '</div>';
       });
       html += '</div>';
@@ -1144,7 +1146,7 @@ function renderCaseTab() {
       html += '<div class="mia-card p-4 space-y-3"><div class="text-[13.5px] font-bold text-ink-900">Kamus Terpadu</div>';
       if (caseTerms.length) {
         html += '<div class="space-y-1.5"><div class="text-[11px] font-bold uppercase text-brand-600">Istilah Kasus Ini</div>'
-          + caseTerms.map(function (k) { return '<div class="rounded-xl bg-brand-50 border border-brand-100 p-2.5 text-[12px] text-ink-800"><strong>' + esc(k.istilah || '') + ':</strong> ' + esc(k.arti || '') + '</div>'; }).join('')
+          + caseTerms.map(function (k) { return '<div class="rounded-xl bg-brand-50 border border-brand-100 p-2.5 text-[12px] text-ink-800"><strong>' + esc(k.istilah || '') + ':</strong> ' + esc(k.penjelasan || k.arti || '') + '</div>'; }).join('')
           + '</div>';
       }
       html += '<input class="mia-input min-h-[40px] text-[12.5px]" value="' + esc(kamusQuery) + '" oninput="kamusQuery=this.value;renderCaseTab();" placeholder="Cari relay, busi, kapasitor, CVT..." />'
@@ -1174,12 +1176,18 @@ function renderCaseTab() {
           + '<span class="text-[12.5px] font-bold truncate">✓ ' + (idx + 1) + '. ' + esc(title) + ' — ' + meta.label + '</span>'
           + '<span class="text-[11px] font-semibold shrink-0">Buka</span></button>';
       } else {
+        var cara = st.cara_pengecekan || st.cara || '';
+        var stepNo = st.nomor || (idx + 1);
         html += '<div class="mia-card p-4 space-y-2.5">'
-          + '<button type="button" onclick="openStepIdx=' + idx + ';renderCaseTab();" class="w-full text-left text-[14px] font-bold text-ink-900">' + (idx + 1) + '. ' + esc(title) + '</button>'
+          + '<button type="button" onclick="openStepIdx=' + idx + ';renderCaseTab();" class="w-full text-left flex items-center justify-between gap-2">'
+          + '<span class="text-[14px] font-bold text-ink-900">' + esc(stepNo) + '. ' + esc(title) + '</span>'
+          + (st.tingkat_kesulitan ? '<span class="shrink-0 text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-ink-600">' + esc(st.tingkat_kesulitan) + '</span>' : '')
+          + '</button>'
           + (st.tujuan ? '<div class="text-[12.5px] text-ink-600"><strong>Tujuan:</strong> ' + esc(st.tujuan) + '</div>' : '')
           + (st.alat ? '<div class="text-[12.5px] text-ink-600"><strong>Alat:</strong> ' + esc(st.alat) + '</div>' : '')
-          + (st.cara ? '<div class="text-[13px] text-ink-800 leading-relaxed"><strong>Cara:</strong> ' + esc(st.cara) + '</div>' : '')
+          + (cara ? '<div class="text-[13px] text-ink-800 leading-relaxed"><strong>Cara:</strong> ' + esc(cara) + '</div>' : '')
           + (st.hasil_normal ? '<div class="text-[12.5px] text-[#166534]"><strong>Normal:</strong> ' + esc(st.hasil_normal) + '</div>' : '')
+          + (st.jika_tidak_normal ? '<div class="text-[12.5px] text-[#991B1B]"><strong>Jika Tidak Normal:</strong> ' + esc(st.jika_tidak_normal) + '</div>' : '')
           + '<input id="stepNote-' + idx + '" class="mia-input text-[13px]" value="' + esc((done && done.note) || '') + '" placeholder="Catatan / angka ukur (opsional, mis. 12.1V)" />'
           + '<div class="grid grid-cols-2 gap-2 pt-1">'
           + '<button type="button" onclick="submitStepOutcome(' + idx + ',\'normal\')" class="proc-btn bg-[#DCFCE7] text-[#166534]">Hasilnya normal</button>'
@@ -1202,9 +1210,13 @@ function renderCaseTab() {
     html += '<div class="mia-card p-4 space-y-3"><div class="text-[14px] font-bold text-ink-900">Daftar Part &amp; Belanja</div>';
     if (parts.length) {
       html += '<div class="space-y-2">' + parts.map(function (p) {
-        return '<div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-0.5">'
-          + '<div class="text-[13px] font-bold text-ink-900">' + esc(p.nama || p) + '</div>'
+        var pName = typeof p === 'string' ? p : (p.nama_part || p.nama || 'Sparepart');
+        var pKw = typeof p === 'object' && p.kata_kunci_pencarian ? encodeURIComponent(p.kata_kunci_pencarian) : '';
+        return '<div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1">'
+          + '<div class="text-[13px] font-bold text-ink-900">' + esc(pName) + '</div>'
+          + (p.fungsi ? '<div class="text-[12px] text-ink-700">Fungsi: ' + esc(p.fungsi) + '</div>' : '')
           + (p.ciri_rusak ? '<div class="text-[12px] text-ink-600">Ciri rusak: ' + esc(p.ciri_rusak) + '</div>' : '')
+          + (unlocked && pKw ? '<div class="pt-1 flex gap-2"><a target="_blank" rel="noopener" href="https://shopee.co.id/search?keyword=' + pKw + '" class="text-[11.5px] font-bold text-brand-600">Shopee</a><a target="_blank" rel="noopener" href="https://www.tokopedia.com/search?q=' + pKw + '" class="text-[11.5px] font-bold text-[#16A34A]">Tokopedia</a></div>' : '')
           + '</div>';
       }).join('') + '</div>';
     } else {

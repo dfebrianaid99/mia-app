@@ -1403,6 +1403,7 @@
     }
 
     function renderWiring() {
+      if (!document.getElementById('wireTitle')) return;
       const c = INFO_CASES[currentKey];
       document.getElementById('wireTitle').textContent = c.wireTitle;
       const wg = WIRE_GUIDES[currentKey];
@@ -1952,7 +1953,6 @@
 
 <script id="mia-native-ai-adapter">
 (function () {
-
   var raw = null;
   try { raw = localStorage.getItem('mia_active_case'); } catch (e) {}
   if (!raw) return;
@@ -1973,6 +1973,9 @@
   function escHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
+  function escSvg(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
   function notify(msg) {
     if (typeof showToast === 'function') showToast(msg);
   }
@@ -1991,37 +1994,61 @@
       return false;
     }
   }
+  function getAuthToken() {
+    try { return localStorage.getItem('mia_auth_token') || ''; } catch (e) { return ''; }
+  }
+  function compressDataUrl(rawUrl, cb) {
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var maxSide = 1200;
+        var w = img.naturalWidth || img.width;
+        var h = img.naturalHeight || img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        }
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        cb(canvas.toDataURL('image/jpeg', 0.82));
+      } catch (err) {
+        cb(rawUrl);
+      }
+    };
+    img.onerror = function () { cb(rawUrl); };
+    img.src = rawUrl;
+  }
   function compressImageFile(file, cb) {
     var reader = new FileReader();
     reader.onload = function (ev) {
       var rawUrl = ev.target && ev.target.result;
-      if (!rawUrl) return;
-      var img = new Image();
-      img.onload = function () {
-        try {
-          var maxSide = 1280;
-          var w = img.naturalWidth || img.width;
-          var h = img.naturalHeight || img.height;
-          if (w > maxSide || h > maxSide) {
-            if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
-            else { w = Math.round(w * maxSide / h); h = maxSide; }
-          }
-          var canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          var ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(0, 0, w, h);
-          ctx.drawImage(img, 0, 0, w, h);
-          cb(canvas.toDataURL('image/jpeg', 0.82));
-        } catch (err) {
-          cb(rawUrl);
-        }
-      };
-      img.onerror = function () { cb(rawUrl); };
-      img.src = rawUrl;
+      if (rawUrl) compressDataUrl(rawUrl, cb);
     };
     reader.readAsDataURL(file);
+  }
+
+  function detectHasWiring(wdObj) {
+    if (wdObj && wdObj.has_wiring === false) return false;
+    var wiresArr = (wdObj && Array.isArray(wdObj.wires)) ? wdObj.wires : [];
+    var textBlob = [
+      unitName,
+      sum.issue_title || '',
+      active.userText || '',
+      active.complaint || '',
+      (d.diagram && d.diagram.title) || ''
+    ].join(' ').toLowerCase();
+
+    var hasElecKw = /\b(abs|sensor|kabel|wiring|listrik|tegangan|volt|ampere|aki|battery|baterai|saklar|switch|lampu|ecu|ecm|injeksi|koil|busi|dynamo|dinamo|alternator|motor listrik|kipas|fan|pcb|adaptor|charger|kompresor|relay|sekring|fuse|defrost|heater|thermostat)\b/.test(textBlob);
+    var hasMechOnlyKw = /\b(rem|kampas|cakram|tromol|kaliper|master rem|minyak rem|rantai|gir|gear|ban|velg|bearing|laher|shock|shockbreaker|suspensi|engsel|keran|kran|pintu|jendela|engkol|tali gas|kopling)\b/.test(textBlob);
+
+    if (hasMechOnlyKw && !hasElecKw) return false;
+    if (wdObj && wdObj.has_wiring === true) return wiresArr.length > 0;
+    return wiresArr.length > 0;
   }
 
   function renameLiveTab(idList) {
@@ -2048,9 +2075,6 @@
     }
   }
 
-  function escSvg(s) {
-    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
   function makeSvgDataUrl(title, nodes) {
     var list = (Array.isArray(nodes) && nodes.length) ? nodes.slice(0, 6) : [{ label: 'Unit Utama', sublabel: 'Cek fisik awal' }];
     var h = Math.max(220, 64 + list.length * 56);
@@ -2071,16 +2095,16 @@
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
   function makeWireSvg(title, wires) {
-    var list = (Array.isArray(wires) && wires.length) ? wires.slice(0, 6) : [{ name: 'Jalur Utama', path: 'Sumber → Beban', color_hex: '#EA580C' }];
-    var h = Math.max(200, 64 + list.length * 48);
-    var rows = list.map(function (w, i) {
+    var list = (Array.isArray(wires) && wires.length) ? wires.slice(0, 6) : [];
+    var h = Math.max(180, 64 + Math.max(list.length, 1) * 48);
+    var rows = list.length ? list.map(function (w, i) {
       var y = 52 + i * 48;
       var col = w.color_hex || '#EA580C';
       return '<rect x="18" y="' + y + '" width="324" height="36" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>'
         + '<line x1="30" y1="' + (y + 18) + '" x2="72" y2="' + (y + 18) + '" stroke="' + escSvg(col) + '" stroke-width="4" stroke-linecap="round"/>'
         + '<text x="82" y="' + (y + 15) + '" font-family="sans-serif" font-size="11" font-weight="700" fill="#0F172A">' + escSvg(shortTxt(w.name || 'Kabel', 18)) + ' · ' + escSvg(shortTxt(w.path || '', 24)) + '</text>'
         + '<text x="82" y="' + (y + 28) + '" font-family="sans-serif" font-size="9" fill="#64748B">' + escSvg(shortTxt(w.fn || w.probe || '', 44)) + '</text>';
-    }).join('');
+    }).join('') : '';
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 ' + h + '" width="720" height="' + (h * 2) + '">'
       + '<rect width="360" height="' + h + '" rx="14" fill="#F8FAFC"/>'
       + '<text x="18" y="30" font-family="sans-serif" font-size="13" font-weight="700" fill="#1E293B">' + escSvg(shortTxt(title || 'Skema Jalur Kelistrikan', 40)) + '</text>'
@@ -2088,7 +2112,7 @@
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 
-  function applyBoxImage(kind, src, altText) {
+  function applyBoxImage(kind, src, altText, statusText, showReset) {
     var boxId = kind === 'exploded' ? 'explodedSvgBox' : 'wiringSvgBox';
     var box = document.getElementById(boxId);
     if (box) {
@@ -2100,16 +2124,68 @@
     }
     var resetEl = document.getElementById('mia-reset-img-' + kind);
     var statusEl = document.getElementById('mia-img-status-' + kind);
-    var hasCustom = !!getSavedImg(kind) || (src.indexOf('data:image/jpeg') === 0 || src.indexOf('data:image/png') === 0 || src.indexOf('data:image/webp') === 0);
-    if (resetEl) resetEl.classList.toggle('hidden', !hasCustom);
-    if (statusEl) {
-      statusEl.textContent = hasCustom
-        ? 'Gambar asli Anda terpasang (ketuk gambar untuk zoom).'
-        : 'Peta ringkas AI tampil di atas. Cari referensi asli atau unggah gambar Anda.';
+    if (resetEl) resetEl.classList.toggle('hidden', !showReset);
+    if (statusEl && statusText) statusEl.textContent = statusText;
+  }
+
+  function showBoxLoading(kind, msg) {
+    var statusEl = document.getElementById('mia-img-status-' + kind);
+    if (statusEl) statusEl.textContent = msg;
+    var genBtn = document.getElementById('mia-gen-img-' + kind);
+    if (genBtn) {
+      genBtn.disabled = true;
+      genBtn.style.opacity = '0.65';
+      genBtn.textContent = 'Membuat...';
     }
   }
 
-  function injectImageTools(kind, boxId, searchLabel, searchQuery, defaultSvg, altText) {
+  function resetGenBtn(kind) {
+    var genBtn = document.getElementById('mia-gen-img-' + kind);
+    if (genBtn) {
+      genBtn.disabled = false;
+      genBtn.style.opacity = '1';
+      genBtn.textContent = kind === 'exploded' ? 'Buat Gambar AI' : 'Buat Diagram AI';
+    }
+  }
+
+  function requestAiDiagram(kind, title, components, defaultSvg, altText) {
+    showBoxLoading(kind, 'AI sedang membuat ilustrasi ' + (kind === 'exploded' ? 'Exploded View' : 'Wiring Diagram') + '...');
+    var headers = { 'Content-Type': 'application/json' };
+    var tok = getAuthToken();
+    if (tok) headers['Authorization'] = 'Bearer ' + tok;
+
+    fetch('/api/diagram-image', {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify({
+        unitName: unitName,
+        title: title,
+        components: components,
+        kind: kind,
+        category: active.category || ''
+      })
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok || !data || !data.imageDataUrl) {
+          throw new Error((data && data.error) ? data.error : 'Endpoint gambar AI belum merespon.');
+        }
+        return data;
+      });
+    }).then(function (data) {
+      resetGenBtn(kind);
+      compressDataUrl(data.imageDataUrl, function (compressed) {
+        saveImg(kind, compressed);
+        applyBoxImage(kind, compressed, altText, 'Ilustrasi dibuat AI real-time (' + (data.modelUsed || 'AI') + '). Ketuk gambar untuk zoom.', true);
+      });
+    }).catch(function (err) {
+      resetGenBtn(kind);
+      var msg = (err && err.message) ? err.message : 'Gambar AI tidak tersedia.';
+      var statusEl = document.getElementById('mia-img-status-' + kind);
+      if (statusEl) statusEl.textContent = msg + ' Gunakan Cari Asli atau Unggah Gambar.';
+    });
+  }
+
+  function injectImageTools(kind, boxId, searchLabel, searchQuery, defaultSvg, altText, aiTitle, aiComponents, autoGenerate) {
     var box = document.getElementById(boxId);
     if (!box || !box.parentElement) return;
     if (document.getElementById('mia-img-tools-' + kind)) return;
@@ -2118,6 +2194,18 @@
     wrap.id = 'mia-img-tools-' + kind;
     wrap.className = 'space-y-1.5 pt-1';
 
+    // Primary AI button
+    var genBtn = document.createElement('button');
+    genBtn.type = 'button';
+    genBtn.id = 'mia-gen-img-' + kind;
+    genBtn.className = 'w-full min-h-[38px] rounded-xl bg-[#EA580C] text-white text-[12px] font-semibold px-3 py-1.5 inline-flex items-center justify-center gap-1.5 active:scale-[0.99] transition';
+    genBtn.textContent = kind === 'exploded' ? 'Buat Gambar AI' : 'Buat Diagram AI';
+    genBtn.addEventListener('click', function () {
+      requestAiDiagram(kind, aiTitle, aiComponents, defaultSvg, altText);
+    });
+    wrap.appendChild(genBtn);
+
+    // Secondary row: Search Real + Upload
     var row = document.createElement('div');
     row.className = 'grid grid-cols-2 gap-1.5';
 
@@ -2125,7 +2213,7 @@
     searchLink.href = googleImgUrl(searchQuery);
     searchLink.target = '_blank';
     searchLink.rel = 'noopener noreferrer';
-    searchLink.className = 'min-h-[36px] rounded-xl bg-[#EA580C] text-white text-[11.5px] font-semibold px-2.5 py-1.5 inline-flex items-center justify-center gap-1.5 active:scale-[0.99] transition';
+    searchLink.className = 'min-h-[36px] rounded-xl border border-[#FDBA74] bg-[#FFF7ED] text-[#C2410C] text-[11.5px] font-semibold px-2.5 py-1.5 inline-flex items-center justify-center gap-1.5 active:scale-[0.99] transition';
     searchLink.innerHTML = '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span class="truncate">' + escHtml(searchLabel) + '</span>';
 
     var uploadBtn = document.createElement('button');
@@ -2144,8 +2232,8 @@
       if (!f) return;
       compressImageFile(f, function (dataUrl) {
         var saved = saveImg(kind, dataUrl);
-        applyBoxImage(kind, dataUrl, altText);
-        notify(saved ? 'Gambar asli tersimpan & terpasang!' : 'Gambar terpasang (penyimpanan penuh, tampil sementara).');
+        applyBoxImage(kind, dataUrl, altText, 'Gambar asli Anda terpasang (ketuk gambar untuk zoom).', true);
+        notify(saved ? 'Gambar asli tersimpan & terpasang!' : 'Gambar terpasang sementara.');
       });
       fileInput.value = '';
     });
@@ -2167,25 +2255,53 @@
     resetBtn.textContent = kind === 'exploded' ? 'Reset peta AI' : 'Reset skema AI';
     resetBtn.addEventListener('click', function () {
       saveImg(kind, '');
-      applyBoxImage(kind, defaultSvg, altText);
+      applyBoxImage(kind, defaultSvg, altText, 'Kembali ke peta ringkas AI.', false);
       notify('Kembali ke peta ringkas AI.');
     });
 
     infoRow.appendChild(status);
     infoRow.appendChild(resetBtn);
     wrap.appendChild(infoRow);
-
     box.parentElement.appendChild(wrap);
 
     var saved = getSavedImg(kind);
-    applyBoxImage(kind, saved || defaultSvg, altText);
+    if (saved) {
+      applyBoxImage(kind, saved, altText, 'Gambar tersimpan di perangkat (ketuk gambar untuk zoom).', true);
+    } else {
+      applyBoxImage(kind, defaultSvg, altText, 'Peta ringkas AI tampil di atas.', false);
+      if (autoGenerate) {
+        requestAiDiagram(kind, aiTitle, aiComponents, defaultSvg, altText);
+      }
+    }
   }
 
-  function wireExistingPhotoSlot(expSearchQuery, defaultExpSvg, altText) {
+  function renderEmptyWiringState(reasonText) {
+    var sec = document.getElementById('secWiring');
+    if (!sec) return;
+    sec.innerHTML = ''
+      + '<div class="flex items-start justify-between gap-2">'
+      + '  <div>'
+      + '    <p class="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">Wiring Diagram</p>'
+      + '    <h2 class="text-[16px] font-bold text-[#1E293B] leading-snug">Tidak Diperlukan untuk Kasus Ini</h2>'
+      + '  </div>'
+      + '  <span class="shrink-0 text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-[#F1F5F9] text-[#475569]">Mekanis</span>'
+      + '</div>'
+      + '<div class="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-center space-y-2.5">'
+      + '  <div class="w-11 h-11 mx-auto rounded-full bg-[#FFFFFF] border border-[#E2E8F0] flex items-center justify-center text-[#64748B]">'
+      + '    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="8" y1="12" x2="16" y2="12"/></svg>'
+      + '  </div>'
+      + '  <div class="space-y-1">'
+      + '    <p class="text-[13px] font-semibold text-[#1E293B]">Wiring Diagram Kosong (Kasus Mekanis)</p>'
+      + '    <p class="text-[12px] text-[#64748B] leading-relaxed">' + escHtml(reasonText || ('Perbaikan ' + unitName + ' berfokus pada bagian mekanis/hidrolik sehingga tidak memiliki jalur kelistrikan yang perlu diperiksa.')) + '</p>'
+      + '  </div>'
+      + '  <button type="button" onclick="if(typeof setFilter===\'function\') setFilter(\'exploded\');" class="min-h-[38px] px-4 rounded-xl bg-[#FFF7ED] border border-[#FDBA74] text-[#C2410C] text-[12px] font-semibold">Fokus ke Exploded View</button>'
+      + '</div>';
+  }
+
+  function wireExistingPhotoSlot(altText) {
     var sec = document.getElementById('secExploded');
     if (!sec) return;
-    var btns = sec.querySelectorAll('button');
-    btns.forEach(function (b) {
+    sec.querySelectorAll('button').forEach(function (b) {
       if (b.textContent && b.textContent.trim() === 'Foto') {
         var inp = document.createElement('input');
         inp.type = 'file';
@@ -2197,9 +2313,9 @@
           var f = inp.files && inp.files[0];
           if (!f) return;
           compressImageFile(f, function (dataUrl) {
-            var saved = saveImg('exploded', dataUrl);
-            applyBoxImage('exploded', dataUrl, altText);
-            notify(saved ? 'Foto unit terpasang sebagai referensi!' : 'Foto unit tampil sementara.');
+            saveImg('exploded', dataUrl);
+            applyBoxImage('exploded', dataUrl, altText, 'Foto unit terpasang sebagai referensi.', true);
+            notify('Foto unit terpasang!');
           });
           inp.value = '';
         });
@@ -2209,7 +2325,10 @@
 
   try {
     var diag = d.diagram || {};
-    var nodes = Array.isArray(diag.nodes) && diag.nodes.length ? diag.nodes : [{ label: unitName, sublabel: 'Unit utama', action_type: 'Pengecekan', check_point: 'Lakukan pemeriksaan visual awal.' }];
+    var nodes = Array.isArray(diag.nodes) && diag.nodes.length
+      ? diag.nodes
+      : [{ label: unitName, sublabel: 'Unit utama', action_type: 'Pengecekan', check_point: 'Lakukan pemeriksaan visual awal.' }];
+
     var parts = nodes.map(function (n, i) {
       var act = String(n.action_type || 'Pengecekan');
       var badge = act.toLowerCase().indexOf('ganti') !== -1 ? 'badge-red' : (act.toLowerCase().indexOf('bersih') !== -1 ? 'badge-green' : 'badge-orange');
@@ -2225,54 +2344,132 @@
         appearance: 'Cocokkan fisik komponen langsung pada unit Anda.',
         fn: n.sublabel || 'Bagian terkait keluhan.',
         commonFail: 'Kotor, longgar, aus, atau nilai ukur di luar batas standar.',
-        point: n.check_point || 'Cek kondisi fisik dan konektornya.',
+        point: n.check_point || 'Cek kondisi fisik dan dudukannya.',
         std: 'Sesuai buku servis / acuan umum.'
       };
     });
+
+    var wd = d.wiring_diagram || {};
+    var wires = Array.isArray(wd.wires) ? wd.wires : [];
+    var hasWiring = detectHasWiring(wd);
+    var defaultExpSvg = makeSvgDataUrl(diag.title || ('Peta Komponen · ' + unitName), nodes);
+    var defaultWireSvg = makeWireSvg(wd.title || ('Skema Kelistrikan · ' + unitName), wires);
 
     INFO_CASES.motor = {
       cat: catLabel,
       name: unitName,
       verif: verifLabel,
       expTitle: diag.title || ('Peta Komponen · ' + unitName),
+      wireTitle: hasWiring ? (wd.title || ('Skema Jalur Kelistrikan · ' + unitName)) : 'Tidak Ada Wiring Diagram',
+      wireBadge: hasWiring ? 'Acuan Umum' : 'Mekanis',
+      wireExtra: hasWiring ? (wd.subtitle || '') : '',
       focusIds: parts.slice(0, 4).map(function (p) { return p.id; }),
-      parts: parts
+      parts: parts,
+      wires: hasWiring ? wires.map(function (w, i) {
+        return {
+          code: 'J' + (i + 1),
+          color: w.name || '-',
+          hex: w.color_hex || '#EA580C',
+          from: w.path || '-',
+          fn: w.fn || '-',
+          std: w.probe || 'Cek tegangan/kontinuitas'
+        };
+      }) : [],
+      videos: (function () {
+        var vq = String(d.video_search_query || (unitName + ' tutorial perbaikan')).trim();
+        var enc = encodeURIComponent(vq);
+        return [
+          {
+            platform: 'YouTube',
+            title: 'Tutorial: ' + vq,
+            tip: 'Cari video praktik langsung untuk ' + unitName + ' sebelum membongkar.',
+            url: 'https://www.youtube.com/results?search_query=' + enc
+          },
+          {
+            platform: 'TikTok',
+            title: 'Video singkat: ' + vq,
+            tip: 'Cocokkan trik cepat pembongkaran & pengecekan sesuai gejala kasus ini.',
+            url: 'https://www.tiktok.com/search?q=' + enc
+          }
+        ];
+      })()
     };
-
-    var wd = d.wiring_diagram || {};
-    var wires = Array.isArray(wd.wires) ? wd.wires : [];
-    var defaultExpSvg = makeSvgDataUrl(diag.title || ('Peta Komponen · ' + unitName), nodes);
-    var defaultWireSvg = makeWireSvg(wd.title || 'Skema Jalur Kelistrikan', wires);
 
     if (typeof ART_IMAGES !== 'undefined') {
       ART_IMAGES.motor = {
         exp: getSavedImg('exploded') || defaultExpSvg,
-        wire: getSavedImg('wiring') || defaultWireSvg
+        wire: hasWiring ? (getSavedImg('wiring') || defaultWireSvg) : ''
       };
     }
+
     if (typeof WIRE_GUIDES !== 'undefined') {
-      WIRE_GUIDES.motor = {
-        title: wd.title || 'Panduan Cek Jalur Kelistrikan',
-        stepsList: wires.length ? wires.map(function (w) {
-          return (w.name || 'Kabel') + ' (' + (w.path || '-') + '): ' + (w.fn || '') + (w.probe ? ' · Ukur: ' + w.probe : '');
-        }) : ['Periksa sumber tegangan utama dan kontinuitas konektor secara bertahap.']
-      };
+      if (hasWiring) {
+        var wdNodes = (Array.isArray(wd.nodes) && wd.nodes.length) ? wd.nodes : [];
+        var wgParts = wdNodes.length ? wdNodes.map(function (wn, i) {
+          return {
+            id: i + 1,
+            short: shortTxt(wn.label || ('Blok ' + (i + 1)), 14),
+            name: wn.label || ('Komponen Listrik ' + (i + 1)),
+            phys: wn.sub || 'Cocokkan fisik pada unit asli.',
+            fn: wn.sub || 'Bagian jalur kelistrikan.',
+            check: 'Periksa konektor, isolasi kabel, dan nilai ukur sesuai acuan.',
+            std: (wires[i] && wires[i].probe) ? wires[i].probe : 'Sesuai label / buku servis',
+            impact: 'Dapat mengganggu fungsi jalur atau memicu error/mati.'
+          };
+        }) : wires.map(function (w, i) {
+          return {
+            id: i + 1,
+            short: shortTxt(w.name || ('Jalur ' + (i + 1)), 14),
+            name: (w.name || 'Kabel') + ' (' + (w.path || '-') + ')',
+            phys: 'Kabel warna ' + (w.name || '-') + ' sesuai stiker/unit.',
+            fn: w.fn || 'Penghantar jalur kelistrikan.',
+            check: w.probe || 'Ukur tegangan atau kontinuitas dengan multimeter.',
+            std: w.probe || 'Sesuai acuan umum',
+            impact: 'Putus/longgar menyebabkan jalur tidak bekerja normal.'
+          };
+        });
+
+        WIRE_GUIDES.motor = {
+          title: wd.title || ('Jalur Kelistrikan · ' + unitName),
+          parts: wgParts,
+          stepsList: wires.map(function (w) {
+            return (w.name || 'Kabel') + ' (' + (w.path || '-') + '): ' + (w.fn || '') + (w.probe ? ' · Ukur: ' + w.probe : '');
+          }),
+          pinDetails: wires.map(function (w, i) {
+            return {
+              pin: 'Jalur ' + (i + 1),
+              name: (w.name || 'Kabel') + ' · ' + (w.path || ''),
+              std: w.probe || 'Cek tegangan/kontinuitas',
+              impact: w.fn || 'Jika putus atau korsleting, fungsi terkait akan terganggu.'
+            };
+          })
+        };
+      } else {
+        WIRE_GUIDES.motor = null;
+      }
     }
+
     if (typeof REF_PINOUT_DATA !== 'undefined') {
-      REF_PINOUT_DATA.motor = wires.length ? wires.map(function (w, i) {
+      REF_PINOUT_DATA.motor = hasWiring ? wires.map(function (w, i) {
         return { pin: 'Jalur ' + (i + 1), color: w.name || '-', fn: w.fn || w.path || '-', std: w.probe || 'Cek tegangan/kontinuitas' };
-      }) : [{ pin: 'Utama', color: '-', fn: 'Cek suplai daya', std: 'Sesuai label unit' }];
+      }) : [];
     }
 
     renameLiveTab(['caseMotor']);
     if (typeof switchCase === 'function') switchCase('motor');
 
     var expQuery = d.diagram_search_query || (unitName + ' exploded view parts diagram');
-    var wireQuery = (unitName + ' ' + (wd.title || '') + ' wiring diagram schematic').trim();
+    var expComponents = nodes.map(function (n) { return n.label || n.name || ''; }).filter(Boolean);
+    injectImageTools('exploded', 'explodedSvgBox', 'Cari Asli', expQuery, defaultExpSvg, 'Exploded view ' + unitName, diag.title || unitName, expComponents, true);
+    wireExistingPhotoSlot('Exploded view ' + unitName);
 
-    injectImageTools('exploded', 'explodedSvgBox', 'Cari Exploded View', expQuery, defaultExpSvg, 'Exploded view ' + unitName);
-    injectImageTools('wiring', 'wiringSvgBox', 'Cari Wiring Diagram', wireQuery, defaultWireSvg, 'Wiring diagram ' + unitName);
-    wireExistingPhotoSlot(expQuery, defaultExpSvg, 'Exploded view ' + unitName);
+    if (hasWiring) {
+      var wireQuery = (unitName + ' ' + (wd.title || '') + ' wiring diagram schematic').trim();
+      var wireComponents = wires.map(function (w) { return (w.name || '') + ' ' + (w.path || ''); }).filter(Boolean);
+      injectImageTools('wiring', 'wiringSvgBox', 'Cari Asli', wireQuery, defaultWireSvg, 'Wiring diagram ' + unitName, wd.title || unitName, wireComponents, false);
+    } else {
+      renderEmptyWiringState(wd.reason || '');
+    }
   } catch (e) {
     console.warn('MIA native referensi adapter error:', e);
   }

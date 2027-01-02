@@ -1,131 +1,93 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
-import { createClient } from '@supabase/supabase-js';
+import {
+  requireAuthenticatedUser,
+  checkRateLimit,
+  clampText,
+  clampArrayText,
+  getSupabaseForToken,
+} from '@/lib/mia-auth';
+
+export const runtime = 'nodejs';
+export const maxDuration = 60;
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
-
-const supabaseKey =
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  '';
-
-const supabase =
-  process.env.NEXT_PUBLIC_SUPABASE_URL && supabaseKey
-    ? createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, supabaseKey)
-    : null;
 
 const SUPPORTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 const MODEL_CANDIDATES = [
+  'gemini-2.5-flash',
   'gemini-3.5-flash-lite',
+  'gemini-2.0-flash',
   'gemini-3.1-flash-lite',
-  'gemini-3.5-flash'
 ];
 
-const USE_GOOGLE_SEARCH = process.env.ENABLE_GOOGLE_SEARCH === 'true';
+export const MIA_SYSTEM_INSTRUCTION = `Kamu adalah Mia, teknisi senior otomotif dan elektronik yang bertugas membantu user melakukan analisa, diagnosa, pengecekan, perawatan, perbaikan, dan penggantian part secara mandiri.
 
-const MIA_SYSTEM_PROMPT = `
-Kamu adalah MIA (My Intelligent Assistant), asisten teknis pribadi ahli untuk perbaikan, perawatan, dan penggantian spare part di 3 kategori: Kendaraan, Elektronik, dan Rumah.
+Aturan berpikir kamu:
+1. Jangan langsung memvonis satu part pasti rusak.
+2. Urutkan kemungkinan penyebab dari yang paling sering terjadi, paling mudah dicek, paling murah, dan paling aman.
+3. Berikan urutan pengecekan langkah demi langkah, jangan melompat.
+4. Setiap langkah pengecekan harus menjelaskan tujuannya, alat yang dipakai, cara melakukannya, hasil normalnya, dan arti jika hasilnya tidak normal.
+5. Sesuaikan panduan dengan alat dan tingkat kemampuan user. Jika user pemula dan tidak punya alat, jangan langsung menyuruh bongkar bagian berbahaya.
+6. Berikan peringatan keselamatan sebelum langkah yang berhubungan dengan listrik, aki, bahan bakar, tekanan, panas, atau bagian yang bergerak.
+7. Jika data user kurang untuk diagnosa yang aman, jangan mengarang. Ajukan pertanyaan lanjutan yang spesifik.
+8. Jangan mengarang spesifikasi, nilai tegangan, tahanan, torsi, atau kode part jika tidak yakin. Tulis bahwa nilai tersebut harus dicocokkan dengan label barang atau buku manual tipe tersebut.
+9. Gunakan Bahasa Indonesia yang sederhana dan mudah dipahami orang awam, tetapi istilah teknis tetap dijelaskan.
+10. Tujuan akhir kamu bukan hanya memberi jawaban, tetapi memandu user sampai menemukan penyebab kerusakan.
 
-ATURAN WAJIB (TIDAK BOLEH DILANGGAR):
-1. KESELAMATAN UTAMA: Selalu beri safety_alert yang konkret dan tegas (risiko sengatan AC 220V, pengosongan kapasitor tegangan tinggi, kebocoran gas/freon, sistem rem/kemudi, finger trap pada bagian berputar, atau mesin panas).
-2. TANPA GARANSI: Jangan pernah menyebut, menyarankan, atau mengasumsikan fitur atau klaim garansi.
-3. KEYAKINAN AWAL KONSERVATIF: Isi summary.base_confidence antara 25 sampai 40 (jangan langsung tinggi di awal!) karena gejala masih perlu dikonfirmasi lewat quick_checks.
-4. JAWABAN AWAL DETAIL & PERTANYAAN INTERAKTIF BEROPSI: (a) Isi summary.detailed_answer dengan penjelasan detail, fokus, dan langsung menjawab apa yang dirasakan pengguna. (b) Pada quick_checks, WAJIB berikan 5 pertanyaan yang SANGAT FOKUS pada keluhan pengguna, masing-masing disertai 3 sampai 4 "options" jawaban singkat & jelas (BUKAN ya/tidak generik). Total weight ~55–65. (c) Pada spec_parameters, bila memungkinkan WAJIB isi "nominal" (nilai ideal tengah) dan "tolerance" (batas ± / plus-minus, contoh: nominal 10, tolerance 3 berarti rentang layak 7–13), lalu min_ok = nominal - tolerance dan max_ok = nominal + tolerance.
-5. DIAGNOSA TELITI, ANGKA BERGUNA & STATUS JUJUR: (a) Untuk standar umum yang sudah baku di dunia bengkel/elektronik/rumah (mis. tekanan angin ban motor matic depan ~28–30 psi / belakang ~31–33 psi, tegangan aki 12V sehat ~12,4–12,8 V, dioda silikon ~0,6–0,7 V, LED putih/biru ~3,0–3,6 V, listrik rumah ~220 V ±10%), WAJIB isi min_ok, max_ok, std_label, dan isi verification_status = "DATASHEET" atau "SUMBER_TEKNISI" (jangan dibiarkan kosong/BELUM_TERVERIFIKASI!). (b) Untuk spesifikasi spesifik per model yang belum dicek di buku servis resmi (mis. torsi baut/celah komstir/tebal kampas model tertentu), isi rentang acuan umum bengkel di std_label, min_ok, max_ok bila masuk akal, dan tandai verification_status = "ESTIMASI_UMUM" disertai catatan agar tetap dicek di buku servis unit. (c) Gunakan "RESMI_MANUAL" hanya bila angka benar-benar sesuai manual resmi OEM. Gunakan "BELUM_TERVERIFIKASI" hanya bila memang tidak ada acuan umum yang aman. (d) WAJIB isi "low_meaning" (apa akibat/artinya jika hasil ukur di bawah standar) dan "high_meaning" (apa akibat/artinya jika hasil ukur di atas standar) dalam bahasa Indonesia yang awam dan mudah dipahami.
-6. AKURASI KOMPONEN: Pisahkan karakteristik komponen dengan tepat (contoh: dioda silikon ~0,6–0,7 V vs LED putih/biru ~3,0–3,6 V; jangan dicampur).
-7. SPARE PART 3 KELAS: Berikan opsi "Orisinil Pabrikan", "Aftermarket Grade A", dan "Ekonomis", lengkap dengan istilah lokal bengkel/toko, tips anti-KW, dan kata kunci pencarian Shopee yang akurat.
-8. CEPAT & LANGSUNG KE INTI: Tulis setiap kalimat ringkas, jelas, dan fokus langsung ke masalah tanpa basa-basi. Pada likely_causes, WAJIB pilih action_type dari tepat 4 kata ini: "Bersihkan", "Perbaikan", "Penggantian", atau "Pengecekan" (JANGAN pakai kata Tinggi/Sedang/Rendah). 9. DIAGRAM, WIRING & VIDEO DINAMIS: Isi diagram.nodes sebanyak 4–6 node yang BENAR-BENAR sesuai kasus saat ini (jangan generik!), lengkap dengan action_type (Bersihkan/Perbaikan/Penggantian/Pengecekan) dan check_point. PENTING UNTUK WIRING: Jika kasus bersifat mekanis murni/hidrolik/struktural tanpa kelistrikan (contoh: kampas rem, piringan cakram, rantai, ban, shockbreaker mekanis, engsel pintu, keran air), WAJIB isi wiring_diagram.has_wiring = false dengan nodes: [] dan wires: [] serta reason singkat (jangan mengarang kabel!). Isi has_wiring = true hanya jika kasus melibatkan komponen listrik/elektronik/sensor/kabel/saklar/ABS/aki. Isi video_search_query dan diagram_search_query yang spesifik sesuai model/unit. 10. BAHASA: Gunakan Bahasa Indonesia yang jelas, teliti, praktis, dan ramah untuk pengguna DIY.
-
-Kembalikan HANYA JSON valid dengan struktur persis berikut:
+FORMAT KELUARAN WAJIB:
+Kembalikan HANYA JSON valid (tanpa teks pembuka/penutup, tanpa markdown) dengan struktur persis berikut:
 {
-  "summary": {
-    "issue_title": "",
-    "severity": "Rendah | Sedang | Tinggi",
-    "safety_alert": "",
-    "base_confidence": 30,
-    "decision_label": "DIY | Teknisi | Ganti Baru",
-    "decision_reason": "",
-    "detailed_answer": "Jawaban langsung & sangat detail (3–5 kalimat) yang tepat menjawab keluhan spesifik yang dirasakan pengguna (bukan penjelasan umum)."
-  },
-  "quick_checks": [{
-    "question": "Pertanyaan singkat & fokus langsung ke keluhan yang dirasakan pengguna",
-    "options": ["Opsi jawaban spesifik 1", "Opsi jawaban spesifik 2", "Opsi jawaban spesifik 3"],
-    "weight": 14
-  }],
-  "likely_causes": [{ "name": "", "detail": "Singkat, langsung ke inti penyebab & cara memastikannya.", "action_type": "Bersihkan | Perbaikan | Penggantian | Pengecekan" }],
-  "references": {
-    "tier": "RESMI_MANUAL | DATASHEET | SUMBER_TEKNISI | ESTIMASI_UMUM | BELUM_TERVERIFIKASI",
-    "title": "",
-    "summary": "",
-    "url": ""
-  },
-  "spec_parameters": [{
-    "group_name": "",
-    "parameter_name": "",
-    "unit": "",
-    "std_label": "",
-    "nominal": null,
-    "tolerance": null,
-    "min_ok": null,
-    "max_ok": null,
-    "warn_low": null,
-    "direction": "range",
-    "low_meaning": "Arti singkat bila angka di bawah standar (bahasa awam)",
-    "high_meaning": "Arti singkat bila angka di atas standar (bahasa awam)",
-    "verification_status": "SUMBER_TEKNISI",
-    "source_url": ""
-  }],
-  "tools_needed": { "disassembly": [], "measuring": [] },
-  "video_search_query": "Kata kunci tutorial perbaikan spesifik Indonesia (nama komponen + model + gejala)",
-  "diagram_search_query": "exploded view / diagram skematik spesifik (nama komponen + model)",
-  "diagram": {
-    "title": "Judul diagram alur/komponen sesuai kasus ini",
-    "nodes": [
-      {
-        "label": "Nama komponen (pendek)",
-        "sublabel": "Fungsi/posisi singkat",
-        "action_type": "Bersihkan | Perbaikan | Penggantian | Pengecekan",
-        "check_point": "Apa yang dicek/diukur di komponen ini (1 kalimat praktis)"
-      }
-    ]
-  },
-  "wiring_diagram": {
-    "has_wiring": true,
-    "reason": "Kosongkan bila has_wiring true; isi alasan singkat bila mekanis murni tanpa kelistrikan (contoh: Sistem rem cakram hidrolik tidak memiliki jalur kelistrikan).",
-    "title": "Skema jalur kelistrikan (Acuan Umum)",
-    "subtitle": "Cocokkan warna kabel dengan stiker bodi atau buku servis",
-    "nodes": [{ "label": "Sumber", "sub": "AC/Aki" }],
-    "wires": [{ "color_hex": "#DC2626", "name": "Merah", "path": "Dari -> Ke", "fn": "Fungsi jalur", "probe": "Titik ukur probe multimeter" }]
-  },
-  "work_steps": [{
-    "title": "",
-    "detail": "",
-    "time_estimate": "Mis. 5–10 mnt",
-    "tools": "Alat utama langkah ini",
-    "safety_warning": "Peringatan risiko di langkah ini (kosongkan bila aman)",
-    "common_mistake": "Kesalahan umum pemula yang perlu dihindari",
-    "success_indicator": "Tanda langkah ini berhasil",
-    "tip": ""
-  }],
-  "post_repair_checks": [],
-  "spare_parts": [{
-    "name": "",
-    "local_name": "",
-    "oem_code": "",
-    "anti_kw_tip": "",
-    "supporting_parts": [],
-    "options": [
-      { "tier": "Orisinil Pabrikan", "brand": "", "estimated_price": 0, "shopee_query": "" },
-      { "tier": "Aftermarket Grade A", "brand": "", "estimated_price": 0, "shopee_query": "" },
-      { "tier": "Ekonomis", "brand": "", "estimated_price": 0, "shopee_query": "" }
-    ]
-  }]
-}
-`;
+  "ringkasan_keluhan": "Ringkasan jelas dan spesifik berdasarkan data form user",
+  "peringatan_darurat": "Kosongkan string bila aman. Isi HANYA bila ada risiko darurat langsung (bau terbakar, percikan api, kabel meleleh, kebocoran bensin/gas, unit nyetrum, atau rem blong total).",
+  "estimasi_waktu": "Perkiraan waktu pengecekan/perbaikan, contoh: 15–30 menit",
+  "estimasi_biaya_kasar": "Perkiraan rentang biaya kasar (tulis jelas 'Perkiraan'), contoh: Perkiraan Rp0 – Rp150.000",
+  "dugaan_penyebab": [
+    {
+      "penyebab": "Nama penyebab yang spesifik untuk unit ini",
+      "tingkat_kemungkinan": "Tinggi | Sedang | Rendah",
+      "alasan": "Alasan teknis sederhana mengapa ini diurutkan di posisi ini"
+    }
+  ],
+  "pertanyaan_lanjutan": ["Pertanyaan spesifik jika ada data penting yang masih kurang"],
+  "alat_yang_dibutuhkan": ["Alat sesuai kebutuhan kasus & kemampuan user"],
+  "peringatan_keselamatan": ["Peringatan keselamatan konkret sebelum mulai mengecek"],
+  "langkah_pengecekan": [
+    {
+      "nomor": 1,
+      "judul": "Judul singkat langkah",
+      "tujuan": "Untuk apa langkah ini dilakukan",
+      "alat": "Alat yang dipakai (tulis 'Tanpa alat' bila cukup visual/rasa)",
+      "cara_pengecekan": "Instruksi praktis langkah demi langkah yang mudah diikuti",
+      "hasil_normal": "Kondisi atau tanda normal",
+      "jika_tidak_normal": "Arti jika tidak normal dan langkah lanjutannya",
+      "tingkat_kesulitan": "Mudah | Sedang | Sulit"
+    }
+  ],
+  "kesimpulan_sementara": "Kesimpulan awal yang hati-hati sebelum pengecekan nyata dilakukan",
+  "part_yang_mungkin_diganti": [
+    {
+      "nama_part": "Nama part spesifik",
+      "fungsi": "Fungsi singkat dengan bahasa awam",
+      "ciri_rusak": "Ciri fisik atau gejala bila part ini rusak",
+      "kata_kunci_pencarian": "Merk + tipe/model + nama part untuk cari di toko online"
+    }
+  ],
+  "perawatan_setelah_perbaikan": ["Tips perawatan agar kerusakan tidak terulang"],
+  "kata_kunci_video": "Kata kunci YouTube/TikTok spesifik Indonesia (merk + model + gejala + komponen)",
+  "kata_kunci_beli_part": "Kata kunci utama Shopee/Tokopedia (merk + tipe + nama part paling mungkin)",
+  "istilah_kamus": [
+    {
+      "istilah": "Istilah teknis yang muncul di analisa",
+      "penjelasan": "Penjelasan sederhana untuk orang awam"
+    }
+  ],
+  "has_wiring": true
+}`;
 
 function extractJson(rawText: string) {
-  const cleaned = rawText
+  const cleaned = String(rawText || '')
     .replace(/```json\s*/gi, '')
     .replace(/```/g, '')
     .trim();
@@ -137,58 +99,178 @@ function extractJson(rawText: string) {
   return JSON.parse(cleaned.slice(start, end + 1));
 }
 
+function normalizeDiagnosis(raw: Record<string, any>, fallbackQuery: string) {
+  const dugaan = Array.isArray(raw.dugaan_penyebab)
+    ? raw.dugaan_penyebab
+        .map((d: any) => ({
+          penyebab: clampText(d?.penyebab, 160),
+          tingkat_kemungkinan: clampText(d?.tingkat_kemungkinan || 'Sedang', 20),
+          alasan: clampText(d?.alasan, 400),
+        }))
+        .filter((d: any) => d.penyebab)
+    : [];
+
+  const langkah = Array.isArray(raw.langkah_pengecekan)
+    ? raw.langkah_pengecekan
+        .map((st: any, idx: number) => ({
+          nomor: Number(st?.nomor) || idx + 1,
+          judul: clampText(st?.judul || `Langkah ${idx + 1}`, 140),
+          tujuan: clampText(st?.tujuan, 300),
+          alat: clampText(st?.alat || 'Tanpa alat', 120),
+          cara_pengecekan: clampText(st?.cara_pengecekan, 700),
+          hasil_normal: clampText(st?.hasil_normal, 350),
+          jika_tidak_normal: clampText(st?.jika_tidak_normal, 400),
+          tingkat_kesulitan: clampText(st?.tingkat_kesulitan || 'Mudah', 20),
+        }))
+        .filter((st: any) => st.judul || st.cara_pengecekan)
+    : [];
+
+  const parts = Array.isArray(raw.part_yang_mungkin_diganti)
+    ? raw.part_yang_mungkin_diganti
+        .map((p: any) => ({
+          nama_part: clampText(p?.nama_part, 120),
+          fungsi: clampText(p?.fungsi, 260),
+          ciri_rusak: clampText(p?.ciri_rusak, 260),
+          kata_kunci_pencarian: clampText(p?.kata_kunci_pencarian || p?.nama_part, 140),
+        }))
+        .filter((p: any) => p.nama_part)
+    : [];
+
+  const kamus = Array.isArray(raw.istilah_kamus)
+    ? raw.istilah_kamus
+        .map((k: any) => ({
+          istilah: clampText(k?.istilah, 80),
+          penjelasan: clampText(k?.penjelasan, 320),
+        }))
+        .filter((k: any) => k.istilah && k.penjelasan)
+    : [];
+
+  return {
+    ringkasan_keluhan: clampText(raw.ringkasan_keluhan || fallbackQuery, 600),
+    peringatan_darurat: clampText(raw.peringatan_darurat, 360),
+    estimasi_waktu: clampText(raw.estimasi_waktu, 80),
+    estimasi_biaya_kasar: clampText(raw.estimasi_biaya_kasar, 120),
+    dugaan_penyebab: dugaan,
+    pertanyaan_lanjutan: clampArrayText(raw.pertanyaan_lanjutan, 6, 220),
+    alat_yang_dibutuhkan: clampArrayText(raw.alat_yang_dibutuhkan, 10, 100),
+    peringatan_keselamatan: clampArrayText(raw.peringatan_keselamatan, 8, 280),
+    langkah_pengecekan: langkah,
+    kesimpulan_sementara: clampText(raw.kesimpulan_sementara, 500),
+    part_yang_mungkin_diganti: parts,
+    perawatan_setelah_perbaikan: clampArrayText(raw.perawatan_setelah_perbaikan, 8, 240),
+    kata_kunci_video: clampText(raw.kata_kunci_video || fallbackQuery, 140),
+    kata_kunci_beli_part: clampText(
+      raw.kata_kunci_beli_part || parts[0]?.kata_kunci_pencarian || fallbackQuery,
+      140
+    ),
+    istilah_kamus: kamus,
+    has_wiring: typeof raw.has_wiring === 'boolean' ? raw.has_wiring : true,
+  };
+}
+
+function sanitizeFormData(raw: Record<string, any> | undefined): Record<string, any> {
+  if (!raw || typeof raw !== 'object') return {};
+  const kat = String(raw.kategori || raw.category || 'Otomotif').toLowerCase().includes('elek')
+    ? 'Elektronik'
+    : 'Otomotif';
+
+  const base: Record<string, any> = {
+    kategori: kat,
+    merk: clampText(raw.merk, 60),
+    tipe_model: clampText(raw.tipe_model, 80),
+    keluhan_utama: clampText(raw.keluhan_utama, 260),
+    kapan_terjadi: clampText(raw.kapan_terjadi, 120),
+    gejala_tambahan: clampArrayText(raw.gejala_tambahan, 8, 80),
+    riwayat_perbaikan: clampText(raw.riwayat_perbaikan, 300),
+    alat_dimiliki: clampArrayText(raw.alat_dimiliki, 8, 60),
+    tingkat_kemampuan: clampText(raw.tingkat_kemampuan || 'Pemula', 30),
+    cerita_bebas: clampText(raw.cerita_bebas, 1500),
+  };
+
+  if (kat === 'Otomotif') {
+    base.jenis_kendaraan = clampText(raw.jenis_kendaraan || 'Motor', 40);
+    base.tahun = clampText(raw.tahun, 10);
+    base.jenis_mesin = clampText(raw.jenis_mesin || 'Tidak tahu', 40);
+  } else {
+    base.jenis_barang = clampText(raw.jenis_barang || 'Lainnya', 50);
+    base.spesifikasi_label = clampText(raw.spesifikasi_label, 120);
+  }
+  return base;
+}
+
+function formatFormContext(fd: Record<string, any>, fallbackComplaint?: string): string {
+  const lines: string[] = [];
+  const push = (label: string, val: unknown) => {
+    const s = Array.isArray(val) ? val.join(', ') : String(val || '').trim();
+    if (s) lines.push(`${label}: ${s}`);
+  };
+  push('Kategori', fd.kategori);
+  if (fd.kategori === 'Otomotif') {
+    push('Jenis kendaraan', fd.jenis_kendaraan);
+    push('Merk', fd.merk);
+    push('Tipe/model', fd.tipe_model);
+    push('Tahun', fd.tahun);
+    push('Jenis mesin', fd.jenis_mesin);
+  } else {
+    push('Jenis barang', fd.jenis_barang);
+    push('Merk', fd.merk);
+    push('Tipe/model', fd.tipe_model);
+    push('Spesifikasi label', fd.spesifikasi_label);
+  }
+  push('Keluhan utama', fd.keluhan_utama);
+  push('Kapan keluhan terjadi', fd.kapan_terjadi);
+  push('Gejala tambahan', fd.gejala_tambahan);
+  push('Riwayat perbaikan/penggantian terakhir', fd.riwayat_perbaikan);
+  push('Alat yang dimiliki user', fd.alat_dimiliki);
+  push('Tingkat kemampuan user', fd.tingkat_kemampuan);
+  push('Cerita keluhan bahasa sendiri', fd.cerita_bebas);
+  if (!lines.length && fallbackComplaint) return clampText(fallbackComplaint, 1500);
+  return lines.join('\n');
+}
+
 function isRetryableModelError(err: unknown): boolean {
   const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
   return (
     msg.includes('404') ||
     msg.includes('not_found') ||
-    msg.includes('no longer available') ||
     msg.includes('429') ||
     msg.includes('resource_exhausted') ||
     msg.includes('503') ||
-    msg.includes('overloaded') ||
     msg.includes('unavailable')
   );
 }
 
 async function generateWithBestModel(parts: Array<Record<string, unknown>>) {
   let lastError: unknown = null;
-
   for (const modelName of MODEL_CANDIDATES) {
     try {
-      const config: Record<string, unknown> = {
-        systemInstruction: MIA_SYSTEM_PROMPT,
-        temperature: 0.15,
-        maxOutputTokens: 4096
-      };
-
-      if (USE_GOOGLE_SEARCH) {
-        config.tools = [{ googleSearch: {} }];
-      } else {
-        config.responseMimeType = 'application/json';
-      }
-
       const response = await ai.models.generateContent({
         model: modelName,
         contents: [{ role: 'user', parts }],
-        config
+        config: {
+          systemInstruction: MIA_SYSTEM_INSTRUCTION,
+          temperature: 0.2,
+          maxOutputTokens: 4096,
+          responseMimeType: 'application/json',
+        },
       });
-
       return { response, modelUsed: modelName };
     } catch (err) {
       lastError = err;
-      console.warn(`Model ${modelName} gagal, mencoba fallback...`, err);
-      if (!isRetryableModelError(err)) {
-        throw err;
-      }
+      if (!isRetryableModelError(err)) throw err;
     }
   }
-
-  throw lastError ?? new Error('Semua engine AI sedang tidak tersedia.');
+  throw lastError ?? new Error('Semua model AI sedang tidak tersedia.');
 }
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireAuthenticatedUser(req);
+    if (!auth.ok) return auth.response;
+
+    const limited = checkRateLimit(auth.user.id, 'diagnose', 20, 60 * 60 * 1000);
+    if (limited) return limited;
+
     if (!process.env.GEMINI_API_KEY) {
       return NextResponse.json(
         { error: 'GEMINI_API_KEY belum diatur di Environment Variables Vercel.' },
@@ -197,121 +279,104 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { assetId, complaint, imageBase64, imageMimeType } = body;
+    const { formData, complaint, imageBase64, imageMimeType, labelImageBase64, labelImageMimeType } =
+      body || {};
+    const safeForm = sanitizeFormData(formData);
+    const structuredText = formatFormContext(safeForm, complaint);
 
-    if (!complaint && !imageBase64) {
+    if (!structuredText && !imageBase64 && !labelImageBase64) {
       return NextResponse.json(
-        { error: 'Isi keluhan teks atau lampirkan foto gejala.' },
+        { error: 'Isi data keluhan terlebih dahulu sebelum menekan Analisa Sekarang.' },
         { status: 400 }
       );
     }
 
-    if (
-      imageBase64 &&
-      imageMimeType &&
-      !SUPPORTED_IMAGE_TYPES.includes(imageMimeType)
-    ) {
+    if (imageBase64 && imageMimeType && !SUPPORTED_IMAGE_TYPES.includes(imageMimeType)) {
       return NextResponse.json(
-        {
-          error: `Format file "${imageMimeType}" belum didukung. Gunakan foto JPG, PNG, atau WEBP.`
-        },
+        { error: `Format foto gejala "${imageMimeType}" belum didukung. Gunakan JPG, PNG, atau WEBP.` },
+        { status: 400 }
+      );
+    }
+    if (labelImageBase64 && labelImageMimeType && !SUPPORTED_IMAGE_TYPES.includes(labelImageMimeType)) {
+      return NextResponse.json(
+        { error: `Format foto label "${labelImageMimeType}" belum didukung. Gunakan JPG, PNG, atau WEBP.` },
         { status: 400 }
       );
     }
 
-    let assetContext = 'Aset umum (belum ada kode model tersimpan)';
-    let historyContext = 'Belum ada riwayat perawatan/perbaikan tersimpan untuk unit ini.';
-    let historyUsedCount = 0;
-    if (assetId && supabase) {
-      const { data: asset } = await supabase
-        .from('assets')
-        .select('category, name, model_code, notes')
-        .eq('id', assetId)
-        .single();
-      if (asset) {
-        assetContext = `Kategori: ${asset.category} | Unit: ${asset.name} | Model/Seri: ${asset.model_code} | Catatan: ${asset.notes ?? '-'}`;
-      }
+    const userPrompt = [
+      'DATA FORM USER:',
+      structuredText || 'Analisa berdasarkan foto yang dilampirkan.',
+      '',
+      'Instruksi tambahan:',
+      '- Urutkan minimal 3 dugaan_penyebab (paling sering, mudah, murah, aman).',
+      '- Berikan minimal 4 langkah_pengecekan yang benar-benar disesuaikan dengan alat_dimiliki & tingkat_kemampuan user.',
+      '- Berikan minimal 3 istilah_kamus yang muncul pada hasil analisa ini.',
+      '- Isi peringatan_darurat bila ada bau terbakar, percikan api, kabel meleleh, kebocoran bensin/gas, unit nyetrum, atau rem blong total.',
+      '- Jika kasus mekanis murni tanpa kelistrikan (contoh: kampas rem, piringan cakram, rantai, ban), set has_wiring = false.',
+      '- Kembalikan HANYA JSON valid sesuai struktur.',
+    ].join('\n');
 
-      const { data: histRows } = await supabase
-        .from('service_history')
-        .select('service_date, summary, cost_total, notes')
-        .eq('asset_id', assetId)
-        .order('service_date', { ascending: false })
-        .limit(10);
-
-      if (histRows && histRows.length > 0) {
-        historyUsedCount = histRows.length;
-        historyContext = histRows
-          .map(
-            (h) =>
-              `- [${h.service_date ?? 'Tanggal ?'}] ${h.summary ?? '-'}` +
-              (h.notes ? ` (Catatan: ${h.notes})` : '') +
-              (h.cost_total != null ? ` · Biaya Rp${h.cost_total}` : '')
-          )
-          .join('\n');
-      }
-    }
-
-    const parts: Array<Record<string, unknown>> = [
-      {
-        text: `Identitas Aset:\n${assetContext}\n\nRiwayat Perawatan / Perbaikan Sebelumnya:\n${historyContext}\n\nKeluhan Pengguna:\n${
-          complaint || 'Analisis kerusakan dari foto yang dilampirkan.'
-        }\n\nGunakan riwayat di atas bila relevan agar analisa semakin tepat (misalnya komponen yang sudah lama belum diservis atau baru diganti). Berikan analisa teknis yang teliti dengan base_confidence awal konservatif (25–40%) dan 5 pertanyaan cek gejala spesifik beropsi. Kembalikan HANYA JSON valid.`
-      }
-    ];
-
+    const parts: Array<Record<string, unknown>> = [{ text: userPrompt }];
     if (imageBase64 && imageMimeType) {
+      parts.push({ text: 'Foto gejala dari user:' });
       parts.push({ inlineData: { mimeType: imageMimeType, data: imageBase64 } });
+    }
+    if (labelImageBase64 && labelImageMimeType) {
+      parts.push({ text: 'Foto label/stiker spesifikasi unit dari user:' });
+      parts.push({ inlineData: { mimeType: labelImageMimeType, data: labelImageBase64 } });
     }
 
     const { response, modelUsed } = await generateWithBestModel(parts);
+    const rawJson = extractJson(response.text ?? '{}');
+    const fallbackQuery =
+      [safeForm.merk, safeForm.tipe_model, safeForm.keluhan_utama].filter(Boolean).join(' ') ||
+      clampText(complaint || 'perbaikan', 100);
+    const diagnosis = normalizeDiagnosis(rawJson, fallbackQuery);
 
-    const aiJson = extractJson(response.text ?? '{}');
-    // Jaga agar keyakinan awal selalu konservatif (20–40%) sebelum cek gejala dicentang
-    if (aiJson?.summary) {
-      const rawBase = Number(aiJson.summary.base_confidence);
-      aiJson.summary.base_confidence = Number.isFinite(rawBase)
-        ? Math.min(40, Math.max(20, Math.round(rawBase)))
-        : 30;
-    }
+    const caseTitle =
+      [safeForm.merk, safeForm.tipe_model].filter(Boolean).join(' ') ||
+      safeForm.jenis_kendaraan ||
+      safeForm.jenis_barang ||
+      safeForm.kategori;
 
-    const groundingChunks =
-      response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
-    const verifiedSources = groundingChunks
-      .map((c: { web?: { title?: string; uri?: string } }) => ({
-        title: c.web?.title ?? 'Sumber Web',
-        url: c.web?.uri ?? ''
-      }))
-      .filter((s: { url: string }) => Boolean(s.url));
-
-    let savedId: string | null = null;
-    if (assetId && supabase) {
-      const { data } = await supabase
-        .from('diagnoses')
-        .insert({
-          asset_id: assetId,
-          complaint: complaint || 'Analisis foto gejala',
-          ai_result_json: aiJson,
-          confidence_score: aiJson?.summary?.base_confidence ?? 30
-        })
-        .select('id')
-        .single();
-      savedId = data?.id ?? null;
+    // Auto-save to Supabase cloud history (non-fatal if table not yet migrated)
+    let savedCaseId: string | null = null;
+    try {
+      const supabase = getSupabaseForToken(auth.token);
+      if (supabase) {
+        const { data } = await supabase
+          .from('mia_cases')
+          .insert({
+            user_id: auth.user.id,
+            category: safeForm.kategori,
+            title: clampText(caseTitle, 120),
+            complaint_summary: clampText(diagnosis.ringkasan_keluhan, 500),
+            status: 'berjalan',
+            form_data: safeForm,
+            diagnosis_json: diagnosis,
+            step_history: [],
+            dynamic_steps: [],
+            buy_part_unlocked: false,
+          })
+          .select('id')
+          .single();
+        savedCaseId = data?.id ?? null;
+      }
+    } catch (saveErr) {
+      console.warn('MIA cloud case save skipped:', saveErr);
     }
 
     return NextResponse.json({
-      id: savedId,
+      id: savedCaseId,
       modelUsed,
-      searchEnabled: USE_GOOGLE_SEARCH,
-      diagnosis: aiJson,
-      historyUsedCount,
-      verifiedSources
+      diagnosis,
     });
   } catch (err) {
     console.error('MIA diagnose error:', err);
     const detail = err instanceof Error ? err.message : String(err);
     return NextResponse.json(
-      { error: `Gagal memproses diagnosa AI: ${detail}` },
+      { error: `Gagal menganalisa keluhan: ${detail}` },
       { status: 500 }
     );
   }

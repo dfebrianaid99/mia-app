@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>MIA — Riwayat Kasus</title>
+  <title>MIA — Riwayat</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -32,7 +32,7 @@
     .mia-input:focus { border-color: #EA580C; background: #FFFFFF; }
     .mia-chip {
       display: inline-flex; align-items: center;
-      min-height: 34px; padding: 5px 12px; border-radius: 9999px;
+      min-height: 36px; padding: 6px 13px; border-radius: 9999px;
       border: 1.5px solid #E2E8F0; background: #FFFFFF; color: #475569;
       font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
     }
@@ -46,14 +46,19 @@
 </head>
 <body class="min-h-screen pb-24">
 
-  <!-- Header -->
+  <!-- Clean Header (zero dev jargon) -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
     <div class="max-w-lg mx-auto px-4 pt-3 pb-2.5 flex items-center justify-between gap-2">
-      <div>
-        <div class="text-[11px] font-bold uppercase tracking-wider text-brand-600">MIA v5.3 · Cloud Sync</div>
-        <h1 class="text-[17px] font-extrabold text-ink-900 leading-tight">Riwayat Kasus</h1>
+      <div class="flex items-center gap-2.5">
+        <div>
+          <h1 class="text-[18px] font-extrabold text-ink-900 leading-tight">Riwayat</h1>
+          <div class="flex items-center gap-1.5 text-[11.5px] text-ink-500">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="syncLabel">Memuat...</span>
+          </div>
+        </div>
       </div>
-      <a href="/prototypes/analisa-ai.html" class="px-3.5 py-2 rounded-xl bg-brand-600 text-white text-[12.5px] font-bold shrink-0">+ Kasus Baru</a>
+      <a href="/prototypes/analisa-ai.html" class="px-3.5 py-2.5 rounded-xl bg-brand-600 text-white text-[12.5px] font-bold shrink-0">Analisa Baru</a>
     </div>
     <div class="max-w-lg mx-auto px-4 pb-2.5 space-y-2">
       <input id="searchInput" type="search" oninput="renderList()" class="mia-input" placeholder="Cari merk, model, atau keluhan..." />
@@ -68,35 +73,56 @@
   </header>
 
   <main class="max-w-lg mx-auto px-4 pt-3 space-y-3">
-    <div id="syncNote" class="text-[11.5px] text-ink-500 flex items-center justify-between">
-      <span id="syncLabel">Memuat riwayat...</span>
-      <button type="button" onclick="loadAllCases(true)" class="font-bold text-brand-600">Muat ulang</button>
-    </div>
-
     <div id="authNotice" class="hidden mia-card p-3.5 bg-brand-50 border-brand-100 flex items-center justify-between gap-2">
-      <p class="text-[12px] text-ink-800">Menampilkan cache lokal. <strong>Login Google</strong> untuk sinkronisasi riwayat lintas perangkat.</p>
-      <a href="/prototypes/beranda.html" class="shrink-0 px-3 py-1.5 rounded-xl bg-brand-600 text-white text-[11.5px] font-bold">Login</a>
+      <p class="text-[12px] text-ink-800">Masuk dengan Google agar riwayat perbaikan tersimpan aman di semua perangkatmu.</p>
+      <a href="/prototypes/beranda.html" class="shrink-0 px-3 py-1.5 rounded-xl bg-brand-600 text-white text-[11.5px] font-bold">Masuk Google</a>
     </div>
 
     <div id="casesList" class="space-y-2.5"></div>
 
-    <div id="emptyState" class="hidden mia-card p-8 text-center space-y-2.5">
-      <div class="text-[14.5px] font-bold text-ink-900">Belum ada kasus yang cocok</div>
-      <p class="text-[12.5px] text-ink-500">Mulai analisa keluhan baru atau ubah kata kunci pencarian.</p>
-      <a href="/prototypes/analisa-ai.html" class="inline-block mt-1 px-4 py-2.5 rounded-xl bg-brand-600 text-white text-[13px] font-bold">Analisa Keluhan Baru</a>
+    <!-- Helpful Empty State -->
+    <div id="emptyState" class="hidden mia-card p-6 text-center space-y-3">
+      <div class="mx-auto max-w-[260px] rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-3 text-left opacity-70">
+        <div class="flex items-center gap-1.5 mb-1">
+          <span class="text-[10px] font-bold uppercase text-brand-600">Otomotif</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534]">Selesai</span>
+        </div>
+        <div class="text-[12.5px] font-bold text-ink-800">Honda Vario — Susah hidup pagi</div>
+        <div class="text-[11px] text-ink-500">Contoh riwayat kasus kamu nanti</div>
+      </div>
+      <div class="space-y-1">
+        <div class="text-[15px] font-bold text-ink-900">Belum ada kasus yang cocok</div>
+        <p class="text-[12.5px] text-ink-500">Mulai analisa keluhan pertamamu atau ubah filter pencarian.</p>
+      </div>
+      <a href="/prototypes/analisa-ai.html" class="inline-block px-5 py-2.5 rounded-2xl bg-brand-600 text-white text-[13px] font-bold">Analisa Kasus Pertamamu</a>
     </div>
   </main>
 
-  <!-- Toast -->
-  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-ink-900 text-white text-[12.5px] font-semibold shadow-lg"></div>
+  <!-- Toast / 4s Undo Delete Bar -->
+  <div id="undoBar" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-32px)] max-w-md px-4 py-3 rounded-2xl bg-ink-900 text-white text-[12.5px] font-semibold shadow-xl flex items-center justify-between gap-3">
+    <span id="undoText">Kasus dihapus</span>
+    <button type="button" id="undoBtn" onclick="undoDelete()" class="hidden shrink-0 px-3 py-1 rounded-lg bg-brand-600 text-white text-[12px] font-bold">Urungkan</button>
+  </div>
 
-  <!-- Locked Bottom Navigation -->
+  <!-- Consistent SVG-Icon Bottom Navigation (LOCKED 4) -->
   <nav class="mia-bottom-nav" aria-label="Navigasi utama">
     <div class="max-w-lg mx-auto grid grid-cols-4 px-2 py-1.5">
-      <a href="/prototypes/beranda.html" class="min-h-[46px] rounded-xl flex flex-col items-center justify-center text-[11px] font-semibold text-ink-500">Beranda</a>
-      <a href="/prototypes/aset.html" class="min-h-[46px] rounded-xl flex flex-col items-center justify-center text-[11px] font-semibold text-ink-500">Aset</a>
-      <a href="/prototypes/katalog.html" class="min-h-[46px] rounded-xl flex flex-col items-center justify-center text-[11px] font-semibold text-ink-500">Katalog</a>
-      <a href="/prototypes/riwayat.html" class="min-h-[46px] rounded-xl flex flex-col items-center justify-center text-[11px] font-bold text-brand-600 bg-brand-50">Riwayat</a>
+      <a href="/prototypes/beranda.html" class="min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-ink-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z"/></svg>
+        <span>Beranda</span>
+      </a>
+      <a href="/prototypes/aset.html" class="min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-ink-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path stroke-linecap="round" d="M7 9h10M7 13h6"/></svg>
+        <span>Aset</span>
+      </a>
+      <a href="/prototypes/katalog.html" class="min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-ink-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a4 4 0 01-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 005.4-5.4l-2.3 2.3-2-2 2.3-2.3z"/></svg>
+        <span>Katalog</span>
+      </a>
+      <a href="/prototypes/riwayat.html" class="min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-brand-600 bg-brand-50">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l2.5 2.5M3.5 12a8.5 8.5 0 101.7-5.1L3 9m0 0V4m0 5h5"/></svg>
+        <span>Riwayat</span>
+      </a>
     </div>
   </nav>
 
@@ -105,6 +131,8 @@ var CASES_KEY = 'mia_ai_cases_v2';
 var ACTIVE_KEY = 'mia_active_case_v2';
 var allCases = [];
 var activeFilter = 'semua';
+var pendingDelete = null;
+var pendingDeleteTimer = null;
 
 var STATUS_LABEL = {
   berjalan: { text: 'Berjalan', cls: 'bg-[#FEF3C7] text-[#92400E]' },
@@ -117,12 +145,14 @@ function esc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function showToast(msg) {
-  var el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.remove('hidden');
-  clearTimeout(window._miaToastT);
-  window._miaToastT = setTimeout(function () { el.classList.add('hidden'); }, 2200);
+function showBar(msg, allowUndo) {
+  document.getElementById('undoText').textContent = msg;
+  document.getElementById('undoBtn').classList.toggle('hidden', !allowUndo);
+  document.getElementById('undoBar').classList.remove('hidden');
+  clearTimeout(window._miaBarT);
+  window._miaBarT = setTimeout(function () {
+    document.getElementById('undoBar').classList.add('hidden');
+  }, allowUndo ? 4000 : 2200);
 }
 
 function getAuthToken() {
@@ -170,29 +200,28 @@ function normalizeCloudRow(row) {
     diagnosis: row.diagnosis_json || {},
     stepHistory: row.step_history || [],
     tampilkan_beli_part: Boolean(row.buy_part_unlocked),
-    closing_notes: row.closing_notes || '',
-    createdAt: row.updated_at || row.created_at || new Date().toISOString(),
-    source: 'cloud'
+    createdAt: row.updated_at || row.created_at || new Date().toISOString()
   };
 }
 
-function loadAllCases(forceToast) {
+function loadAllCases() {
   var localList = readLocalCache();
   var tok = getAuthToken();
+  var dot = document.getElementById('syncDot');
   document.getElementById('authNotice').classList.toggle('hidden', Boolean(tok));
 
   if (!tok) {
     allCases = localList;
-    document.getElementById('syncLabel').textContent = allCases.length + ' kasus (cache lokal)';
+    dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+    document.getElementById('syncLabel').textContent = allCases.length + ' kasus di HP';
     renderList();
     return;
   }
 
-  document.getElementById('syncLabel').textContent = 'Menyinkronkan dengan cloud...';
   fetch('/api/cases', { headers: getAuthHeaders() })
     .then(function (resp) {
       return resp.json().catch(function () { return {}; }).then(function (data) {
-        if (!resp.ok) throw new Error(data.error || 'Gagal memuat dari cloud.');
+        if (!resp.ok) throw new Error(data.error || 'Offline');
         return data;
       });
     })
@@ -200,16 +229,16 @@ function loadAllCases(forceToast) {
       var cloudList = (data.cases || []).map(normalizeCloudRow);
       var cloudIds = {};
       cloudList.forEach(function (c) { cloudIds[String(c.id)] = true; });
-      var merged = cloudList.concat(localList.filter(function (c) { return !cloudIds[String(c.id)] && !isCloudId(c.id); }));
-      allCases = merged;
-      saveLocalCache(merged);
-      document.getElementById('syncLabel').textContent = cloudList.length + ' kasus cloud tersinkron';
-      if (forceToast) showToast('Riwayat diperbarui');
+      allCases = cloudList.concat(localList.filter(function (c) { return !cloudIds[String(c.id)] && !isCloudId(c.id); }));
+      saveLocalCache(allCases);
+      dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+      document.getElementById('syncLabel').textContent = allCases.length + ' kasus tersinkron';
       renderList();
     })
-    .catch(function (err) {
+    .catch(function () {
       allCases = localList;
-      document.getElementById('syncLabel').textContent = 'Mode lokal (' + (err.message || 'offline') + ')';
+      dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      document.getElementById('syncLabel').textContent = 'Offline · ' + allCases.length + ' kasus';
       renderList();
     });
 }
@@ -243,9 +272,9 @@ function renameCase(id) {
       method: 'PATCH',
       headers: getAuthHeaders(),
       body: JSON.stringify({ id: c.id, title: c.title })
-    }).then(function () { showToast('Judul diperbarui'); }).catch(function () { showToast('Tersimpan lokal'); });
+    }).then(function () { showBar('Judul diperbarui', false); }).catch(function () { showBar('Tersimpan di HP', false); });
   } else {
-    showToast('Judul diperbarui');
+    showBar('Judul diperbarui', false);
   }
 }
 
@@ -260,27 +289,54 @@ function changeStatus(id, newStatus) {
       method: 'PATCH',
       headers: getAuthHeaders(),
       body: JSON.stringify({ id: c.id, status: newStatus })
-    }).then(function () { showToast('Status diperbarui'); }).catch(function () { showToast('Tersimpan lokal'); });
+    }).then(function () { showBar('Status diperbarui', false); }).catch(function () { showBar('Tersimpan di HP', false); });
   } else {
-    showToast('Status diperbarui');
+    showBar('Status diperbarui', false);
+  }
+}
+
+function commitDelete(item) {
+  if (!item) return;
+  if (isCloudId(item.id) && getAuthToken()) {
+    fetch('/api/cases?id=' + encodeURIComponent(item.id), {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    }).catch(function () {});
   }
 }
 
 function deleteCase(id) {
-  var c = allCases.find(function (x) { return String(x.id) === String(id); });
-  if (!c) return;
-  if (!window.confirm('Hapus kasus "' + (c.title || 'ini') + '"?')) return;
-  allCases = allCases.filter(function (x) { return String(x.id) !== String(id); });
+  var idx = -1;
+  for (var i = 0; i < allCases.length; i++) {
+    if (String(allCases[i].id) === String(id)) { idx = i; break; }
+  }
+  if (idx < 0) return;
+
+  if (pendingDelete) {
+    clearTimeout(pendingDeleteTimer);
+    commitDelete(pendingDelete.item);
+    pendingDelete = null;
+  }
+
+  var removed = allCases.splice(idx, 1)[0];
   saveLocalCache(allCases);
   renderList();
-  if (isCloudId(c.id) && getAuthToken()) {
-    fetch('/api/cases?id=' + encodeURIComponent(c.id), {
-      method: 'DELETE',
-      headers: getAuthHeaders()
-    }).then(function () { showToast('Kasus dihapus'); }).catch(function () { showToast('Dihapus dari lokal'); });
-  } else {
-    showToast('Kasus dihapus');
-  }
+  pendingDelete = { item: removed, index: idx };
+  showBar('Kasus dihapus', true);
+  pendingDeleteTimer = setTimeout(function () {
+    commitDelete(removed);
+    pendingDelete = null;
+  }, 4000);
+}
+
+function undoDelete() {
+  if (!pendingDelete) return;
+  clearTimeout(pendingDeleteTimer);
+  allCases.splice(pendingDelete.index, 0, pendingDelete.item);
+  pendingDelete = null;
+  saveLocalCache(allCases);
+  renderList();
+  showBar('Kasus dikembalikan', false);
 }
 
 function renderList() {
@@ -292,8 +348,7 @@ function renderList() {
       if ((c.status || 'berjalan') !== activeFilter) return false;
     }
     if (!q) return true;
-    var hay = ((c.title || '') + ' ' + (c.complaint_summary || '') + ' ' + (c.kategori || '')).toLowerCase();
-    return hay.indexOf(q) >= 0;
+    return ((c.title || '') + ' ' + (c.complaint_summary || '') + ' ' + (c.kategori || '')).toLowerCase().indexOf(q) >= 0;
   });
 
   var wrap = document.getElementById('casesList');
@@ -309,30 +364,29 @@ function renderList() {
     var dt = c.createdAt ? new Date(c.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
     var safeId = esc(c.id);
     return '<div class="mia-card p-3.5 space-y-2.5">'
-      + '<div class="flex items-start justify-between gap-2">'
-      + '<button type="button" onclick="openCase(\'' + safeId + '\')" class="text-left min-w-0 flex-1">'
-      + '<div class="flex items-center gap-1.5 mb-0.5">'
+      + '<button type="button" onclick="openCase(\'' + safeId + '\')" class="w-full text-left">'
+      + '<div class="flex items-center gap-1.5 mb-1">'
       + '<span class="text-[10.5px] font-bold uppercase text-brand-600">' + esc(c.kategori || 'Otomotif') + '</span>'
       + '<span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full ' + st.cls + '">' + st.text + '</span>'
+      + (dt ? '<span class="text-[11px] text-ink-500 ml-auto">' + esc(dt) + '</span>' : '')
       + '</div>'
       + '<div class="text-[14px] font-bold text-ink-900 truncate">' + esc(c.title || 'Kasus Tanpa Judul') + '</div>'
       + (c.complaint_summary ? '<div class="text-[12px] text-ink-600 line-clamp-2 mt-0.5">' + esc(c.complaint_summary) + '</div>' : '')
-      + (dt ? '<div class="text-[11px] text-ink-500 mt-1">' + esc(dt) + (c.source === 'cloud' ? ' · Cloud' : ' · Lokal') + '</div>' : '')
-      + '</button></div>'
-      + '<div class="flex items-center gap-1.5 pt-1 border-t border-slate-100">'
-      + '<select aria-label="Status kasus" onchange="changeStatus(\'' + safeId + '\', this.value)" class="mia-input min-h-[34px] py-1 text-[11.5px] font-semibold flex-1">'
+      + '</button>'
+      + '<div class="flex items-center gap-1.5 pt-2 border-t border-slate-100">'
+      + '<select aria-label="Status kasus" onchange="changeStatus(\'' + safeId + '\', this.value)" class="mia-input min-h-[36px] py-1 text-[11.5px] font-semibold flex-1">'
       + '<option value="berjalan"' + (c.status === 'berjalan' ? ' selected' : '') + '>Berjalan</option>'
       + '<option value="selesai"' + (c.status === 'selesai' ? ' selected' : '') + '>Selesai</option>'
       + '<option value="dibawa_ke_bengkel"' + (c.status === 'dibawa_ke_bengkel' ? ' selected' : '') + '>Ke Bengkel</option>'
       + '<option value="ganti_unit_baru"' + (c.status === 'ganti_unit_baru' ? ' selected' : '') + '>Ganti Unit</option>'
       + '</select>'
-      + '<button type="button" onclick="renameCase(\'' + safeId + '\')" class="min-h-[34px] px-2.5 rounded-xl bg-slate-100 text-[11.5px] font-bold text-ink-700">Ubah</button>'
-      + '<button type="button" onclick="deleteCase(\'' + safeId + '\')" class="min-h-[34px] px-2.5 rounded-xl bg-[#FEE2E2] text-[11.5px] font-bold text-[#991B1B]">Hapus</button>'
+      + '<button type="button" onclick="renameCase(\'' + safeId + '\')" class="min-h-[36px] px-3 rounded-xl bg-slate-100 text-[11.5px] font-bold text-ink-700">Ubah</button>'
+      + '<button type="button" onclick="deleteCase(\'' + safeId + '\')" class="min-h-[36px] px-3 rounded-xl bg-[#FEE2E2] text-[11.5px] font-bold text-[#991B1B]">Hapus</button>'
       + '</div></div>';
   }).join('');
 }
 
-loadAllCases(false);
+loadAllCases();
 </script>
 </body>
 </html>

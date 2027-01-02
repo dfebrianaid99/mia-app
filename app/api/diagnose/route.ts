@@ -22,7 +22,7 @@ const MODEL_CANDIDATES = [
   'gemini-3.1-flash-lite',
 ];
 
-export const MIA_SYSTEM_INSTRUCTION = `Kamu adalah Mia, teknisi senior otomotif dan elektronik yang bertugas membantu user melakukan analisa, diagnosa, pengecekan, perawatan, perbaikan, dan penggantian part secara mandiri.
+const MIA_SYSTEM_INSTRUCTION = `Kamu adalah Mia, teknisi senior otomotif dan elektronik yang bertugas membantu user melakukan analisa, diagnosa, pengecekan, perawatan, perbaikan, dan penggantian part secara mandiri.
 
 Aturan berpikir kamu:
 1. Jangan langsung memvonis satu part pasti rusak.

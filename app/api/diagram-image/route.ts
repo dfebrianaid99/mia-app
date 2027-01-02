@@ -1,56 +1,97 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
+import {
+  requireAuthenticatedUser,
+  checkRateLimit,
+  clampText,
+  clampArrayText,
+} from '@/lib/mia-auth';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-const GEMINI_IMAGE_MODELS = [
-  'gemini-2.5-flash-image',
-  'gemini-2.0-flash-exp-image-generation',
+const SVG_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-2.0-flash',
+  'gemini-3.1-flash-lite',
 ];
 
-const IMAGEN_MODELS = [
-  'imagen-3.0-generate-002',
-];
+function sanitizeSvg(raw: string): string {
+  let s = String(raw || '').trim();
+  s = s.replace(/^```(?:svg|xml|html)?\s*/i, '').replace(/```\s*$/i, '').trim();
+  const start = s.search(/<svg[\s>]/i);
+  const end = s.toLowerCase().lastIndexOf('</svg>');
+  if (start === -1 || end === -1 || end <= start) return '';
+  s = s.slice(start, end + 6);
+  s = s.replace(/<script[\s\S]*?<\/script>/gi, '');
+  s = s.replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '');
+  s = s.replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  s = s.replace(/javascript:/gi, '');
+  if (!/xmlns\s*=/i.test(s)) {
+    s = s.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+  }
+  if (!/viewBox\s*=/i.test(s)) {
+    s = s.replace(/<svg/i, '<svg viewBox="0 0 600 420"');
+  }
+  return s;
+}
 
-function buildPrompt(body: {
+function buildSvgPrompt(body: {
   unitName?: string;
   title?: string;
   components?: string[];
   kind?: string;
-  category?: string;
 }) {
-  const unit = String(body.unitName || 'mechanical assembly').trim();
-  const title = String(body.title || unit).trim();
+  const unit = clampText(body.unitName || 'Komponen Unit', 100);
+  const title = clampText(body.title || unit, 100);
   const kind = body.kind === 'wiring' ? 'wiring' : 'exploded';
-  const comps = Array.isArray(body.components)
-    ? body.components.map((c) => String(c || '').trim()).filter(Boolean).slice(0, 6)
-    : [];
+  const comps = clampArrayText(body.components, 6, 50);
+  const numbered = comps.length
+    ? comps.map((c, i) => `${i + 1}. ${c}`).join('\n')
+    : `1. ${unit}`;
 
   if (kind === 'wiring') {
-    const listText = comps.length ? comps.join(', ') : unit;
-    return [
-      `Clean flat technical schematic wiring diagram illustration for: ${title} (${unit}).`,
-      `Show simplified blocks and color-coded connecting wires for: ${listText}.`,
-      'Pure solid white #FFFFFF background, sharp vector-like engineering drafting style, crisp dark slate lines, subtle orange #EA580C highlights on key nodes.',
-      'No photos, no 3D shadows, no watermarks, no cluttered or garbled text labels, minimal clean layout suitable for a mobile repair app.'
-    ].join(' ');
+    return `Anda adalah ilustrator teknis buku servis profesional.
+Buat SATU gambar skema WIRING DIAGRAM teknis dalam format SVG murni (tanpa penjelasan, tanpa markdown).
+
+Judul: ${title}
+Unit: ${unit}
+Komponen/jalur yang WAJIB digambar:
+${numbered}
+
+Aturan WAJIB:
+- Ukuran kanvas: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" width="600" height="420">
+- Latar belakang putih bersih (#FFFFFF) dengan border halus #E2E8F0.
+- Judul kecil di kiri atas (font sans-serif, #0F172A, font-weight 700, 14px).
+- Blok komponen listrik rapi dihubungkan jalur kabel berwarna (merah #DC2626 +, biru #2563EB sinyal, hijau #16A34A GND, oranye #EA580C ref).
+- Lingkaran nomor oranye (#EA580C, angka putih) + label pendek <=18 karakter.
+- HANYA keluarkan kode <svg>...</svg> yang valid.`;
   }
 
-  const partsText = comps.length
-    ? `Separately exploded isometric parts in assembly order: ${comps.map((p, i) => `${i + 1}) ${p}`).join(', ')}.`
-    : `Separately exploded isometric internal components of ${unit}.`;
+  return `Anda adalah ilustrator teknis buku servis otomotif & elektronik profesional.
+Buat SATU gambar teknis EXPLODED VIEW bergaya isometrik/potongan (bukan daftar kotak vertikal!) dalam format SVG murni (tanpa penjelasan, tanpa markdown).
 
-  return [
-    `Professional technical exploded view line-art illustration of: ${title} (${unit}).`,
-    partsText,
-    'Clean isometric drafting style similar to an official automotive/appliance service manual parts diagram.',
-    'Pure solid white #FFFFFF background, crisp dark slate #1E293B outlines, soft light-gray shading, thin dashed alignment lines connecting separated parts, and subtle orange #EA580C accent highlights on the primary repair components.',
-    'Do NOT include random paragraphs, messy text, watermarks, or photorealistic backgrounds. Keep parts clearly separated and easy to read on a mobile screen.'
-  ].join(' ');
+Judul: ${title}
+Unit: ${unit}
+Komponen yang WAJIB digambar bentuk fisiknya secara terpisah dan sejajar sumbu ledakan:
+${numbered}
+
+Aturan WAJIB:
+- Ukuran kanvas: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" width="600" height="420">
+- Latar belakang putih bersih (#FFFFFF) dengan bingkai tipis #E2E8F0.
+- Garis utama #1E293B, shading abu muda #F1F5F9 / #E2E8F0, sumbu putus-putus #94A3B8, aksen fokus #EA580C.
+- Lingkaran nomor oranye (#EA580C, angka putih) + label pendek <=18 karakter yang tidak bertumpuk.
+- HANYA keluarkan kode <svg>...</svg> yang valid.`;
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await requireAuthenticatedUser(req);
+  if (!auth.ok) return auth.response;
+
+  const limited = checkRateLimit(auth.user.id, 'diagram_image', 20, 60 * 60 * 1000);
+  if (limited) return limited;
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
@@ -59,72 +100,33 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  let body: {
-    unitName?: string;
-    title?: string;
-    components?: string[];
-    kind?: string;
-    category?: string;
-  } = {};
+  let body: { unitName?: string; title?: string; components?: string[]; kind?: string } = {};
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: 'Format request tidak valid.' }, { status: 400 });
   }
 
-  const prompt = buildPrompt(body);
+  const prompt = buildSvgPrompt(body);
   const ai = new GoogleGenAI({ apiKey });
   const errors: string[] = [];
 
-  // 1. Try Gemini native image generation models
-  for (const model of GEMINI_IMAGE_MODELS) {
+  for (const model of SVG_MODELS) {
     try {
       const response = await ai.models.generateContent({
         model,
         contents: prompt,
-        config: {
-          responseModalities: ['IMAGE', 'TEXT'],
-        },
+        config: { temperature: 0.4, maxOutputTokens: 4096 },
       });
-      const candidates = (response as any)?.candidates || [];
-      for (const cand of candidates) {
-        const parts = cand?.content?.parts || [];
-        for (const part of parts) {
-          if (part?.inlineData?.data) {
-            const mime = part.inlineData.mimeType || 'image/png';
-            return NextResponse.json({
-              imageDataUrl: `data:${mime};base64,${part.inlineData.data}`,
-              modelUsed: model,
-            });
-          }
-        }
-      }
-      errors.push(`${model}: tidak mengembalikan data gambar`);
-    } catch (err: any) {
-      errors.push(`${model}: ${err?.message || 'gagal'}`);
-    }
-  }
-
-  // 2. Fallback to Imagen model
-  for (const model of IMAGEN_MODELS) {
-    try {
-      const response = await (ai.models as any).generateImages({
-        model,
-        prompt,
-        config: {
-          numberOfImages: 1,
-          outputMimeType: 'image/jpeg',
-          aspectRatio: '4:3',
-        },
-      });
-      const imgBytes = response?.generatedImages?.[0]?.image?.imageBytes;
-      if (imgBytes) {
+      const svg = sanitizeSvg((response as any)?.text || '');
+      if (svg && svg.length > 200) {
         return NextResponse.json({
-          imageDataUrl: `data:image/jpeg;base64,${imgBytes}`,
-          modelUsed: model,
+          imageDataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
+          modelUsed: `${model} (SVG)`,
+          disclaimer: 'Ilustrasi Konseptual AI — cocokkan dengan unit asli sebelum membongkar.',
         });
       }
-      errors.push(`${model}: tidak mengembalikan imageBytes`);
+      errors.push(`${model}: SVG kosong atau tidak valid`);
     } catch (err: any) {
       errors.push(`${model}: ${err?.message || 'gagal'}`);
     }
@@ -132,7 +134,7 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json(
     {
-      error: 'Model gambar AI belum aktif atau kuota habis pada GEMINI_API_KEY Anda.',
+      error: 'Gagal membuat gambar teknis SVG dari AI.',
       details: errors.slice(0, 3).join(' | '),
     },
     { status: 502 }

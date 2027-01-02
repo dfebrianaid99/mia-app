@@ -1494,12 +1494,12 @@
         wmSteps.push({
           id: sp.id,
           title: `Ukur: ${sp.name}`,
-          desc: `Nilai normal: ${sp.range}. Cek nol alat ukur terlebih dahulu.`,
-          warn: sp.guide.err,
+          desc: `Nilai normal: ${sp.range || sp.std || 'Sesuai acuan'}. Cek nol alat ukur terlebih dahulu.`,
+          warn: (sp.guide && sp.guide.err) ? sp.guide.err : '',
           group: 'specs',
           stageLabel: 'Periksa',
           phase: 'inspect',
-          chips: [`Nilai normal: ${sp.range}`, sp.src],
+          chips: [`Nilai normal: ${sp.range || sp.std || '-'}`, sp.src || 'Acuan Umum'],
           timer: 0,
           fasteners: null,
           optional: false,
@@ -2089,6 +2089,10 @@
 
     function openRefVideoModal() {
       const rv = REF_VIDEOS[currentKey] || REF_VIDEOS.motor;
+      if (!rv.ytId) {
+        if (rv.ytUrl) window.open(rv.ytUrl, '_blank', 'noopener,noreferrer');
+        return;
+      }
       document.getElementById('vrmTitle').textContent = rv.ytTitle;
       const thumbImg = document.getElementById('vrmThumbImg');
       const thumbBtn = document.getElementById('vrmThumbBtn');
@@ -2105,6 +2109,11 @@
 
     function playRefVideoInline() {
       const rv = REF_VIDEOS[currentKey] || REF_VIDEOS.motor;
+      if (!rv.ytId) {
+        closeRefVideoModal();
+        if (rv.ytUrl) window.open(rv.ytUrl, '_blank', 'noopener,noreferrer');
+        return;
+      }
       const thumbBtn = document.getElementById('vrmThumbBtn');
       const frame = document.getElementById('vrmFrame');
       const hint = document.getElementById('vrmHint');
@@ -2718,16 +2727,32 @@
     if (!toolRows.length) toolRows.push({ kind: 'Hand Tools', name: 'Obeng + / −', note: 'Alat dasar', status: 'Cek Katalog', safe: 'Pastikan daya sudah dimatikan sebelum bekerja.' });
 
     var specs = (Array.isArray(d.spec_parameters) ? d.spec_parameters : []).map(function (sp, i) {
+      var minVal = (typeof sp.min_ok === 'number' && !isNaN(sp.min_ok)) ? sp.min_ok : null;
+      var maxVal = (typeof sp.max_ok === 'number' && !isNaN(sp.max_ok)) ? sp.max_ok : null;
+      var unitTxt = sp.unit || '';
+      var rangeTxt = sp.std_label || ((minVal !== null && maxVal !== null) ? (minVal + ' – ' + maxVal + (unitTxt ? ' ' + unitTxt : '')) : 'Sesuai acuan');
+      var srcTxt = sp.verification_status ? String(sp.verification_status).replace(/_/g, ' ') : 'Acuan Umum';
       return {
         id: 'sp' + i,
         name: sp.parameter_name || 'Parameter ukur',
-        std: sp.std_label || '-',
-        unit: sp.unit || '',
-        minOk: sp.min_ok,
-        maxOk: sp.max_ok,
+        range: rangeTxt,
+        std: rangeTxt,
+        unit: unitTxt,
+        min: minVal,
+        max: maxVal,
+        minOk: minVal,
+        maxOk: maxVal,
+        src: srcTxt,
         lowMsg: sp.low_meaning || 'Di bawah standar.',
         highMsg: sp.high_meaning || 'Di atas standar.',
-        status: sp.verification_status || 'ACUAN'
+        status: sp.verification_status || 'ACUAN',
+        guide: {
+          mode: 'Pilih mode & skala alat ukur yang sesuai',
+          cal: 'Pastikan layar alat ukur nol/normal sebelum mengukur.',
+          probe: 'Tempelkan probe di titik ukur ' + (sp.parameter_name || 'komponen') + ' dengan kontak kuat.',
+          cond: 'Pastikan kondisi unit aman sebelum pengukuran.',
+          err: sp.high_meaning || sp.low_meaning || 'Jangan salah memilih mode/skala alat ukur.'
+        }
       };
     });
 
@@ -2777,6 +2802,10 @@
         ttUrl: 'https://www.tiktok.com/search?q=' + vidQ,
         ttTitle: 'Cari tutorial ' + unitName + ' di TikTok'
       };
+    }
+    var ytBtnEl = document.getElementById('b3YtBtn');
+    if (ytBtnEl) {
+      ytBtnEl.innerHTML = ytBtnEl.innerHTML.replace('Tonton di YouTube', 'Cari di YouTube');
     }
 
     renameLiveTab(['caseMotor']);
